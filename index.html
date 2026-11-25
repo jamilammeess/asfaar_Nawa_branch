@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0B2D5C">
+    <meta name="description" content="أسفار - نظام إدارة الشحن الدولي">
+    <title>أسفار | إدارة الشحن الدولي</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <script src="script.js" defer></script>
+</head>
+<body>
+
+    <section id="introScreen" class="intro-screen">
+        <div class="intro-orbit orbit-one"></div>
+        <div class="intro-orbit orbit-two"></div>
+        <div class="intro-center">
+            <div class="intro-logo">
+                <svg viewBox="0 0 120 120" aria-label="شعار أسفار">
+                    <path d="M29 43 60 27 91 43 91 79 60 96 29 79Z" fill="#fff"/>
+                    <path d="M29 43 60 60 91 43M60 60V96" fill="none" stroke="#0B2D5C" stroke-width="3"/>
+                    <path d="m39 66 40-17-7 20-10 5-4 14-6-3 2-12Z" fill="#F5C542"/>
+                </svg>
+            </div>
+            <h1>أسفار</h1>
+            <span class="intro-en">ASFAAR SHIPPING</span>
+            <p>نربط العالم بك</p>
+            <div class="intro-loader"><span></span></div>
+            <small>جاري تجهيز نظام الإدارة</small>
+        </div>
+    </section>
+
+    <div class="app-shell" id="appShell">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-brand">
+                <div class="brand-mark">A</div>
+                <div><strong>أسفار</strong><small>ASFAAR SHIPPING</small></div>
+            </div>
+
+            <div class="sidebar-caption">القائمة الرئيسية</div>
+            <nav class="main-nav">
+                <button class="nav-link active" data-page="dashboard"><span class="nav-icon">▦</span><span>لوحة التحكم</span></button>
+                <button class="nav-link" data-page="new-shipment"><span class="nav-icon">＋</span><span>إنشاء شحنة لأوروبا</span></button>
+                <button class="nav-link" data-page="new-gulf-shipment"><span class="nav-icon">✈</span><span>إنشاء شحنة للخليج</span></button>
+                <button class="nav-link" data-page="shipments"><span class="nav-icon">▤</span><span>سجل الشحنات</span></button>
+                <button class="nav-link" data-page="finance"><span class="nav-icon">€</span><span>التقارير المالية</span></button>
+                <button class="nav-link" data-page="pricing"><span class="nav-icon">◇</span><span>جداول التسعير</span></button>
+            </nav>
+
+            <div class="sidebar-bottom">
+                <div class="sidebar-help">
+                    <span>؟</span>
+                    <div><strong>مركز المساعدة</strong><small>نظام أسفار للإدارة</small></div>
+                </div>
+                <div class="sidebar-version">ASFAAR SYSTEM · V1.1</div>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <header class="topbar">
+                <div class="topbar-right">
+                    <button class="mobile-menu" id="mobileMenu" aria-label="فتح القائمة">☰</button>
+                    <div>
+                        <div class="topbar-title" id="pageTitle">لوحة التحكم</div>
+                        <div class="topbar-subtitle" id="pageSubtitle">نظرة عامة على عمليات الشحن</div>
+                    </div>
+                </div>
+                <div class="topbar-left">
+                    <div class="today-date" id="todayDate"></div>
+                    <div class="user-chip">
+                        <div class="user-avatar">م</div>
+                        <div><strong>موظف أسفار</strong><small>إدارة الشحن</small></div>
+                    </div>
+                </div>
+            </header>
+
+            <div class="page-container">
+
+                <!-- لوحة التحكم -->
+                <section class="page-section active" id="page-dashboard">
+                    <div class="welcome-row">
+                        <div><h1>مرحباً بك في أسفار 👋</h1><p>تابع الشحنات والعمليات المالية من مكان واحد.</p></div>
+                        <button class="btn btn-primary" data-go="new-shipment">＋ إنشاء شحنة جديدة</button>
+                    </div>
+
+                    <div class="stats-grid">
+                        <article class="stat-card"><div class="stat-icon icon-blue">▤</div><div class="stat-label">إجمالي الشحنات</div><strong id="statShipments">0</strong><small>جميع الشحنات المسجلة</small></article>
+                        <article class="stat-card"><div class="stat-icon icon-yellow">◷</div><div class="stat-label">بانتظار بيانات المستلم</div><strong id="statPending">0</strong><small>تحتاج إلى استكمال البيانات</small></article>
+                        <article class="stat-card"><div class="stat-icon icon-green">€</div><div class="stat-label">إجمالي المبالغ المحصلة</div><strong id="statCollected">0 €</strong><small>المبالغ المدفوعة فعلياً</small></article>
+                        <article class="stat-card"><div class="stat-icon icon-purple">▣</div><div class="stat-label">قيمة الشحنات المحسوبة</div><strong id="statExpected">0 €</strong><small>وفق أسعار النظام</small></article>
+                    </div>
+
+                    <div class="content-card">
+                        <div class="card-heading">
+                            <div><h2>أحدث الشحنات</h2><p>آخر الشحنات المسجلة في النظام</p></div>
+                            <button class="btn btn-light btn-small" data-go="shipments">عرض جميع الشحنات</button>
+                        </div>
+                        <div class="table-wrap">
+                            <table>
+                                <thead><tr><th>رقم الشحنة</th><th>المرسل</th><th>الدولة</th><th>الوزن</th><th>الإجمالي</th><th>الحالة</th></tr></thead>
+                                <tbody id="dashboardShipments"><tr><td colspan="6" class="empty-cell">لا توجد شحنات حتى الآن.</td></tr></tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="notice notice-warning"><strong>تنبيه حول التخزين:</strong> هذه النسخة الأولية تحفظ البيانات محلياً في المتصفح. لا تستخدمها كقاعدة بيانات مشتركة بين الموظفين قبل ربط Cloudflare Worker وD1.</div>
+                </section>
+
+                <!-- إنشاء شحنة أوروبا وسوريا -->
+                <section class="page-section" id="page-new-shipment">
+                    <div class="section-heading"><div><h1 id="europeFormTitle">إنشاء شحنة جديدة</h1><p>أدخل بيانات المرسل والشحنة ثم أضف الأغراض.</p></div></div>
+
+                    <form id="shipmentForm">
+                        <div class="content-card form-card">
+                            <div class="form-section-title"><span>01</span><div><h2>بيانات الشحنة</h2><p>نوع مسار الشحن والدولة وطريقة الدفع</p></div></div>
+                            <div class="form-grid">
+                                <label class="field"><span>نوع الشحن *</span>
+                                    <select id="shippingType" required>
+                                        <option value="syria">من / إلى سوريا</option>
+                                        <option value="europe">شحن داخلي ضمن أوروبا</option>
+                                    </select>
+                                </label>
+                                <label class="field"><span>الدولة *</span><select id="country" required><option value="">اختر الدولة</option></select></label>
+                                <label class="field"><span>طريقة الدفع *</span>
+                                    <select id="paymentMethod" required><option value="office">الدفع في المكتب</option><option value="cod">الدفع عند الاستلام</option></select>
+                                </label>
+                                <label class="field" id="paymentLocationField"><span>مكان الدفع *</span>
+                                    <select id="paymentLocation"><option value="syria">الدفع في سوريا</option><option value="europe">الدفع في أوروبا</option></select>
+                                </label>
+                                <label class="field"><span>رقم الفاتورة اليدوي</span><input id="invoiceNumber" type="text" placeholder="أدخل رقم الفاتورة"></label>
+                                <label class="field"><span>ملاحظات</span><input id="shipmentNotes" type="text" placeholder="ملاحظات اختيارية"></label>
+                            </div>
+                            <div class="info-strip" id="shippingRuleInfo">الشحن من / إلى سوريا: الحد الأدنى 10 كغ، والحد الأعلى مفتوح.</div>
+                        </div>
+
+                        <div class="content-card form-card">
+                            <div class="form-section-title"><span>02</span><div><h2>بيانات المرسل</h2><p>تُدخل من قبل موظف أسفار</p></div></div>
+                            <div class="form-grid">
+                                <label class="field"><span>اسم المرسل *</span><input id="senderName" type="text" required placeholder="الاسم الكامل"></label>
+                                <label class="field"><span>رقم هاتف المرسل *</span><input id="senderPhone" type="tel" required placeholder="+..."></label>
+                            </div>
+                        </div>
+
+                        <div class="content-card form-card">
+                            <div class="form-section-title"><span>03</span><div><h2>الأغراض والأوزان</h2><p>أضف كل غرض مع وزنه وتصنيفه</p></div></div>
+                            <div id="itemsContainer"></div>
+                            <button type="button" class="btn btn-light add-item-btn" id="addItemButton">＋ إضافة غرض</button>
+                            <div class="weight-summary"><span>الوزن الإجمالي</span><strong id="totalWeight">0 كغ</strong></div>
+                        </div>
+
+                        <div class="content-card form-card">
+                            <div class="form-section-title"><span>04</span><div><h2>الحساب المالي</h2><p>راجع السعر المحسوب قبل تسجيل الشحنة</p></div></div>
+                            <div class="calculation-box">
+                                <div class="calculation-row"><span>أجرة الشحن</span><strong id="shippingCost">0.00 €</strong></div>
+                                <div class="calculation-row"><span>رسوم تغليف الغذائيات</span><strong id="foodPackagingCost">0 ل.س</strong></div>
+                                <div class="calculation-row"><span>الوزن الإجمالي</span><strong id="calculatedWeight">0 كغ</strong></div>
+                                <div class="calculation-row total-row"><span>إجمالي الشحن باليورو</span><strong id="totalEuro">0.00 €</strong></div>
+                                <div class="currency-summary" id="europeCurrencySummary"></div>
+                            </div>
+                            <div class="form-grid payment-extra">
+                                <label class="field"><span>المبلغ المدفوع فعلياً (يورو)</span><input id="actualPaid" type="number" min="0" step="0.01" value="0"><small>أدخل المبلغ الذي قبضه الموظف فعلياً.</small></label>
+                                <label class="field"><span>حالة الدفع</span><select id="paymentStatus"><option value="unpaid">غير مدفوع</option><option value="partial">مدفوع جزئياً</option><option value="paid">مدفوع بالكامل</option></select></label>
+                            </div>
+                            <div class="difference-strip"><span>الفرق بين السعر المحسوب والمبلغ المدفوع</span><strong id="paymentDifference">0.00 €</strong></div>
+                            <p class="form-hint">تسجيل المبلغ المدفوع لا يغيّر السعر المحسوب من جدول التسعير.</p>
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="reset" class="btn btn-light" id="resetShipmentButton">مسح النموذج</button>
+                            <button type="submit" class="btn btn-primary" id="saveShipmentButton">حفظ الشحنة</button>
+                            <button type="button" class="btn btn-light hidden" id="cancelEditButton">إلغاء التعديل</button>
+                        </div>
+                    </form>
+                </section>
+
+                <!-- إنشاء شحنة الخليج -->
+                <section class="page-section" id="page-new-gulf-shipment">
+                    <div class="section-heading"><div><h1 id="gulfFormTitle">إنشاء شحنة للخليج</h1><p>اختر الدولة ونوع البضاعة والكمية ليتم احتساب السعر بالدولار.</p></div></div>
+
+                    <form id="gulfShipmentForm">
+                        <div class="content-card form-card">
+                            <div class="form-section-title"><span>01</span><div><h2>بيانات الشحنة الخليجية</h2><p>الدولة وبيانات الفاتورة</p></div></div>
+                            <div class="form-grid">
+                                <label class="field"><span>دولة الوجهة *</span>
+                                    <select id="gulfCountry" required>
+                                        <option value="">اختر الدولة</option>
+                                        <option value="الإمارات">الإمارات</option>
+                                        <option value="الكويت">الكويت</option>
+                                        <option value="السعودية">السعودية</option>
+                                        <option value="قطر">قطر</option>
+                                    </select>
+                                </label>
+                                <label class="field"><span>رقم الفاتورة اليدوي</span><input id="gulfInvoiceNumber" type="text" placeholder="أدخل رقم الفاتورة"></label>
+                                <label class="field"><span>ملاحظات</span><input id="gulfShipmentNotes" type="text" placeholder="ملاحظات اختيارية"></label>
+                            </div>
+                        </div>
+
+                        <div class="content-card form-card">
+                            <div class="form-section-title"><span>02</span><div><h2>بيانات المرسل</h2><p>بيانات صاحب الشحنة</p></div></div>
+                            <div class="form-grid">
+                                <label class="field"><span>اسم المرسل *</span><input id="gulfSenderName" type="text" required placeholder="الاسم الكامل"></label>
+                                <label class="field"><span>رقم هاتف المرسل *</span><input id="gulfSenderPhone" type="tel" required placeholder="+..."></label>
+                            </div>
+                        </div>
+
+                        <div class="content-card form-card">
+                            <div class="form-section-title"><span>03</span><div><h2>تفاصيل البضائع</h2><p>يمكن إضافة أكثر من نوع بضاعة للشحنة الواحدة</p></div></div>
+                            <div id="gulfItemsContainer"></div>
+                            <button type="button" class="btn btn-light add-item-btn" id="addGulfItemButton">＋ إضافة نوع بضاعة</button>
+                            <div class="weight-summary"><span>الوزن الإجمالي التقريبي</span><strong id="gulfTotalWeight">0 كغ</strong></div>
+                            <div class="rule-note">تنكة الزيت تُحسب بسعر التنكة الواحدة، ووزنها التقريبي 17 كغ. الغذائيات والملابس بالكيلوغرام، والصابون بالقطعة أو الكمية وفق التسعير.</div>
+                        </div>
+
+                        <div class="content-card form-card">
+                            <div class="form-section-title"><span>04</span><div><h2>الحساب المالي</h2><p>الأسعار الأساسية بالدولار الأمريكي</p></div></div>
+                            <div class="calculation-box">
+                                <div class="calculation-row"><span>إجمالي قيمة البضائع بالدولار</span><strong id="gulfTotalUsd">0.00 $</strong></div>
+                                <div class="calculation-row"><span>الوزن الإجمالي التقريبي</span><strong id="gulfCalculatedWeight">0 كغ</strong></div>
+                                <div class="calculation-row total-row"><span>الإجمالي باليورو</span><strong id="gulfTotalEuro">0.00 €</strong></div>
+                                <div class="currency-summary" id="gulfCurrencySummary"></div>
+                            </div>
+                            <div class="form-grid payment-extra">
+                                <label class="field"><span>المبلغ المدفوع فعلياً (يورو)</span><input id="gulfActualPaid" type="number" min="0" step="0.01" value="0"></label>
+                                <label class="field"><span>حالة الدفع</span><select id="gulfPaymentStatus"><option value="unpaid">غير مدفوع</option><option value="partial">مدفوع جزئياً</option><option value="paid">مدفوع بالكامل</option></select></label>
+                            </div>
+                            <div class="difference-strip"><span>الفرق بين السعر المحسوب والمبلغ المدفوع</span><strong id="gulfPaymentDifference">0.00 €</strong></div>
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="reset" class="btn btn-light" id="resetGulfShipmentButton">مسح النموذج</button>
+                            <button type="submit" class="btn btn-primary" id="saveGulfShipmentButton">حفظ شحنة الخليج</button>
+                            <button type="button" class="btn btn-light hidden" id="cancelGulfEditButton">إلغاء التعديل</button>
+                        </div>
+                    </form>
+                </section>
+
+                <!-- سجل الشحنات -->
+                <section class="page-section" id="page-shipments">
+                    <div class="section-heading">
+                        <div><h1>سجل الشحنات</h1><p>البحث ومراجعة الشحنات المسجلة.</p></div>
+                        <div class="heading-actions">
+                            <button class="btn btn-light" data-go="new-gulf-shipment">＋ شحنة خليج</button>
+                            <button class="btn btn-primary" data-go="new-shipment">＋ شحنة أوروبا</button>
+                        </div>
+                    </div>
+                    <div class="content-card">
+                        <div class="toolbar">
+                            <input type="search" id="shipmentSearch" placeholder="ابحث برقم الشحنة أو اسم المرسل أو الدولة...">
+                            <button class="btn btn-light btn-small" id="exportShipmentsButton">تصدير CSV</button>
+                        </div>
+                        <div class="table-wrap">
+                            <table>
+                                <thead><tr><th>رقم الشحنة</th><th>النوع</th><th>التاريخ</th><th>المرسل</th><th>الدولة</th><th>الوزن</th><th>السعر</th><th>المدفوع</th><th>الحالة</th><th>إجراءات</th></tr></thead>
+                                <tbody id="shipmentsTable"><tr><td colspan="10" class="empty-cell">لا توجد شحنات مسجلة.</td></tr></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- المالية -->
+                <section class="page-section" id="page-finance">
+                    <div class="section-heading"><div><h1>التقارير المالية</h1><p>مراجعة المبالغ المحسوبة والمحصلة والفروقات.</p></div><button class="btn btn-primary" id="exportFinanceButton">تصدير التقرير</button></div>
+                    <div class="stats-grid finance-stats">
+                        <article class="stat-card"><div class="stat-label">إجمالي الأسعار المحسوبة</div><strong id="financeExpected">0 €</strong></article>
+                        <article class="stat-card"><div class="stat-label">إجمالي المقبوضات</div><strong id="financeCollected">0 €</strong></article>
+                        <article class="stat-card"><div class="stat-label">إجمالي المتبقي</div><strong id="financeRemaining">0 €</strong></article>
+                        <article class="stat-card"><div class="stat-label">الفروقات المسجلة</div><strong id="financeDifference">0 €</strong></article>
+                    </div>
+                    <div class="content-card">
+                        <div class="card-heading"><div><h2>تفاصيل الحركة المالية</h2><p>السعر المحسوب والمدفوع فعلياً لكل شحنة</p></div></div>
+                        <div class="table-wrap">
+                            <table>
+                                <thead><tr><th>رقم الشحنة</th><th>المرسل</th><th>نوع الشحنة</th><th>السعر المحسوب</th><th>المدفوع فعلياً</th><th>المتبقي</th><th>الفرق</th></tr></thead>
+                                <tbody id="financeTable"><tr><td colspan="7" class="empty-cell">لا توجد بيانات مالية.</td></tr></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- التسعير -->
+                <section class="page-section" id="page-pricing">
+                    <div class="section-heading"><div><h1>جداول التسعير</h1><p>إدارة تعرفة الدول وقواعد احتساب الشحن.</p></div></div>
+                    <div class="notice notice-info"><strong>مهم:</strong> تُحفظ التعديلات محلياً في هذه النسخة. أدخل أسعار الصرف لتفعيل التحويل بين العملات.</div>
+
+                    <div class="content-card form-card">
+                        <div class="form-section-title"><span>01</span><div><h2>قواعد الشحن من وإلى سوريا</h2><p>السعر بحسب الدولة ومكان الدفع</p></div></div>
+                        <div class="form-grid">
+                            <label class="field"><span>الدولة</span><select id="syriaRateCountry"></select></label>
+                            <label class="field"><span>سعر الدفع في أوروبا (يورو/كغ)</span><input id="syriaEuropeRate" type="number" min="0" step="0.01"></label>
+                            <label class="field"><span>سعر الدفع في سوريا (يورو/كغ)</span><input id="syriaLocalRate" type="number" min="0" step="0.01"></label>
+                        </div>
+                        <div class="rule-note">الحد الأدنى للوزن: 10 كغ. الحد الأعلى: مفتوح. يمكن أن يكون سعر الدفع في أوروبا صفراً.</div>
+                        <button class="btn btn-primary" id="saveSyriaRateButton">حفظ سعر الدولة</button>
+                        <div class="table-wrap top-gap"><table><thead><tr><th>الدولة</th><th>الدفع في أوروبا</th><th>الدفع في سوريا</th><th>الإجراء</th></tr></thead><tbody id="syriaRatesTable"></tbody></table></div>
+                    </div>
+
+                    <div class="content-card form-card">
+                        <div class="form-section-title"><span>02</span><div><h2>الشحن الداخلي الأوروبي</h2><p>سعر الكيلو الأساسي + زيادة الدولة حسب شريحة الوزن</p></div></div>
+                        <div class="form-grid">
+                            <label class="field"><span>سعر الكيلو الأساسي</span><input id="europeBaseRate" type="number" min="0" step="0.01" value="7.60"></label>
+                            <label class="field"><span>الدولة</span><select id="europeRateCountry"></select></label>
+                            <label class="field"><span>من وزن (كغ)</span><input id="tierMin" type="number" min="0" step="0.1" placeholder="مثلاً 5"></label>
+                            <label class="field"><span>إلى وزن (كغ) - اتركه فارغاً للمفتوح</span><input id="tierMax" type="number" min="0" step="0.1" placeholder="مثلاً 10"></label>
+                            <label class="field"><span>الزيادة الثابتة (يورو)</span><input id="tierExtra" type="number" min="0" step="0.01" placeholder="مثلاً 69"></label>
+                        </div>
+                        <button class="btn btn-primary" id="saveEuropeTierButton">إضافة شريحة سعر</button>
+                        <div class="table-wrap top-gap"><table><thead><tr><th>الدولة</th><th>من وزن</th><th>إلى وزن</th><th>الزيادة</th><th>الإجراء</th></tr></thead><tbody id="europeTiersTable"></tbody></table></div>
+                        <div class="example-box">مثال النرويج: 10 كغ × 7.60€ + 69€ زيادة = 145€.</div>
+                    </div>
+
+                    <div class="content-card form-card">
+                        <div class="form-section-title"><span>03</span><div><h2>رسوم تغليف الغذائيات</h2><p>قيمة الرسوم وفق المعلومات التي زودتنا بها</p></div></div>
+                        <div class="form-grid"><label class="field"><span>رسم التغليف لكل 4 كغ (ليرة سورية)</span><input id="foodFee" type="number" min="0" step="1" value="35000"></label></div>
+                        <div class="rule-note">الحساب الحالي نسبي حسب الوزن، ويمكن تعديل الرسم من هنا.</div>
+                        <button class="btn btn-primary" id="saveFoodFeeButton">حفظ رسم التغليف</button>
+                    </div>
+
+                    <div class="content-card form-card">
+                        <div class="form-section-title"><span>04</span><div><h2>أسعار الصرف</h2><p>أسعار التحويل المستخدمة في جميع الشاشات والتقارير</p></div></div>
+                        <div class="form-grid">
+                            <label class="field"><span>1 يورو = كم دولار؟</span><input id="eurUsdRate" type="number" min="0" step="0.0001" placeholder="أدخل سعر الصرف"></label>
+                            <label class="field"><span>1 يورو = كم ليرة سورية؟</span><input id="eurSypRate" type="number" min="0" step="1" placeholder="أدخل سعر الصرف"></label>
+                        </div>
+                        <button class="btn btn-primary" id="saveExchangeButton">حفظ أسعار الصرف</button>
+                    </div>
+
+                    <!-- تسعير الخليج -->
+                    <div class="content-card form-card">
+                        <div class="form-section-title"><span>05</span><div><h2>تسعير شحن الخليج</h2><p>إدارة أسعار تنكات الزيت والغذائيات والملابس والصابون</p></div></div>
+                        <div class="notice notice-info">الأسعار الأساسية بالدولار، باستثناء صابون الإمارات المحدد بالدرهم الإماراتي. وزن تنكة الزيت الافتراضي 17 كغ ويمكن تعديله.</div>
+                        <div class="form-grid">
+                            <label class="field"><span>وزن تنكة الزيت التقريبي (كغ)</span><input id="gulfOilWeight" type="number" min="0.1" step="0.1"></label>
+                            <label class="field"><span>سعر تنكة الزيت - الإمارات ($)</span><input id="gulfOilUae" type="number" min="0" step="0.01"></label>
+                            <label class="field"><span>سعر تنكة الزيت - الكويت ($)</span><input id="gulfOilKuwait" type="number" min="0" step="0.01"></label>
+                            <label class="field"><span>سعر تنكة الزيت - السعودية ($)</span><input id="gulfOilSaudi" type="number" min="0" step="0.01"></label>
+                            <label class="field"><span>سعر تنكة الزيت - قطر ($)</span><input id="gulfOilQatar" type="number" min="0" step="0.01"></label>
+                        </div>
+                        <div class="divider-heading">أسعار الغذائيات لكل كيلو بالدولار</div>
+                        <div class="form-grid">
+                            <label class="field"><span>الإمارات ($/كغ)</span><input id="gulfFoodUae" type="number" min="0" step="0.01"></label>
+                            <label class="field"><span>الكويت ($/كغ)</span><input id="gulfFoodKuwait" type="number" min="0" step="0.01"></label>
+                            <label class="field"><span>السعودية ($/كغ)</span><input id="gulfFoodSaudi" type="number" min="0" step="0.01"></label>
+                            <label class="field"><span>قطر ($/كغ)</span><input id="gulfFoodQatar" type="number" min="0" step="0.01"></label>
+                        </div>
+                        <div class="divider-heading">أسعار الملابس لكل كيلو بالدولار</div>
+                        <div class="form-grid">
+                            <label class="field"><span>الإمارات ($/كغ)</span><input id="gulfClothesUae" type="number" min="0" step="0.01"></label>
+                            <label class="field"><span>الكويت ($/كغ)</span><input id="gulfClothesKuwait" type="number" min="0" step="0.01"></label>
+                            <label class="field"><span>السعودية ($/كغ)</span><input id="gulfClothesSaudi" type="number" min="0" step="0.01"></label>
+                            <label class="field"><span>قطر ($/كغ) - غير متاح حالياً</span><input id="gulfClothesQatar" type="number" min="0" step="0.01" placeholder="اتركه فارغاً إذا غير متاح"></label>
+                        </div>
+                        <div class="divider-heading">أسعار الصابون حسب الدولة والكمية</div>
+                        <div class="form-grid">
+                            <label class="field"><span>الإمارات (درهم إماراتي/قطعة)</span><input id="gulfSoapUae" type="number" min="0" step="0.01"></label>
+                            <label class="field"><span>الكويت - سعر القطعة بالدولار</span><input id="gulfSoapKuwait" type="number" min="0" step="0.01" placeholder="أدخل السعر بعد الاتفاق"></label>
+                            <label class="field"><span>السعودية - سعر القطعة بالدولار</span><input id="gulfSoapSaudi" type="number" min="0" step="0.01" placeholder="أدخل السعر بعد الاتفاق"></label>
+                            <label class="field"><span>قطر - سعر القطعة بالدولار</span><input id="gulfSoapQatar" type="number" min="0" step="0.01" placeholder="اتركه فارغاً إذا غير متاح"></label>
+                        </div>
+                        <div class="rule-note">يمكنك ترك أسعار الصابون غير المحددة فارغة. لن يسمح النظام بتسجيل شحنة من نوع غير متاح أو لم يُحدد سعره.</div>
+                        <button class="btn btn-primary" id="saveGulfPricingButton">حفظ أسعار شحن الخليج</button>
+                    </div>
+                </section>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- نافذة تفاصيل الشحنة -->
+    <div class="modal-backdrop" id="shipmentModal">
+        <div class="modal">
+            <div class="modal-header">
+                <div><h2>تفاصيل الشحنة</h2><p id="modalShipmentNumber"></p></div>
+                <button class="modal-close" id="closeModal">×</button>
+            </div>
+            <div id="shipmentDetails"></div>
+            <div class="modal-actions">
+                <button class="btn btn-light" id="editShipmentButton">تعديل الشحنة</button>
+                <button class="btn btn-danger" id="deleteShipmentButton">حذف الشحنة</button>
+                <button class="btn btn-light" id="printShipmentButton">طباعة الملصق / الفاتورة</button>
+                <button class="btn btn-primary" id="senderWhatsAppButton">إنشاء رسالة WhatsApp للمرسل</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+</body>
+</html>
