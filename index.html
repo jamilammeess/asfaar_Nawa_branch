@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -135,13 +136,39 @@
                             <div class="info-strip" id="shippingRuleInfo">الشحن من / إلى سوريا: الحد الأدنى 10 كغ، والحد الأعلى مفتوح.</div>
                         </div>
 
-                        <div class="content-card form-card">
-                            <div class="form-section-title"><span>02</span><div><h2>بيانات المرسل</h2><p>تُدخل من قبل موظف أسفار</p></div></div>
-                            <div class="form-grid">
-                                <label class="field"><span>اسم المرسل *</span><input id="senderName" type="text" required placeholder="الاسم الكامل"></label>
-                                <label class="field"><span>رقم هاتف المرسل *</span><input id="senderPhone" type="tel" required placeholder="+..."></label>
-                            </div>
-                        </div>
+                        
+<div class="content-card form-card">
+    <div class="form-section-title">
+        <span>02</span>
+        <div>
+            <h2>بيانات المرسل والمستلم</h2>
+            <p>بيانات صاحب الشحنة والجهة المستلمة</p>
+        </div>
+    </div>
+
+    <div class="form-grid">
+        <label class="field">
+            <span>اسم المرسل *</span>
+            <input id="senderName" type="text" required placeholder="الاسم الكامل">
+        </label>
+
+        <label class="field">
+            <span>رقم هاتف المرسل *</span>
+            <input id="senderPhone" type="tel" required placeholder="+...">
+        </label>
+
+        <label class="field">
+            <span>اسم المستلم</span>
+            <input id="receiverName" type="text" placeholder="اسم المستلم الكامل">
+        </label>
+
+        <label class="field">
+            <span>رقم هاتف المستلم</span>
+            <input id="receiverPhone" type="tel" placeholder="+...">
+        </label>
+    </div>
+</div>
+
 
                         <div class="content-card form-card">
                             <div class="form-section-title"><span>03</span><div><h2>الأغراض والأوزان</h2><p>أضف كل غرض مع وزنه وتصنيفه</p></div></div>
@@ -197,20 +224,46 @@
                             </div>
                         </div>
 
-                        <div class="content-card form-card">
-                            <div class="form-section-title"><span>02</span><div><h2>بيانات المرسل</h2><p>بيانات صاحب الشحنة</p></div></div>
-                            <div class="form-grid">
-                                <label class="field"><span>اسم المرسل *</span><input id="gulfSenderName" type="text" required placeholder="الاسم الكامل"></label>
-                                <label class="field"><span>رقم هاتف المرسل *</span><input id="gulfSenderPhone" type="tel" required placeholder="+..."></label>
-                            </div>
-                        </div>
+                       
+<div class="content-card form-card">
+    <div class="form-section-title">
+        <span>02</span>
+        <div>
+            <h2>بيانات المرسل والمستلم</h2>
+            <p>بيانات صاحب الشحنة والجهة المستلمة</p>
+        </div>
+    </div>
+
+    <div class="form-grid">
+        <label class="field">
+            <span>اسم المرسل *</span>
+            <input id="gulfSenderName" type="text" required placeholder="الاسم الكامل">
+        </label>
+
+        <label class="field">
+            <span>رقم هاتف المرسل *</span>
+            <input id="gulfSenderPhone" type="tel" required placeholder="+...">
+        </label>
+
+        <label class="field">
+            <span>اسم المستلم</span>
+            <input id="gulfReceiverName" type="text" placeholder="اسم المستلم الكامل">
+        </label>
+
+        <label class="field">
+            <span>رقم هاتف المستلم</span>
+            <input id="gulfReceiverPhone" type="tel" placeholder="+...">
+        </label>
+    </div>
+</div>
+
 
                         <div class="content-card form-card">
                             <div class="form-section-title"><span>03</span><div><h2>تفاصيل البضائع</h2><p>يمكن إضافة أكثر من نوع بضاعة للشحنة الواحدة</p></div></div>
                             <div id="gulfItemsContainer"></div>
                             <button type="button" class="btn btn-light add-item-btn" id="addGulfItemButton">＋ إضافة نوع بضاعة</button>
                             <div class="weight-summary"><span>الوزن الإجمالي التقريبي</span><strong id="gulfTotalWeight">0 كغ</strong></div>
-                            <div class="rule-note">تنكة الزيت تُحسب بسعر التنكة الواحدة، ووزنها التقريبي 17 كغ. الغذائيات والملابس بالكيلوغرام، والصابون بالقطعة أو الكمية وفق التسعير.</div>
+                            <div class="rule-note">تنكة الزيت تُحسب بسعر التنكة الواحدة، ووزنها التقريبي 17 كغ. الغذائيات والملابس والعسل والسمن بالكيلوغرام، والصابون بالقطعة.</div>
                         </div>
 
                         <div class="content-card form-card">
@@ -328,8 +381,12 @@
 
                     <!-- تسعير الخليج -->
                     <div class="content-card form-card">
-                        <div class="form-section-title"><span>05</span><div><h2>تسعير شحن الخليج</h2><p>إدارة أسعار تنكات الزيت والغذائيات والملابس والصابون</p></div></div>
-                        <div class="notice notice-info">الأسعار الأساسية بالدولار، باستثناء صابون الإمارات المحدد بالدرهم الإماراتي. وزن تنكة الزيت الافتراضي 17 كغ ويمكن تعديله.</div>
+                        <div class="form-section-title"><span>05</span><div><h2>تسعير شحن الخليج</h2><p>إدارة أسعار تنكات الزيت والغذائيات والملابس والصابون والعسل والسمن</p></div></div>
+
+                        <div class="notice notice-info">
+                            الأسعار الأساسية بالدولار، باستثناء صابون الإمارات المحدد بالدرهم الإماراتي. وزن تنكة الزيت الافتراضي 17 كغ ويمكن تعديله.
+                        </div>
+
                         <div class="form-grid">
                             <label class="field"><span>وزن تنكة الزيت التقريبي (كغ)</span><input id="gulfOilWeight" type="number" min="0.1" step="0.1"></label>
                             <label class="field"><span>سعر تنكة الزيت - الإمارات ($)</span><input id="gulfOilUae" type="number" min="0" step="0.01"></label>
@@ -337,6 +394,7 @@
                             <label class="field"><span>سعر تنكة الزيت - السعودية ($)</span><input id="gulfOilSaudi" type="number" min="0" step="0.01"></label>
                             <label class="field"><span>سعر تنكة الزيت - قطر ($)</span><input id="gulfOilQatar" type="number" min="0" step="0.01"></label>
                         </div>
+
                         <div class="divider-heading">أسعار الغذائيات لكل كيلو بالدولار</div>
                         <div class="form-grid">
                             <label class="field"><span>الإمارات ($/كغ)</span><input id="gulfFoodUae" type="number" min="0" step="0.01"></label>
@@ -344,6 +402,7 @@
                             <label class="field"><span>السعودية ($/كغ)</span><input id="gulfFoodSaudi" type="number" min="0" step="0.01"></label>
                             <label class="field"><span>قطر ($/كغ)</span><input id="gulfFoodQatar" type="number" min="0" step="0.01"></label>
                         </div>
+
                         <div class="divider-heading">أسعار الملابس لكل كيلو بالدولار</div>
                         <div class="form-grid">
                             <label class="field"><span>الإمارات ($/كغ)</span><input id="gulfClothesUae" type="number" min="0" step="0.01"></label>
@@ -351,6 +410,7 @@
                             <label class="field"><span>السعودية ($/كغ)</span><input id="gulfClothesSaudi" type="number" min="0" step="0.01"></label>
                             <label class="field"><span>قطر ($/كغ) - غير متاح حالياً</span><input id="gulfClothesQatar" type="number" min="0" step="0.01" placeholder="اتركه فارغاً إذا غير متاح"></label>
                         </div>
+
                         <div class="divider-heading">أسعار الصابون حسب الدولة والكمية</div>
                         <div class="form-grid">
                             <label class="field"><span>الإمارات (درهم إماراتي/قطعة)</span><input id="gulfSoapUae" type="number" min="0" step="0.01"></label>
@@ -358,7 +418,32 @@
                             <label class="field"><span>السعودية - سعر القطعة بالدولار</span><input id="gulfSoapSaudi" type="number" min="0" step="0.01" placeholder="أدخل السعر بعد الاتفاق"></label>
                             <label class="field"><span>قطر - سعر القطعة بالدولار</span><input id="gulfSoapQatar" type="number" min="0" step="0.01" placeholder="اتركه فارغاً إذا غير متاح"></label>
                         </div>
-                        <div class="rule-note">يمكنك ترك أسعار الصابون غير المحددة فارغة. لن يسمح النظام بتسجيل شحنة من نوع غير متاح أو لم يُحدد سعره.</div>
+
+                        <!-- أسعار العسل والسمن -->
+                        <div class="divider-heading">أسعار العسل والسمن لكل كيلو بالدولار</div>
+                        <div class="form-grid">
+                            <label class="field">
+                                <span>الإمارات ($/كغ)</span>
+                                <input id="gulfHoneyUae" type="number" min="0" step="0.01" placeholder="2.75">
+                            </label>
+                            <label class="field">
+                                <span>الكويت ($/كغ)</span>
+                                <input id="gulfHoneyKuwait" type="number" min="0" step="0.01" placeholder="2.75">
+                            </label>
+                            <label class="field">
+                                <span>السعودية ($/كغ)</span>
+                                <input id="gulfHoneySaudi" type="number" min="0" step="0.01" placeholder="3.00">
+                            </label>
+                            <label class="field">
+                                <span>قطر ($/كغ)</span>
+                                <input id="gulfHoneyQatar" type="number" min="0" step="0.01" placeholder="6.00">
+                            </label>
+                        </div>
+
+                        <div class="rule-note">
+                            يمكن ترك أسعار الأصناف غير المحددة فارغة. لن يسمح النظام بتسجيل شحنة من نوع غير متاح أو لم يُحدد سعره.
+                        </div>
+
                         <button class="btn btn-primary" id="saveGulfPricingButton">حفظ أسعار شحن الخليج</button>
                     </div>
                 </section>
@@ -379,7 +464,7 @@
                 <button class="btn btn-light" id="editShipmentButton">تعديل الشحنة</button>
                 <button class="btn btn-danger" id="deleteShipmentButton">حذف الشحنة</button>
                 <button class="btn btn-light" id="printShipmentButton">طباعة الملصق / الفاتورة</button>
-                <button class="btn btn-primary" id="senderWhatsAppButton">إنشاء رسالة WhatsApp للمرسل</button>
+                <button class="btn btn-primary" id="senderWhatsAppButton">إنشاء رسالة WhatsApp للمستلم</button>
             </div>
         </div>
     </div>

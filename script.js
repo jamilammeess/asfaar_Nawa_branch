@@ -11,6 +11,26 @@ const EURO_BASE_RATE = 7.60;
 const SYRIA_MIN_WEIGHT = 10;
 const AED_PER_USD = 3.6725;
 
+/* =========================================================
+   RECEIVER PORTAL CONFIGURATION
+   ضع رابط صفحة المستلم المنشورة في المتغير الأول.
+   يمكنك تعديل نص رسالة واتساب من القالب أدناه.
+   المتغيرات المدعومة: {shipmentNumber} {senderName} {senderPhone}
+   {receiverName} {receiverPhone} {country} {receiverLink}
+========================================================= */
+const RECEIVER_PORTAL_URL = ""; // مثال: https://receiver.your-domain.com
+const RECEIVER_WHATSAPP_MESSAGE_TEMPLATE = `مرحباً،
+تم تسجيل شحنتكم لدى شركة أسفار.
+
+رقم الشحنة: {shipmentNumber}
+اسم المرسل: {senderName}
+رقم المرسل: {senderPhone}
+الدولة: {country}
+الرجاء فتح الرابط التالي لاكمال معلومات الارسال وادخال البيانات الخاصة بالمستلم 
+{receiverLink}
+
+شكراً لاختياركم أسفار.`;
+
 const COUNTRIES = [
     "النرويج", "سويسرا", "قبرص", "مالطا", "بريطانيا", "أستراليا",
     "ألمانيا", "بلجيكا", "فرنسا", "السويد", "هولندا", "إيطاليا",
@@ -91,6 +111,34 @@ const DEFAULT_SETTINGS = {
     gulfPricing: structuredClone(DEFAULT_GULF_PRICING)
 };
 
+const INVOICE_SETTINGS = {
+    companyName: " أسفار للشحن الدولي",
+    logo: "images/logo.jpg",
+
+    socialAccounts: [
+        {
+            name: "Facebook",
+            supTitle: "اسفار للشحن الدولي",
+            url: "https://www.facebook.com/asfar.daraa",
+            qr: ""
+        },
+        {
+            name: "Instagram",
+            supTitle: "asfar_\ninternational.\nshipping1",
+            url: "https://www.instagram.com/asfar_international.shipping1/",
+            qr: ""
+        },
+        {
+            name: "WhatsApp",
+            supTitle: "+963994210111",
+            url: "https://wa.me/qr/OEPKSZBLQ2PWO1",
+            qr: ""
+        }
+    ],
+
+    footerMessage: "شكراً لاختياركم أسفار للشحن"
+};
+
 let shipments = [];
 let settings = {};
 let activeShipmentId = null;
@@ -169,7 +217,10 @@ function loadData() {
             actualPaid: safeNumber(s.actualPaid),
             paymentDifference: safeNumber(s.paymentDifference),
             items: Array.isArray(s.items) ? s.items : [],
-            sender: s.sender || { name: "", phone: "" }
+            sender: s.sender || { name: "", phone: "" },
+            receiver: s.receiver || { name: "", phone: "" },
+            receiverToken: s.receiverToken || null,
+            receiverSubmittedAt: s.receiverSubmittedAt || null
         }));
 
     } catch (error) {
@@ -643,6 +694,40 @@ function makeShipmentNumber() {
     return `ASF-${stamp}-${sequence}`;
 }
 
+function makeReceiverToken() {
+    if (window.crypto?.randomUUID) return window.crypto.randomUUID();
+
+    const bytes = new Uint8Array(24);
+    window.crypto.getRandomValues(bytes);
+    return Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
+}
+
+function getReceiverLink(shipment) {
+    if (!RECEIVER_PORTAL_URL.trim()) return "";
+
+    const separator = RECEIVER_PORTAL_URL.includes("?") ? "&" : "?";
+    const token = shipment.receiverToken || "";
+
+    return `${RECEIVER_PORTAL_URL}${separator}token=${encodeURIComponent(token)}&shipment=${encodeURIComponent(shipment.shipmentNumber)}`;
+}
+
+function buildReceiverWhatsAppMessage(shipment) {
+    const receiverLink = getReceiverLink(shipment);
+
+    const values = {
+        shipmentNumber: shipment.shipmentNumber || "",
+        senderName: shipment.sender?.name || "",
+        senderPhone: shipment.sender?.phone || "",
+        receiverName: shipment.receiver?.name || "غير محدد",
+        receiverPhone: shipment.receiver?.phone || "غير محدد",
+        country: shipment.country || "",
+        receiverLink: receiverLink || "رابط المستلم غير مضبوط بعد. أضف رابط صفحة المستلم في RECEIVER_PORTAL_URL داخل ملف script.js."
+    };
+
+    return RECEIVER_WHATSAPP_MESSAGE_TEMPLATE.replace(/\{(shipmentNumber|senderName|senderPhone|receiverName|receiverPhone|country|receiverLink)\}/g,
+        (_, key) => values[key] ?? "");
+}
+
 function saveNewShipment(event) {
     event.preventDefault();
 
@@ -666,6 +751,8 @@ function saveNewShipment(event) {
 
     const senderName = $("senderName").value.trim();
     const senderPhone = $("senderPhone").value.trim();
+    const receiverName = $("receiverName")?.value.trim() || "";
+    const receiverPhone = $("receiverPhone")?.value.trim() || "";
 
     if (!senderName || !senderPhone || !country) {
         showToast("يرجى إكمال بيانات المرسل والدولة.");
@@ -711,7 +798,10 @@ function saveNewShipment(event) {
             name: senderName,
             phone: senderPhone
         },
-        receiver: existing?.receiver || null,
+        receiver: {
+            name: receiverName,
+            phone: receiverPhone
+        },
         items,
         totalWeight: result.weight,
         foodWeight: result.foodWeight,
@@ -725,7 +815,7 @@ function saveNewShipment(event) {
         paymentStatus: $("paymentStatus").value,
         notes: $("shipmentNotes").value.trim(),
         status: existing?.status || "pending_receiver",
-        receiverToken: existing?.receiverToken || null,
+        receiverToken: existing?.receiverToken || makeReceiverToken(),
         receiverSubmittedAt: existing?.receiverSubmittedAt || null
     };
 
@@ -769,6 +859,8 @@ function startEuropeEdit(id) {
     $("shipmentNotes").value = s.notes || "";
     $("senderName").value = s.sender?.name || "";
     $("senderPhone").value = s.sender?.phone || "";
+    $("receiverName").value = s.receiver?.name || "";
+    $("receiverPhone").value = s.receiver?.phone || "";
     $("actualPaid").value = safeNumber(s.actualPaid);
     $("paymentStatus").value = s.paymentStatus || "unpaid";
 
@@ -1056,6 +1148,8 @@ function saveGulfShipment(event) {
 
     const senderName = $("gulfSenderName").value.trim();
     const senderPhone = $("gulfSenderPhone").value.trim();
+    const receiverName = $("gulfReceiverName")?.value.trim() || "";
+    const receiverPhone = $("gulfReceiverPhone")?.value.trim() || "";
 
     if (!senderName || !senderPhone || !country) {
         showToast("يرجى إكمال بيانات المرسل والدولة.");
@@ -1098,7 +1192,10 @@ function saveGulfShipment(event) {
             name: senderName,
             phone: senderPhone
         },
-        receiver: existing?.receiver || null,
+        receiver: {
+            name: receiverName,
+            phone: receiverPhone
+        },
         items: items.map(item => ({
             ...item,
             name: getGulfItemName(item.type),
@@ -1123,7 +1220,7 @@ function saveGulfShipment(event) {
         paymentStatus: $("gulfPaymentStatus").value,
         notes: $("gulfShipmentNotes").value.trim(),
         status: existing?.status || "pending_receiver",
-        receiverToken: existing?.receiverToken || null,
+        receiverToken: existing?.receiverToken || makeReceiverToken(),
         receiverSubmittedAt: existing?.receiverSubmittedAt || null
     };
 
@@ -1168,6 +1265,8 @@ function startGulfEdit(id) {
     $("gulfShipmentNotes").value = s.notes || "";
     $("gulfSenderName").value = s.sender?.name || "";
     $("gulfSenderPhone").value = s.sender?.phone || "";
+    $("gulfReceiverName").value = s.receiver?.name || "";
+    $("gulfReceiverPhone").value = s.receiver?.phone || "";
     $("gulfActualPaid").value = safeNumber(s.actualPaid);
     $("gulfPaymentStatus").value = s.paymentStatus || "unpaid";
 
@@ -1243,6 +1342,8 @@ function renderShipmentsTable(filter = "") {
     const rows = shipments.filter(s => [
         s.shipmentNumber,
         s.sender?.name,
+        s.receiver?.name,
+        s.receiver?.phone,
         s.country,
         s.invoiceNumber,
         shipmentTypeLabel(s)
@@ -1417,7 +1518,9 @@ function showShipmentDetails(id) {
             ${currencyDetails}
             <div class="detail-box"><small>المدفوع فعلياً</small><strong>${money(s.actualPaid)}</strong></div>
             <div class="detail-box"><small>فرق الدفع</small><strong>${money(s.paymentDifference)}</strong></div>
-            <div class="detail-box"><small>المستلم</small><strong>${s.receiver ? escapeHTML(s.receiver.name) : "بانتظار البيانات"}</strong></div>
+            <div class="detail-box"><small>اسم المستلم</small><strong>${escapeHTML(s.receiver?.name || "بانتظار البيانات")}</strong></div>
+            <div class="detail-box"><small>هاتف المستلم</small><strong>${escapeHTML(s.receiver?.phone || "غير محدد")}</strong></div>
+            <div class="detail-box"><small>رابط استكمال بيانات المستلم</small><strong>${getReceiverLink(s) ? `<a href="${escapeHTML(getReceiverLink(s))}" target="_blank" rel="noopener">فتح الرابط</a>` : "اضبط رابط صفحة المستلم في إعدادات الملف"}</strong></div>
             ${s.shipmentCategory !== "gulf"
                 ? `<div class="detail-box"><small>رسوم تغليف الغذائيات</small><strong>${safeNumber(s.packagingSyp).toLocaleString("en-US")} ل.س</strong></div>`
                 : ""}
@@ -1446,7 +1549,7 @@ function openSenderWhatsApp() {
     const s = shipments.find(item => item.id === activeShipmentId);
     if (!s) return;
 
-    const phone = normalizePhone(s.sender?.phone);
+    const phone = normalizePhone(s.receiver?.phone);
 
     if (!phone || phone.length < 8) {
         showToast("رقم هاتف المرسل غير صحيح. تحقق من الرقم مع رمز الدولة.");
@@ -1466,13 +1569,8 @@ function openSenderWhatsApp() {
     }
 
     const message = [
-        "مرحباً،",
-        "تم تسجيل شحنتكم لدى شركة أسفار.",
+        buildReceiverWhatsAppMessage(s),
         "",
-        `رقم الشحنة: ${s.shipmentNumber}`,
-        `اسم المرسل: ${s.sender.name}`,
-        `رقم المرسل: ${s.sender.phone}`,
-        `الدولة: ${s.country}`,
         `نوع الشحنة: ${shipmentTypeLabel(s)}`,
         `التاريخ: ${new Date(s.createdAt).toLocaleString("ar")}`,
         "",
@@ -1483,11 +1581,12 @@ function openSenderWhatsApp() {
         `قيمة الشحن باليورو: ${money(s.totalEuro)}`,
         s.shipmentCategory === "gulf"
             ? `قيمة الشحن بالدولار: ${money(s.totalUsd, "$")}`
-            : "",
-        "",
-        "يرجى إعادة توجيه هذه الرسالة إلى المستلم لاستكمال بياناته.",
-        "شكراً لاختياركم أسفار."
+            : ""
     ].filter(Boolean).join("\n");
+
+    if (!getReceiverLink(s)) {
+        showToast("لم يتم ضبط رابط صفحة المستلم بعد. أضفه في RECEIVER_PORTAL_URL أعلى ملف script.js.");
+    }
 
     const url = `https://api.whatsapp.com/send?phone=${phone}&text=${encodeURIComponent(message)}`;
 
@@ -1503,6 +1602,7 @@ function openSenderWhatsApp() {
    PRINT
 ========================================================= */
 
+
 function printActiveShipment() {
     const s = shipments.find(item => item.id === activeShipmentId);
     if (!s) return;
@@ -1514,77 +1614,483 @@ function printActiveShipment() {
         return;
     }
 
-    const itemRows = s.shipmentCategory === "gulf"
-        ? (s.gulfItems || []).map(item => `
-            <tr>
-                <td>${getGulfItemName(item.type)}</td>
-                <td>${item.quantity} ${getGulfUnit(item.type)}</td>
-                <td>${escapeHTML(item.note || "—")}</td>
-            </tr>
-        `).join("")
-        : (s.items || []).map(item => `
-            <tr>
-                <td>${escapeHTML(item.name)}</td>
-                <td>${item.weight} كغ</td>
-                <td>${item.category === "food" ? "غذائيات" : "أغراض أخرى"}</td>
-            </tr>
-        `).join("");
+    // حماية النصوص
+    const safeText = value => escapeHTML(String(value ?? ""));
 
-    const extraPrice = s.shipmentCategory === "gulf"
-        ? `<p>الإجمالي بالدولار: <b>${money(s.totalUsd, "$")}</b></p>`
+    // التحقق من روابط الصور والروابط الخارجية
+    const safeUrl = value => {
+        const url = String(value || "").trim();
+
+        if (!url) return "";
+
+        try {
+            const parsed = new URL(url, window.location.href);
+
+            if (!["http:", "https:"].includes(parsed.protocol)) {
+                return "";
+            }
+
+            return parsed.href;
+        } catch {
+            return "";
+        }
+    };
+
+    // تنسيق المبالغ
+    const formatAmount = (value, currency) => {
+        const amount = Number(value);
+
+        if (!Number.isFinite(amount)) {
+            return "غير متوفر";
+        }
+
+        return `${amount.toLocaleString("en-US", {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        })} ${currency}`;
+    };
+
+    // الشعار
+    const logoUrl = safeUrl(new URL(INVOICE_SETTINGS.logo, document.baseURI).href);
+
+    const logoHTML = logoUrl
+        ? `
+            <img
+                src="${safeText(logoUrl)}"
+                class="invoice-logo"
+                alt="شعار أسفار"
+            >
+        `
         : "";
+
+    // تحديد نوع الشحنة
+    const isGulf = s.shipmentCategory === "gulf";
+
+    // تفاصيل الأغراض - الخليج
+    const gulfItemRows = (s.gulfItems || []).map(item => `
+        <tr>
+            <td>${safeText(getGulfItemName(item.type))}</td>
+            <td>${safeText(item.quantity)} ${safeText(getGulfUnit(item.type))}</td>
+            <td>${safeText(item.note || "—")}</td>
+        </tr>
+    `).join("");
+
+    // تفاصيل الأغراض - أوروبا وسوريا
+    const standardItemRows = (s.items || []).map(item => `
+        <tr>
+            <td>${safeText(item.name)}</td>
+            <td>${safeText(item.weight)} كغ</td>
+            <td>${safeText(item.category === "food" ? "غذائيات" : "أغراض أخرى")}</td>
+        </tr>
+    `).join("");
+
+    // جدول الأغراض الموحد
+    const itemRows = isGulf ? gulfItemRows : standardItemRows;
+
+    // حساب العملات
+    const converted = convertEuro(s.totalEuro);
+
+    let priceEuro = safeNumber(s.totalEuro);
+    let priceUsd;
+    let priceSyp;
+
+    if (isGulf) {
+        priceUsd = s.totalUsd != null
+            ? safeNumber(s.totalUsd)
+            : converted.usd;
+
+        priceSyp = s.totalSyp != null
+            ? safeNumber(s.totalSyp)
+            : converted.syp;
+    } else {
+        priceUsd = converted.usd;
+        priceSyp = converted.syp;
+    }
+
+    // عرض الأسعار
+    const currencyHTML = `
+        <section class="currency-prices">
+            <div class="currency-box">
+                <span>الإجمالي باليورو</span>
+                <strong>${formatAmount(priceEuro, "€")}</strong>
+            </div>
+
+            <div class="currency-box">
+                <span>الإجمالي بالدولار</span>
+                <strong>${formatAmount(priceUsd, "$")}</strong>
+            </div>
+
+            <div class="currency-box">
+                <span>الإجمالي بالليرة السورية</span>
+                <strong>
+                    ${priceSyp !== null && Number.isFinite(Number(priceSyp))
+                        ? `${Math.round(Number(priceSyp)).toLocaleString("en-US")} ل.س`
+                        : "غير متوفر"}
+                </strong>
+            </div>
+        </section>
+    `;
+
+    // حسابات التواصل الاجتماعي
+    const socialAccounts = Array.isArray(INVOICE_SETTINGS.socialAccounts)
+        ? INVOICE_SETTINGS.socialAccounts
+        : [];
+
+    const socialHTML = socialAccounts
+        .filter(account => account && account.name && (account.url || account.qr))
+        .map(account => {
+            const accountUrl = safeUrl(account.url);
+            const accountSup = safeUrl(account.supTitle);
+            const customQr = safeUrl(account.qr);
+
+            const qrUrl = customQr
+                ? customQr
+                : accountUrl
+                    ? `https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=${encodeURIComponent(accountUrl)}`
+                    : "";
+
+            if (!qrUrl) return "";
+
+            return `
+                <div class="social-item">
+                    <img
+                        src="${safeText(qrUrl)}"
+                        alt="QR ${safeText(account.name)}"
+                        class="social-qr"
+                    >
+                    <div class="social-name">${safeText(account.name)}</div>
+                     <div class="social-sup">${safeText(account.supTitle)}</div>
+                </div>
+            `;
+        }).join("");
 
     printWindow.document.write(`
         <!DOCTYPE html>
         <html lang="ar" dir="rtl">
         <head>
             <meta charset="UTF-8">
-            <title>فاتورة ${escapeHTML(s.shipmentNumber)}</title>
+            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+            <title>فاتورة ${safeText(s.shipmentNumber)}</title>
+
             <style>
-                body{font-family:Tahoma,Arial,sans-serif;padding:30px;color:#172B46}
-                h1{color:#0B2D5C;text-align:center}
-                h2{font-size:17px;color:#0B2D5C}
-                .meta{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:20px 0}
-                .box{border:1px solid #ddd;padding:10px;border-radius:6px}
-                table{width:100%;border-collapse:collapse;margin-top:15px}
-                th,td{border:1px solid #ddd;padding:10px;text-align:right}
-                th{background:#EAF1F9}
-                .total{font-size:20px;font-weight:bold;color:#0B2D5C;margin-top:20px}
-                .foot{margin-top:45px;text-align:center;color:#777;font-size:12px}
+                * {
+                    box-sizing: border-box;
+                }
+
+                body {
+                    font-family: Tahoma, Arial, sans-serif;
+                    padding: 30px;
+                    color: #172B46;
+                    margin: 0;
+                    background: #fff;
+                }
+
+                .invoice-header {
+                    display: flex;
+                    direction: ltr;
+                    align-items: center;
+                    justify-content: space-between;
+                    border-bottom: 3px solid #0B2D5C;
+                    padding-bottom: 18px;
+                    margin-bottom: 25px;
+                    min-height: 100px;
+                }
+
+                .logo-area {
+                    width: 30%;
+                    text-align: left;
+                }
+
+                .invoice-logo {
+                    max-width: 150px;
+                    max-height: 85px;
+                    object-fit: contain;
+                }
+
+                .company-area {
+                    direction: rtl;
+                    text-align: right;
+                    flex: 1;
+                }
+
+                .company-area h1 {
+                    color: #0B2D5C;
+                    font-size: 25px;
+                    margin: 0 0 5px;
+                }
+
+                .company-area p {
+                    color: #777;
+                    font-size: 12px;
+                    margin: 0;
+                }
+
+                h2 {
+                    font-size: 17px;
+                    color: #0B2D5C;
+                    margin-top: 22px;
+                }
+
+                .meta {
+                    display: grid;
+                    grid-template-columns: 1fr 1fr;
+                    gap: 10px;
+                    margin: 20px 0;
+                }
+
+                .box {
+                    border: 1px solid #ddd;
+                    padding: 10px;
+                    border-radius: 6px;
+                }
+
+                table {
+                    width: 100%;
+                    border-collapse: collapse;
+                    margin-top: 15px;
+                }
+
+                th, td {
+                    border: 1px solid #ddd;
+                    padding: 10px;
+                    text-align: right;
+                }
+
+                th {
+                    background: #EAF1F9;
+                    color: #0B2D5C;
+                }
+
+                .currency-prices {
+                    display: grid;
+                    grid-template-columns: repeat(3, 1fr);
+                    gap: 10px;
+                    margin-top: 22px;
+                    page-break-inside: avoid;
+                }
+
+                .currency-box {
+                    border: 1px solid #D8E1EC;
+                    border-top: 3px solid #0B2D5C;
+                    border-radius: 6px;
+                    padding: 13px 8px;
+                    text-align: center;
+                    background: #F8FAFD;
+                }
+
+                .currency-box span {
+                    display: block;
+                    color: #68788C;
+                    font-size: 12px;
+                    margin-bottom: 8px;
+                }
+
+                .currency-box strong {
+                    display: block;
+                    color: #0B2D5C;
+                    font-size: 17px;
+                    direction: ltr;
+                }
+
+                .invoice-social {
+                    border-top: 2px solid #EAF1F9;
+                    margin-top: 35px;
+                    padding-top: 18px;
+                    text-align: center;
+                    page-break-inside: avoid;
+                }
+
+                .invoice-social h3 {
+                    color: #0B2D5C;
+                    font-size: 15px;
+                    margin: 0 0 15px;
+                }
+
+                .social-list {
+                    display: flex;
+                    flex-wrap: wrap;
+                    justify-content: center;
+                    gap: 25px;
+                }
+
+                .social-item {
+                    width: 110px;
+                    text-align: center;
+                    page-break-inside: avoid;
+                }
+
+                .social-qr {
+                    width: 90px;
+                    height: 90px;
+                    object-fit: contain;
+                    display: block;
+                    margin: 0 auto 7px;
+                }
+
+                .social-name {
+                    font-size: 12px;
+                    font-weight: bold;
+                    color: #0B2D5C;
+                }
+
+                .foot {
+                    margin-top: 25px;
+                    padding-top: 12px;
+                    border-top: 1px solid #ddd;
+                    text-align: center;
+                    color: #777;
+                    font-size: 12px;
+                }
+
+                @media print {
+                    body {
+                        padding: 15px;
+                    }
+
+                    .invoice-social,
+                    .social-item,
+                    .invoice-header,
+                    .currency-prices {
+                        break-inside: avoid;
+                    }
+                }
+
+                @media (max-width: 600px) {
+                    .currency-prices {
+                        grid-template-columns: 1fr;
+                    }
+                }
             </style>
         </head>
+
         <body>
-            <h1>أسفار للشحن الدولي</h1>
+
+            <!-- رأس الفاتورة والشعار -->
+            <header class="invoice-header">
+                <div class="logo-area">
+                    ${logoHTML}
+                </div>
+
+                <div class="company-area">
+                    <h1>${safeText(INVOICE_SETTINGS.companyName)}</h1>
+                    <p>ASFAAR SHIPPING</p>
+                </div>
+            </header>
+
             <h2>ملصق / فاتورة شحنة</h2>
 
             <div class="meta">
-                <div class="box">رقم الشحنة: <b>${escapeHTML(s.shipmentNumber)}</b></div>
-                <div class="box">رقم الفاتورة: <b>${escapeHTML(s.invoiceNumber || "—")}</b></div>
-                <div class="box">المرسل: <b>${escapeHTML(s.sender.name)}</b></div>
-                <div class="box">هاتف المرسل: <b>${escapeHTML(s.sender.phone)}</b></div>
-                <div class="box">الدولة: <b>${escapeHTML(s.country)}</b></div>
-                <div class="box">التاريخ: <b>${new Date(s.createdAt).toLocaleString("ar")}</b></div>
+                <div class="box">
+                    رقم الشحنة:
+                    <b>${safeText(s.shipmentNumber)}</b>
+                </div>
+
+                <div class="box">
+                    رقم الفاتورة:
+                    <b>${safeText(s.invoiceNumber || "—")}</b>
+                </div>
+
+                <div class="box">
+                    المرسل:
+                    <b>${safeText(s.sender?.name)}</b>
+                </div>
+
+                <div class="box">
+                    هاتف المرسل:
+                    <b>${safeText(s.sender?.phone)}</b>
+                </div>
+
+                <!-- بيانات المستلم الجديدة -->
+                <div class="box">
+                    اسم المستلم:
+                    <b>${safeText(s.receiver?.name || "—")}</b>
+                </div>
+
+                <div class="box">
+                    هاتف المستلم:
+                    <b>${safeText(s.receiver?.phone || "—")}</b>
+                </div>
+
+                <div class="box">
+                    الدولة:
+                    <b>${safeText(s.country)}</b>
+                </div>
+
+                <div class="box">
+                    نوع الشحنة:
+                    <b>${isGulf ? "شحن الخليج" : "شحن أوروبا / سوريا"}</b>
+                </div>
+
+                <div class="box">
+                    التاريخ:
+                    <b>${safeText(new Date(s.createdAt).toLocaleString("ar"))}</b>
+                </div>
             </div>
 
             <h2>الأغراض</h2>
+
             <table>
-                <thead><tr><th>الغرض</th><th>الكمية / الوزن</th><th>التفاصيل</th></tr></thead>
-                <tbody>${itemRows}</tbody>
+                <thead>
+                    <tr>
+                        <th>الغرض</th>
+                        <th>الكمية / الوزن</th>
+                        <th>التفاصيل</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    ${itemRows || `
+                        <tr>
+                            <td colspan="3" style="text-align:center">
+                                لا توجد أغراض مسجلة
+                            </td>
+                        </tr>
+                    `}
+                </tbody>
             </table>
 
-            <p>الوزن الإجمالي: <b>${safeNumber(s.totalWeight).toFixed(2)} كغ</b></p>
-            <p class="total">الإجمالي باليورو: ${money(s.totalEuro)}</p>
-            ${extraPrice}
-            <p>رسوم تغليف الغذائيات: ${safeNumber(s.packagingSyp).toLocaleString("en-US")} ل.س</p>
+            <p>
+                الوزن الإجمالي:
+                <b>${safeNumber(s.totalWeight).toFixed(2)} كغ</b>
+            </p>
 
-            <div class="foot">أسفار - نربط العالم بك</div>
-            <script>window.onload=()=>window.print();<\/script>
+            ${currencyHTML}
+
+            ${!isGulf ? `
+                <p>
+                    رسوم تغليف الغذائيات:
+                    ${safeNumber(s.packagingSyp).toLocaleString("en-US")} ل.س
+                </p>
+            ` : ""}
+
+            <!-- حسابات التواصل الاجتماعي -->
+            ${socialHTML ? `
+                <section class="invoice-social">
+                    <h3>تابعونا على منصات التواصل الاجتماعي</h3>
+
+                    <div class="social-list">
+                        ${socialHTML}
+                    </div>
+                </section>
+            ` : ""}
+
+            <div class="foot">
+                ${safeText(INVOICE_SETTINGS.footerMessage)}
+            </div>
+
+            <script>
+                window.onload = function() {
+                    window.print();
+                };
+            <\/script>
+
         </body>
         </html>
     `);
 
     printWindow.document.close();
 }
+
 
 /* =========================================================
    FINANCE
@@ -1940,6 +2446,9 @@ function exportShipments() {
         "التاريخ",
         "اسم المرسل",
         "هاتف المرسل",
+        "اسم المستلم",
+        "هاتف المستلم",
+        "رابط المستلم",
         "الدولة",
         "نوع الشحن",
         "مكان الدفع",
@@ -1970,6 +2479,9 @@ function exportShipments() {
             s.createdAt,
             s.sender?.name,
             s.sender?.phone,
+            s.receiver?.name || "",
+            s.receiver?.phone || "",
+            getReceiverLink(s),
             s.country,
             shipmentTypeLabel(s),
             s.paymentLocation,
@@ -1993,6 +2505,8 @@ function exportFinance() {
     const headers = [
         "رقم الشحنة",
         "المرسل",
+        "اسم المستلم",
+        "هاتف المستلم",
         "نوع الشحنة",
         "السعر المحسوب EUR",
         "المدفوع فعلياً EUR",
@@ -2003,6 +2517,8 @@ function exportFinance() {
     const rows = shipments.map(s => [
         s.shipmentNumber,
         s.sender?.name,
+        s.receiver?.name || "",
+        s.receiver?.phone || "",
         shipmentTypeLabel(s),
         s.totalEuro,
         s.actualPaid,
