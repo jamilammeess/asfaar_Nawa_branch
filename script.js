@@ -24,7 +24,7 @@ const AED_PER_USD = 3.6725;
    {shipmentNumber} {invoiceNumber} {shipmentType} {senderName}
    {senderPhone} {receiverName} {receiverPhone} {country} {receiverLink}
 ========================================================= */
-const RECEIVER_PORTAL_URL = "https://asfar-for-traniste.jamillameess.workers.dev/receiver.html"; 
+const RECEIVER_PORTAL_URL = "https://asfar-for-traniste.jamillameess.workers.dev/asfaar_reciver.html"; 
 const RECEIVER_WHATSAPP_MESSAGE_TEMPLATE = `━━━━━━━━━━━━━━━━━━━━━━━━
         أسفار للشحن الدولي
           ASFAAR SHIPPING
