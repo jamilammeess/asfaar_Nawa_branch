@@ -67,6 +67,18 @@ const DEFAULT_GULF_PRICING = {
         "الكويت": null,
         "السعودية": null,
         "قطر": null
+    },
+    honey: {
+        "الإمارات": 2.75,
+        "الكويت": 2.75,
+        "السعودية": 3,
+        "قطر": 6
+    },
+    ghee: {
+        "الإمارات": 2.75,
+        "الكويت": 2.75,
+        "السعودية": 3,
+        "قطر": 6
     }
 };
 
@@ -108,7 +120,7 @@ const DEFAULT_SETTINGS = {
     foodFee: 35000,
     eurUsd: null,
     eurSyp: null,
-    gulfPricing: structuredClone(DEFAULT_GULF_PRICING)
+    gulfPricing: clone(DEFAULT_GULF_PRICING)
 };
 
 const INVOICE_SETTINGS = {
@@ -209,6 +221,27 @@ function loadData() {
             ...DEFAULT_GULF_PRICING.soap,
             ...(storedSettings.gulfPricing?.soap || {})
         };
+
+        settings.gulfPricing.honey = {
+            ...DEFAULT_GULF_PRICING.honey,
+            ...(storedSettings.gulfPricing?.honey || {})
+        };
+
+        settings.gulfPricing.ghee = {
+            ...DEFAULT_GULF_PRICING.ghee,
+            ...(storedSettings.gulfPricing?.ghee || {})
+        };
+
+        // تطبيق أسعار العسل والسمن المتفق عليها عند عدم وجود سعر محفوظ سابقاً.
+        for (const country of GULF_COUNTRIES) {
+            if (settings.gulfPricing.honey[country] === null || settings.gulfPricing.honey[country] === undefined) {
+                settings.gulfPricing.honey[country] = DEFAULT_GULF_PRICING.honey[country];
+            }
+
+            if (settings.gulfPricing.ghee[country] === null || settings.gulfPricing.ghee[country] === undefined) {
+                settings.gulfPricing.ghee[country] = DEFAULT_GULF_PRICING.ghee[country];
+            }
+        }
 
         shipments = shipments.map(s => ({
             ...s,
@@ -900,62 +933,6 @@ function cancelEuropeEdit(showMessage = true) {
    GULF SHIPMENT ITEMS
 ========================================================= */
 
-function addGulfItemRow(item = {}) {
-    const row = document.createElement("div");
-    row.className = "item-row gulf-item-row";
-
-    const selectedType = item.type || "food";
-
-    row.innerHTML = `
-        <label>نوع البضاعة
-            <select class="gulf-item-type">
-                <option value="oil" ${selectedType === "oil" ? "selected" : ""}>تنكة زيت</option>
-                <option value="food" ${selectedType === "food" ? "selected" : ""}>غذائيات</option>
-                <option value="clothes" ${selectedType === "clothes" ? "selected" : ""}>ملابس</option>
-                <option value="soap" ${selectedType === "soap" ? "selected" : ""}>صابون</option>
-            </select>
-        </label>
-
-        <label class="gulf-quantity-label">
-            <span class="gulf-quantity-caption">الكمية / الوزن</span>
-            <input class="gulf-item-quantity" type="number" min="0.01" step="0.01"
-                required value="${item.quantity ?? ""}" placeholder="أدخل الكمية">
-        </label>
-
-        <label>ملاحظات الصنف
-            <input class="gulf-item-note" type="text" maxlength="100"
-                value="${escapeHTML(item.note || "")}" placeholder="اختياري">
-        </label>
-
-        <button type="button" class="remove-item" aria-label="حذف الصنف">×</button>
-    `;
-
-    row.querySelector(".remove-item").addEventListener("click", () => {
-        row.remove();
-
-        if (!$("gulfItemsContainer").children.length) {
-            addGulfItemRow();
-        }
-
-        calculateGulfPreview();
-    });
-
-    row.querySelector(".gulf-item-type").addEventListener("change", () => {
-        updateGulfQuantityLabel(row);
-        calculateGulfPreview();
-    });
-
-    row.querySelectorAll("input").forEach(input => {
-        input.addEventListener("input", calculateGulfPreview);
-    });
-
-    updateGulfQuantityLabel(row);
-
-    $("gulfItemsContainer").appendChild(row);
-
-    calculateGulfPreview();
-}
-
 function updateGulfQuantityLabel(row) {
     const type = row.querySelector(".gulf-item-type").value;
     const caption = row.querySelector(".gulf-quantity-caption");
@@ -994,14 +971,18 @@ function getGulfItemName(type) {
         oil: "تنكة زيت",
         food: "غذائيات",
         clothes: "ملابس",
-        soap: "صابون"
+        soap: "صابون",
+        honey: "عسل",
+        ghee: "سمن"
     };
 
     return names[type] || type;
 }
 
 function getGulfUnit(type) {
-    return type === "oil" || type === "soap" ? "قطعة" : "كغ";
+    if (type === "oil") return "تنكة";
+    if (type === "soap") return "قطعة";
+    return "كغ";
 }
 
 function calculateGulfShipment(country, items) {
@@ -1011,11 +992,19 @@ function calculateGulfShipment(country, items) {
     let error = "";
 
     if (!country) {
-        return { totalUsd: 0, totalWeight: 0, error: "اختر دولة الوجهة." };
+        return {
+            totalUsd: 0,
+            totalWeight: 0,
+            error: "اختر دولة الوجهة."
+        };
     }
 
     if (!items.length) {
-        return { totalUsd: 0, totalWeight: 0, error: "أضف نوع بضاعة واحداً على الأقل." };
+        return {
+            totalUsd: 0,
+            totalWeight: 0,
+            error: "أضف نوع بضاعة واحداً على الأقل."
+        };
     }
 
     for (const item of items) {
@@ -1029,35 +1018,60 @@ function calculateGulfShipment(country, items) {
 
         const rate = pricing[type]?.[country];
 
-        if (rate === null || rate === undefined || !Number.isFinite(Number(rate)) || Number(rate) <= 0) {
+        if (
+            rate === null ||
+            rate === undefined ||
+            !Number.isFinite(Number(rate)) ||
+            Number(rate) <= 0
+        ) {
             error = `لا يوجد سعر محدد لـ ${getGulfItemName(type)} في ${country}. راجع قسم تسعير شحن الخليج.`;
             break;
         }
 
-        if (type === "oil") {
-            totalUsd += Number(rate) * quantity;
-            totalWeight += safeNumber(pricing.oilWeight) * quantity;
-        }
-
-        if (type === "food") {
-            totalUsd += Number(rate) * quantity;
-            totalWeight += quantity;
-        }
-
-        if (type === "clothes") {
-            totalUsd += Number(rate) * quantity;
-            totalWeight += quantity;
-        }
-
-        if (type === "soap") {
-            if (country === "الإمارات") {
-                // السعر المحدد للإمارات بالدرهم الإماراتي.
-                totalUsd += (Number(rate) / AED_PER_USD) * quantity;
-            } else {
-                // أسعار الصابون في بقية الدول بالدولار.
+        switch (type) {
+            case "oil":
                 totalUsd += Number(rate) * quantity;
-            }
+                totalWeight += safeNumber(pricing.oilWeight) * quantity;
+                break;
+
+            case "food":
+                totalUsd += Number(rate) * quantity;
+                totalWeight += quantity;
+                break;
+
+            case "clothes":
+                totalUsd += Number(rate) * quantity;
+                totalWeight += quantity;
+                break;
+
+            case "soap":
+                if (country === "الإمارات") {
+                    // سعر الصابون في الإمارات بالدرهم.
+                    totalUsd += (Number(rate) / AED_PER_USD) * quantity;
+                } else {
+                    // سعر الصابون في باقي الدول بالدولار.
+                    totalUsd += Number(rate) * quantity;
+                }
+                break;
+
+            case "honey":
+                // العسل: سعر الكيلو بالدولار × الوزن.
+                totalUsd += Number(rate) * quantity;
+                totalWeight += quantity;
+                break;
+
+            case "ghee":
+                // السمن: سعر الكيلو بالدولار × الوزن.
+                totalUsd += Number(rate) * quantity;
+                totalWeight += quantity;
+                break;
+
+            default:
+                error = "نوع البضاعة غير معروف.";
+                break;
         }
+
+        if (error) break;
     }
 
     const totalEuro = convertUsdToEuro(totalUsd);
@@ -1111,26 +1125,94 @@ function calculateGulfPreview() {
 ========================================================= */
 
 function setupGulfForm() {
-    addGulfItemRow();
+    const form = $("gulfShipmentForm");
+    const container = $("gulfItemsContainer");
 
-    $("addGulfItemButton").addEventListener("click", () => {
-        addGulfItemRow();
-    });
+    if (!form || !container) return;
 
-    $("gulfCountry").addEventListener("change", calculateGulfPreview);
-    $("gulfActualPaid").addEventListener("input", calculateGulfPreview);
+    const countrySelect = $("gulfCountry");
 
-    $("gulfShipmentForm").addEventListener("reset", () => {
+    if (countrySelect && countrySelect.options.length <= 1) {
+        countrySelect.innerHTML = `<option value="">اختر دولة الوجهة</option>` +
+            GULF_COUNTRIES.map(country =>
+                `<option value="${escapeHTML(country)}">${escapeHTML(country)}</option>`
+            ).join("");
+    }
+
+    if (!container.children.length) addGulfItemRow();
+
+    $("addGulfItemButton")?.addEventListener("click", () => addGulfItemRow());
+    $("gulfCountry")?.addEventListener("change", calculateGulfPreview);
+    $("gulfActualPaid")?.addEventListener("input", calculateGulfPreview);
+
+    form.addEventListener("reset", () => {
         setTimeout(() => {
-            $("gulfItemsContainer").innerHTML = "";
+            container.innerHTML = "";
             addGulfItemRow();
             calculateGulfPreview();
         }, 0);
     });
 
-    $("gulfShipmentForm").addEventListener("submit", saveGulfShipment);
+    form.addEventListener("submit", saveGulfShipment);
+    $("cancelGulfEditButton")?.addEventListener("click", cancelGulfEdit);
+}
 
-    $("cancelGulfEditButton").addEventListener("click", cancelGulfEdit);
+function addGulfItemRow(item = {}) {
+    const row = document.createElement("div");
+    row.className = "item-row gulf-item-row";
+
+    const selectedType = item.type || "food";
+
+    row.innerHTML = `
+        <label>نوع البضاعة
+            <select class="gulf-item-type">
+                <option value="oil" ${selectedType === "oil" ? "selected" : ""}>تنكة زيت</option>
+                <option value="food" ${selectedType === "food" ? "selected" : ""}>غذائيات</option>
+                <option value="clothes" ${selectedType === "clothes" ? "selected" : ""}>ملابس</option>
+                <option value="soap" ${selectedType === "soap" ? "selected" : ""}>صابون</option>
+                <option value="honey" ${selectedType === "honey" ? "selected" : ""}>عسل</option>
+                <option value="ghee" ${selectedType === "ghee" ? "selected" : ""}>سمن</option>
+            </select>
+        </label>
+
+        <label class="gulf-quantity-label">
+            <span class="gulf-quantity-caption">الكمية / الوزن</span>
+            <input class="gulf-item-quantity" type="number" min="0.01" step="0.01"
+                required value="${item.quantity ?? ""}" placeholder="أدخل الكمية">
+        </label>
+
+        <label>ملاحظات الصنف
+            <input class="gulf-item-note" type="text" maxlength="100"
+                value="${escapeHTML(item.note || "")}" placeholder="اختياري">
+        </label>
+
+        <button type="button" class="remove-item" aria-label="حذف الصنف">×</button>
+    `;
+
+    row.querySelector(".remove-item").addEventListener("click", () => {
+        row.remove();
+
+        if (!$("gulfItemsContainer").children.length) {
+            addGulfItemRow();
+        }
+
+        calculateGulfPreview();
+    });
+
+    row.querySelector(".gulf-item-type").addEventListener("change", () => {
+        updateGulfQuantityLabel(row);
+        calculateGulfPreview();
+    });
+
+    row.querySelectorAll("input").forEach(input => {
+        input.addEventListener("input", calculateGulfPreview);
+    });
+
+    updateGulfQuantityLabel(row);
+
+    $("gulfItemsContainer").appendChild(row);
+
+    calculateGulfPreview();
 }
 
 function saveGulfShipment(event) {
@@ -1552,7 +1634,7 @@ function openSenderWhatsApp() {
     const phone = normalizePhone(s.receiver?.phone);
 
     if (!phone || phone.length < 8) {
-        showToast("رقم هاتف المرسل غير صحيح. تحقق من الرقم مع رمز الدولة.");
+        showToast("رقم هاتف المستلم غير صحيح. تحقق من الرقم مع رمز الدولة.");
         return;
     }
 
@@ -2260,40 +2342,53 @@ function setupPricing() {
 
 function fillGulfPricingInputs() {
     const p = settings.gulfPricing;
+    const setValue = (id, value) => {
+        const element = $(id);
+        if (element) element.value = value ?? "";
+    };
 
-    $("gulfOilWeight").value = p.oilWeight ?? 17;
+    setValue("gulfOilWeight", p.oilWeight ?? 17);
 
-    $("gulfOilUae").value = p.oil["الإمارات"] ?? "";
-    $("gulfOilKuwait").value = p.oil["الكويت"] ?? "";
-    $("gulfOilSaudi").value = p.oil["السعودية"] ?? "";
-    $("gulfOilQatar").value = p.oil["قطر"] ?? "";
+    setValue("gulfOilUae", p.oil?.["الإمارات"]);
+    setValue("gulfOilKuwait", p.oil?.["الكويت"]);
+    setValue("gulfOilSaudi", p.oil?.["السعودية"]);
+    setValue("gulfOilQatar", p.oil?.["قطر"]);
 
-    $("gulfFoodUae").value = p.food["الإمارات"] ?? "";
-    $("gulfFoodKuwait").value = p.food["الكويت"] ?? "";
-    $("gulfFoodSaudi").value = p.food["السعودية"] ?? "";
-    $("gulfFoodQatar").value = p.food["قطر"] ?? "";
+    setValue("gulfFoodUae", p.food?.["الإمارات"]);
+    setValue("gulfFoodKuwait", p.food?.["الكويت"]);
+    setValue("gulfFoodSaudi", p.food?.["السعودية"]);
+    setValue("gulfFoodQatar", p.food?.["قطر"]);
 
-    $("gulfClothesUae").value = p.clothes["الإمارات"] ?? "";
-    $("gulfClothesKuwait").value = p.clothes["الكويت"] ?? "";
-    $("gulfClothesSaudi").value = p.clothes["السعودية"] ?? "";
-    $("gulfClothesQatar").value = p.clothes["قطر"] ?? "";
+    setValue("gulfClothesUae", p.clothes?.["الإمارات"]);
+    setValue("gulfClothesKuwait", p.clothes?.["الكويت"]);
+    setValue("gulfClothesSaudi", p.clothes?.["السعودية"]);
+    setValue("gulfClothesQatar", p.clothes?.["قطر"]);
 
-    $("gulfSoapUae").value = p.soap["الإمارات"] ?? "";
-    $("gulfSoapKuwait").value = p.soap["الكويت"] ?? "";
-    $("gulfSoapSaudi").value = p.soap["السعودية"] ?? "";
-    $("gulfSoapQatar").value = p.soap["قطر"] ?? "";
+    setValue("gulfSoapUae", p.soap?.["الإمارات"]);
+    setValue("gulfSoapKuwait", p.soap?.["الكويت"]);
+    setValue("gulfSoapSaudi", p.soap?.["السعودية"]);
+    setValue("gulfSoapQatar", p.soap?.["قطر"]);
+
+    setValue("gulfHoneyUae", p.honey?.["الإمارات"]);
+    setValue("gulfHoneyKuwait", p.honey?.["الكويت"]);
+    setValue("gulfHoneySaudi", p.honey?.["السعودية"]);
+    setValue("gulfHoneyQatar", p.honey?.["قطر"]);
+
+    setValue("gulfGheeUae", p.ghee?.["الإمارات"]);
+    setValue("gulfGheeKuwait", p.ghee?.["الكويت"]);
+    setValue("gulfGheeSaudi", p.ghee?.["السعودية"]);
+    setValue("gulfGheeQatar", p.ghee?.["قطر"]);
 }
 
-function readOptionalPrice(id) {
-    const value = $(id).value.trim();
+function readOptionalPrice(id, fallbackValue = null) {
+    const element = $(id);
+    if (!element) return fallbackValue;
 
+    const value = String(element.value ?? "").trim();
     if (value === "") return null;
 
     const number = Number(value);
-
-    return Number.isFinite(number) && number > 0
-        ? number
-        : null;
+    return Number.isFinite(number) && number > 0 ? number : null;
 }
 
 function saveGulfPricing() {
@@ -2306,29 +2401,47 @@ function saveGulfPricing() {
 
     const p = {
         oilWeight,
+
         oil: {
-            "الإمارات": readOptionalPrice("gulfOilUae"),
-            "الكويت": readOptionalPrice("gulfOilKuwait"),
-            "السعودية": readOptionalPrice("gulfOilSaudi"),
-            "قطر": readOptionalPrice("gulfOilQatar")
+            "الإمارات": readOptionalPrice("gulfOilUae", settings.gulfPricing.oil?.["الإمارات"]),
+            "الكويت": readOptionalPrice("gulfOilKuwait", settings.gulfPricing.oil?.["الكويت"]),
+            "السعودية": readOptionalPrice("gulfOilSaudi", settings.gulfPricing.oil?.["السعودية"]),
+            "قطر": readOptionalPrice("gulfOilQatar", settings.gulfPricing.oil?.["قطر"])
         },
+
         food: {
-            "الإمارات": readOptionalPrice("gulfFoodUae"),
-            "الكويت": readOptionalPrice("gulfFoodKuwait"),
-            "السعودية": readOptionalPrice("gulfFoodSaudi"),
-            "قطر": readOptionalPrice("gulfFoodQatar")
+            "الإمارات": readOptionalPrice("gulfFoodUae", settings.gulfPricing.food?.["الإمارات"]),
+            "الكويت": readOptionalPrice("gulfFoodKuwait", settings.gulfPricing.food?.["الكويت"]),
+            "السعودية": readOptionalPrice("gulfFoodSaudi", settings.gulfPricing.food?.["السعودية"]),
+            "قطر": readOptionalPrice("gulfFoodQatar", settings.gulfPricing.food?.["قطر"])
         },
+
         clothes: {
-            "الإمارات": readOptionalPrice("gulfClothesUae"),
-            "الكويت": readOptionalPrice("gulfClothesKuwait"),
-            "السعودية": readOptionalPrice("gulfClothesSaudi"),
-            "قطر": readOptionalPrice("gulfClothesQatar")
+            "الإمارات": readOptionalPrice("gulfClothesUae", settings.gulfPricing.clothes?.["الإمارات"]),
+            "الكويت": readOptionalPrice("gulfClothesKuwait", settings.gulfPricing.clothes?.["الكويت"]),
+            "السعودية": readOptionalPrice("gulfClothesSaudi", settings.gulfPricing.clothes?.["السعودية"]),
+            "قطر": readOptionalPrice("gulfClothesQatar", settings.gulfPricing.clothes?.["قطر"])
         },
+
         soap: {
-            "الإمارات": readOptionalPrice("gulfSoapUae"),
-            "الكويت": readOptionalPrice("gulfSoapKuwait"),
-            "السعودية": readOptionalPrice("gulfSoapSaudi"),
-            "قطر": readOptionalPrice("gulfSoapQatar")
+            "الإمارات": readOptionalPrice("gulfSoapUae", settings.gulfPricing.soap?.["الإمارات"]),
+            "الكويت": readOptionalPrice("gulfSoapKuwait", settings.gulfPricing.soap?.["الكويت"]),
+            "السعودية": readOptionalPrice("gulfSoapSaudi", settings.gulfPricing.soap?.["السعودية"]),
+            "قطر": readOptionalPrice("gulfSoapQatar", settings.gulfPricing.soap?.["قطر"])
+        },
+
+        honey: {
+            "الإمارات": readOptionalPrice("gulfHoneyUae", settings.gulfPricing.honey?.["الإمارات"]),
+            "الكويت": readOptionalPrice("gulfHoneyKuwait", settings.gulfPricing.honey?.["الكويت"]),
+            "السعودية": readOptionalPrice("gulfHoneySaudi", settings.gulfPricing.honey?.["السعودية"]),
+            "قطر": readOptionalPrice("gulfHoneyQatar", settings.gulfPricing.honey?.["قطر"])
+        },
+
+        ghee: {
+            "الإمارات": readOptionalPrice("gulfGheeUae", settings.gulfPricing.ghee?.["الإمارات"]),
+            "الكويت": readOptionalPrice("gulfGheeKuwait", settings.gulfPricing.ghee?.["الكويت"]),
+            "السعودية": readOptionalPrice("gulfGheeSaudi", settings.gulfPricing.ghee?.["السعودية"]),
+            "قطر": readOptionalPrice("gulfGheeQatar", settings.gulfPricing.ghee?.["قطر"])
         }
     };
 
