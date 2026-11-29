@@ -7,29 +7,58 @@
 
 const STORAGE_KEY = "asfaar_shipments_v1";
 const SETTINGS_KEY = "asfaar_settings_v1";
+const PENDING_SYNC_KEY = "asfaar_pending_sync_v1";
+const RECEIVER_LINKS_KEY = "asfaar_receiver_links_v1";
+const LOCAL_BACKUP_KEY = "asfaar_shipments_before_backend_v1";
+const API_BASE_URL = "https://asfaar-api.jamillameess.workers.dev";
+const API_PAGE_SIZE = 100;
 const EURO_BASE_RATE = 7.60;
 const SYRIA_MIN_WEIGHT = 10;
 const AED_PER_USD = 3.6725;
 
 /* =========================================================
    RECEIVER PORTAL CONFIGURATION
-   ضع رابط صفحة المستلم المنشورة في المتغير الأول.
-   يمكنك تعديل نص رسالة واتساب من القالب أدناه.
-   المتغيرات المدعومة: {shipmentNumber} {senderName} {senderPhone}
-   {receiverName} {receiverPhone} {country} {receiverLink}
+   ضع رابط صفحة receiver.html المنشورة إذا كانت على نطاق مستقل.
+   إذا تُرك فارغاً فسيتم استخدام receiver.html من نفس مجلد الموقع.
+   المتغيرات المدعومة:
+   {shipmentNumber} {invoiceNumber} {shipmentType} {senderName}
+   {senderPhone} {receiverName} {receiverPhone} {country} {receiverLink}
 ========================================================= */
-const RECEIVER_PORTAL_URL = ""; // مثال: https://receiver.your-domain.com
-const RECEIVER_WHATSAPP_MESSAGE_TEMPLATE = `مرحباً،
-تم تسجيل شحنتكم لدى شركة أسفار.
+const RECEIVER_PORTAL_URL = "https://asfar-for-traniste.jamillameess.workers.dev/receiver.html"; 
+const RECEIVER_WHATSAPP_MESSAGE_TEMPLATE = `━━━━━━━━━━━━━━━━━━━━━━━━
+        أسفار للشحن الدولي
+          ASFAAR SHIPPING
+━━━━━━━━━━━━━━━━━━━━━━━━
 
+مرحباً {receiverName}،
+
+تم تسجيل شحنة باسمكم لدى شركة أسفار للشحن الدولي، ونرجو منكم استكمال بيانات الاستلام عبر الرابط المرفق.
+
+📦 تفاصيل الشحنة
 رقم الشحنة: {shipmentNumber}
-اسم المرسل: {senderName}
-رقم المرسل: {senderPhone}
+رقم الفاتورة: {invoiceNumber}
 الدولة: {country}
-الرجاء فتح الرابط التالي لاكمال معلومات الارسال وادخال البيانات الخاصة بالمستلم 
+نوع الشحنة: {shipmentType}
+
+👤 بيانات المرسل
+اسم المرسل: {senderName}
+هاتف المرسل: {senderPhone}
+
+👤 بيانات المستلم
+اسم المستلم: {receiverName}
+هاتف المستلم: {receiverPhone}
+
+━━━━━━━━━━━━━━━━━━━━━━━━
+📝 استكمال بيانات الاستلام
+يرجى فتح الرابط التالي وإدخال بياناتكم بدقة:
+
 {receiverLink}
 
-شكراً لاختياركم أسفار.`;
+━━━━━━━━━━━━━━━━━━━━━━━━
+يرجى التأكد من صحة الاسم والعنوان ورقم الهاتف والرمز البريدي.
+
+شكراً لثقتكم بشركة أسفار.
+ASFAAR SHIPPING`;
 
 const COUNTRIES = [
     "النرويج", "سويسرا", "قبرص", "مالطا", "بريطانيا", "أستراليا",
@@ -157,6 +186,11 @@ let activeShipmentId = null;
 let editingShipmentId = null;
 let editingGulfShipmentId = null;
 let toastTimer = null;
+let pendingSyncActions = [];
+let receiverLinks = {};
+let knownRemoteShipmentIds = new Set();
+let backendAvailable = false;
+let syncInProgress = false;
 
 const $ = id => document.getElementById(id);
 
@@ -186,6 +220,13 @@ function clone(value) {
 function loadData() {
     try {
         shipments = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+
+        try {
+            receiverLinks = JSON.parse(localStorage.getItem(RECEIVER_LINKS_KEY) || "{}");
+            if (!receiverLinks || typeof receiverLinks !== "object" || Array.isArray(receiverLinks)) receiverLinks = {};
+        } catch {
+            receiverLinks = {};
+        }
 
         const storedSettings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}");
 
@@ -251,8 +292,8 @@ function loadData() {
             paymentDifference: safeNumber(s.paymentDifference),
             items: Array.isArray(s.items) ? s.items : [],
             sender: s.sender || { name: "", phone: "" },
+            recipientContact: s.recipientContact || { name: "", phone: "" },
             receiver: s.receiver || { name: "", phone: "" },
-            receiverToken: s.receiverToken || null,
             receiverSubmittedAt: s.receiverSubmittedAt || null
         }));
 
@@ -280,6 +321,333 @@ function saveSettings() {
         console.error(error);
         showToast("تعذر حفظ الإعدادات.");
     }
+}
+
+/* =========================================================
+   CLOUDFLARE WORKER / D1 SYNCHRONIZATION
+   Shipments are stored remotely; settings remain local until
+   a dedicated settings API is enabled on the Worker.
+========================================================= */
+
+function loadPendingSyncActions() {
+    try {
+        const saved = JSON.parse(localStorage.getItem(PENDING_SYNC_KEY) || "[]");
+        pendingSyncActions = Array.isArray(saved) ? saved : [];
+    } catch (error) {
+        console.error("Pending sync queue read error:", error);
+        pendingSyncActions = [];
+    }
+}
+
+function savePendingSyncActions() {
+    try {
+        localStorage.setItem(PENDING_SYNC_KEY, JSON.stringify(pendingSyncActions));
+    } catch (error) {
+        console.error("Pending sync queue save error:", error);
+        showToast("تعذر حفظ قائمة المزامنة المؤجلة في المتصفح.");
+    }
+}
+
+function createLocalShipmentsBackup() {
+    try {
+        if (localStorage.getItem(LOCAL_BACKUP_KEY) !== null) return;
+
+        const currentData = localStorage.getItem(STORAGE_KEY);
+        if (currentData !== null) {
+            localStorage.setItem(LOCAL_BACKUP_KEY, currentData);
+        }
+    } catch (error) {
+        console.error("Local backup error:", error);
+        showToast("تعذر إنشاء نسخة احتياطية من البيانات المحلية.");
+    }
+}
+
+async function apiRequest(path, options = {}) {
+    const method = options.method || "GET";
+    const headers = {
+        Accept: "application/json",
+        ...(options.body ? { "Content-Type": "application/json" } : {}),
+        ...(options.headers || {})
+    };
+
+    let response;
+
+    try {
+        response = await fetch(`${API_BASE_URL}${path}`, {
+            ...options,
+            method,
+            headers
+        });
+    } catch (error) {
+        throw new Error("تعذر الاتصال بخادم أسفار. تحقق من الإنترنت وإعدادات CORS.");
+    }
+
+    let result;
+
+    try {
+        result = await response.json();
+    } catch (error) {
+        throw new Error(`استجابة غير صالحة من الخادم (HTTP ${response.status}).`);
+    }
+
+    if (!response.ok || result?.success === false) {
+        const message = result?.error?.message || result?.message || `فشل طلب الخادم (HTTP ${response.status}).`;
+        throw new Error(message);
+    }
+
+    return result?.data ?? result;
+}
+
+function normalizeRemoteShipment(record) {
+    const data = record?.shipmentData && typeof record.shipmentData === "object"
+        ? record.shipmentData
+        : {};
+
+    return {
+        ...data,
+        id: record.id,
+        shipmentNumber: record.shipmentNumber || data.shipmentNumber || "",
+        shipmentCategory: record.shipmentCategory || data.shipmentCategory || "europe",
+        shipmentType: record.shipmentType || data.shipmentType || "syria",
+        country: record.country || data.country || "",
+        status: record.status || data.status || "pending_receiver",
+        createdAt: record.createdAt || data.createdAt || new Date().toISOString(),
+        updatedAt: record.updatedAt || data.updatedAt || null,
+        recipientContact: data.recipientContact || { name: "", phone: "" },
+        receiver: { name: "", phone: "" },
+        receiverSubmittedAt: null
+    };
+}
+
+function buildRemoteShipmentPayload(shipment) {
+    const shipmentData = clone(shipment);
+
+    // بيانات المستلم تحفظ حصراً في جدول receivers عبر واجهة المستلمين.
+    // رمز الوصول ورابطه لا يرسلان أبداً ضمن shipment_data.
+    delete shipmentData.receiver;
+    delete shipmentData.receiverToken;
+    delete shipmentData.receiverLink;
+    delete shipmentData.receiverSubmittedAt;
+
+    return {
+        id: shipment.id,
+        shipmentNumber: shipment.shipmentNumber,
+        shipmentCategory: shipment.shipmentCategory || "europe",
+        shipmentType: shipment.shipmentType || null,
+        country: shipment.country,
+        status: shipment.status || "pending_receiver",
+        createdAt: shipment.createdAt || new Date().toISOString(),
+        shipmentData
+    };
+}
+
+async function fetchAllRemoteShipments() {
+    const all = [];
+    let offset = 0;
+    let expectedTotal = null;
+
+    while (true) {
+        const query = new URLSearchParams({
+            limit: String(API_PAGE_SIZE),
+            offset: String(offset)
+        });
+
+        const data = await apiRequest(`/api/shipments?${query.toString()}`);
+        const page = Array.isArray(data?.shipments) ? data.shipments : [];
+        const pagination = data?.pagination || {};
+
+        all.push(...page);
+        expectedTotal = Number.isFinite(Number(pagination.total))
+            ? Number(pagination.total)
+            : all.length;
+
+        if (!page.length || all.length >= expectedTotal || page.length < API_PAGE_SIZE) {
+            break;
+        }
+
+        offset += page.length;
+
+        if (offset > 100000) {
+            throw new Error("تجاوزت قراءة الشحنات الحد الوقائي للصفحات.");
+        }
+    }
+
+    return all.map(normalizeRemoteShipment);
+}
+
+function queueShipmentUpsert(shipment) {
+    pendingSyncActions = pendingSyncActions.filter(action => action.id !== shipment.id);
+    pendingSyncActions.push({
+        type: "upsert",
+        id: shipment.id,
+        shipment: clone(shipment),
+        queuedAt: new Date().toISOString()
+    });
+    savePendingSyncActions();
+}
+
+function queueShipmentDelete(id) {
+    pendingSyncActions = pendingSyncActions.filter(action => action.id !== id);
+    pendingSyncActions.push({
+        type: "delete",
+        id,
+        queuedAt: new Date().toISOString()
+    });
+    savePendingSyncActions();
+}
+
+async function sendShipmentUpsertToBackend(shipment) {
+    const payload = buildRemoteShipmentPayload(shipment);
+    const encodedId = encodeURIComponent(shipment.id);
+
+    if (knownRemoteShipmentIds.has(shipment.id)) {
+        await apiRequest(`/api/shipments/${encodedId}`, {
+            method: "PUT",
+            body: JSON.stringify(payload)
+        });
+        return;
+    }
+
+    try {
+        await apiRequest("/api/shipments", {
+            method: "POST",
+            body: JSON.stringify(payload)
+        });
+        knownRemoteShipmentIds.add(shipment.id);
+        return;
+    } catch (error) {
+        // If the create was already accepted before a connection interruption,
+        // retry as an update using the same stable shipment ID.
+        if (/409|already|exists|موجود|مكرر/i.test(error.message)) {
+            await apiRequest(`/api/shipments/${encodedId}`, {
+                method: "PUT",
+                body: JSON.stringify(payload)
+            });
+            knownRemoteShipmentIds.add(shipment.id);
+            return;
+        }
+        throw error;
+    }
+}
+
+async function processPendingSyncQueue() {
+    if (syncInProgress || !pendingSyncActions.length) return pendingSyncActions.length === 0;
+
+    syncInProgress = true;
+    let succeeded = true;
+
+    try {
+        while (pendingSyncActions.length) {
+            const action = pendingSyncActions[0];
+
+            if (action.type === "upsert") {
+                await sendShipmentUpsertToBackend(action.shipment);
+            } else if (action.type === "delete") {
+                try {
+                    await apiRequest(`/api/shipments/${encodeURIComponent(action.id)}`, {
+                        method: "DELETE"
+                    });
+                } catch (error) {
+                    // A not-found delete is already in the desired state.
+                    if (!/404|not found|غير موجود|لا توجد/i.test(error.message)) {
+                        throw error;
+                    }
+                }
+                knownRemoteShipmentIds.delete(action.id);
+            }
+
+            pendingSyncActions.shift();
+            savePendingSyncActions();
+        }
+
+        backendAvailable = true;
+    } catch (error) {
+        succeeded = false;
+        backendAvailable = false;
+        console.warn("Backend synchronization postponed:", error);
+    } finally {
+        syncInProgress = false;
+    }
+
+    return succeeded;
+}
+
+async function syncShipmentsWithBackend() {
+    createLocalShipmentsBackup();
+    loadPendingSyncActions();
+
+    try {
+        const remoteShipments = await fetchAllRemoteShipments();
+        backendAvailable = true;
+        knownRemoteShipmentIds = new Set(remoteShipments.map(shipment => shipment.id));
+
+        const remoteById = new Map(remoteShipments.map(shipment => [shipment.id, shipment]));
+        const remoteNumbers = new Set(remoteShipments.map(shipment => shipment.shipmentNumber));
+        const localShipments = [...shipments];
+        const merged = [...remoteShipments];
+        let duplicateNumbers = 0;
+
+        for (const localShipment of localShipments) {
+            if (remoteById.has(localShipment.id)) continue;
+
+            if (localShipment.shipmentNumber && remoteNumbers.has(localShipment.shipmentNumber)) {
+                duplicateNumbers += 1;
+                continue;
+            }
+
+            merged.push(localShipment);
+            remoteNumbers.add(localShipment.shipmentNumber);
+            queueShipmentUpsert(localShipment);
+        }
+
+        // Pending local edits/deletions must take precedence over the older
+        // remote snapshot until their queued actions have been acknowledged.
+        for (const action of pendingSyncActions) {
+            if (action.type === "delete") {
+                const index = merged.findIndex(item => item.id === action.id);
+                if (index >= 0) merged.splice(index, 1);
+            } else if (action.type === "upsert" && action.shipment) {
+                const index = merged.findIndex(item => item.id === action.id);
+                if (index >= 0) merged[index] = action.shipment;
+                else merged.push(action.shipment);
+            }
+        }
+
+        shipments = merged.sort((a, b) =>
+            new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
+        );
+        saveShipments();
+        renderAll();
+
+        const syncSucceeded = await processPendingSyncQueue();
+
+        if (syncSucceeded) {
+            showToast(`تم الاتصال بقاعدة بيانات أسفار ومزامنة ${shipments.length} شحنة.`);
+        } else {
+            showToast("تم تحميل الشحنات، وبعض التغييرات بانتظار المزامنة عند عودة الاتصال.");
+        }
+
+        if (duplicateNumbers) {
+            console.warn(`${duplicateNumbers} local shipment(s) had shipment numbers already present remotely and were kept in the local backup.`);
+            showToast(`هناك ${duplicateNumbers} شحنة محلية تحمل أرقاماً موجودة بالخادم؛ لم يتم دمجها تلقائياً حفاظاً على البيانات.`);
+        }
+    } catch (error) {
+        backendAvailable = false;
+        console.warn("Backend unavailable; local cache remains active:", error);
+        showToast("تعذر الاتصال بقاعدة البيانات حالياً؛ ستبقى النسخة المحلية متاحة وستُعاد المحاولة لاحقاً.");
+    }
+}
+
+async function persistShipmentToBackend(shipment) {
+    queueShipmentUpsert(shipment);
+    const synced = await processPendingSyncQueue();
+    return synced;
+}
+
+async function persistShipmentDeletionToBackend(id) {
+    queueShipmentDelete(id);
+    const synced = await processPendingSyncQueue();
+    return synced;
 }
 
 function showToast(message) {
@@ -377,6 +745,7 @@ function gulfCurrencySummary(usd) {
 
 function startApplication() {
     loadData();
+    loadPendingSyncActions();
     setToday();
     setupNavigation();
     setupForm();
@@ -384,6 +753,15 @@ function startApplication() {
     setupPricing();
     setupActions();
     renderAll();
+
+    // Keep the local cache usable if the network is unavailable.
+    syncShipmentsWithBackend();
+
+    window.addEventListener("online", () => {
+        processPendingSyncQueue().then(synced => {
+            if (synced) showToast("تمت مزامنة التغييرات المؤجلة مع قاعدة البيانات.");
+        });
+    });
 
     const intro = $("introScreen");
     const app = $("appShell");
@@ -727,41 +1105,210 @@ function makeShipmentNumber() {
     return `ASF-${stamp}-${sequence}`;
 }
 
-function makeReceiverToken() {
-    if (window.crypto?.randomUUID) return window.crypto.randomUUID();
-
-    const bytes = new Uint8Array(24);
-    window.crypto.getRandomValues(bytes);
-    return Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
+function saveReceiverLinks() {
+    try {
+        localStorage.setItem(RECEIVER_LINKS_KEY, JSON.stringify(receiverLinks));
+    } catch (error) {
+        console.error("Receiver link cache save error:", error);
+        showToast("تعذر حفظ رابط المستلم محلياً. انسخ الرابط واحتفظ به.");
+    }
 }
 
 function getReceiverLink(shipment) {
-    if (!RECEIVER_PORTAL_URL.trim()) return "";
+    return receiverLinks[shipment.id]?.link || "";
+}
 
-    const separator = RECEIVER_PORTAL_URL.includes("?") ? "&" : "?";
-    const token = shipment.receiverToken || "";
+function buildReceiverPortalLink(token, apiLink = null) {
+    const rawToken = String(token || "").trim();
+    if (!rawToken) return "";
 
-    return `${RECEIVER_PORTAL_URL}${separator}token=${encodeURIComponent(token)}&shipment=${encodeURIComponent(shipment.shipmentNumber)}`;
+    // إذا أعاد Worker رابطاً كاملاً، نستخدمه بعد التأكد من وجود token.
+    if (typeof apiLink === "string" && apiLink.trim()) {
+        try {
+            const returnedUrl = new URL(apiLink.trim(), window.location.href);
+            if (["https:", "http:"].includes(returnedUrl.protocol)) {
+                if (!returnedUrl.searchParams.get("token")) {
+                    returnedUrl.searchParams.set("token", rawToken);
+                }
+                return returnedUrl.toString();
+            }
+        } catch (error) {
+            console.warn("Worker receiver link is invalid; building it from the portal URL.", error);
+        }
+    }
+
+    // أولوية لرابط صفحة المستلم المحدد في إعدادات الواجهة.
+    // إن كان فارغاً، نستخدم receiver.html المنشورة بجانب لوحة أسفار.
+    let base = String(RECEIVER_PORTAL_URL || "").trim();
+    if (!base) {
+        if (!window.location || !["http:", "https:"].includes(window.location.protocol)) {
+            return "";
+        }
+        base = new URL("./receiver.html", window.location.href).toString();
+    }
+
+    try {
+        const portalUrl = new URL(base, window.location.href);
+        if (!["https:", "http:"].includes(portalUrl.protocol)) return "";
+        portalUrl.searchParams.set("token", rawToken);
+        return portalUrl.toString();
+    } catch (error) {
+        console.error("Could not build receiver portal URL:", error);
+        return "";
+    }
+}
+
+async function createReceiverLinkForActiveShipment() {
+    const shipment = shipments.find(item => item.id === activeShipmentId);
+    if (!shipment) return;
+
+    if (shipment.status !== "pending_receiver") {
+        showToast("لا يمكن إصدار رابط جديد إلا للشحنة التي تنتظر بيانات المستلم.");
+        return;
+    }
+
+    const button = $("createReceiverLinkButton");
+    if (button) {
+        button.disabled = true;
+        button.textContent = "جارٍ إصدار الرابط...";
+    }
+
+    try {
+        const data = await apiRequest(`/api/shipments/${encodeURIComponent(shipment.id)}/receiver-link`, {
+            method: "POST"
+        });
+
+        // بنية Worker 1.2.0 المؤكدة: { success: true, data: { token, link } }.
+        // apiRequest يعيد data مباشرة، وlink قد يكون null إذا لم يُضبط RECEIVER_PAGE_URL.
+        const rawToken = typeof data?.token === "string" ? data.token.trim() : "";
+        const apiLink = typeof data?.link === "string" ? data.link.trim() : "";
+
+        if (!rawToken) {
+            console.error("Receiver-link response is missing data.token:", {
+                hasData: Boolean(data),
+                returnedKeys: data && typeof data === "object" ? Object.keys(data) : []
+            });
+            throw new Error("أنشأ الخادم استجابة إصدار الرابط دون إرجاع data.token. راجع نسخة Worker المنشورة.");
+        }
+
+        const link = buildReceiverPortalLink(rawToken, apiLink);
+        if (!link) {
+            throw new Error("تم إنشاء رمز المستلم في الخادم، لكن تعذر بناء رابط receiver.html. تأكد من نشر الصفحة على HTTPS أو ضع رابطها الكامل في RECEIVER_PORTAL_URL.");
+        }
+
+        const parsedLink = new URL(link);
+        if (!parsedLink.searchParams.get("token")) {
+            throw new Error("تم بناء رابط صفحة المستلم دون رمز وصول. لم يتم حفظ الرابط.");
+        }
+
+        receiverLinks[shipment.id] = {
+            link,
+            createdAt: new Date().toISOString()
+        };
+        saveReceiverLinks();
+
+        renderShipmentReceiverControls(shipment);
+        showToast("تم إصدار رابط المستلم. يمكنك نسخه أو إرساله إلى المرسل عبر WhatsApp.");
+    } catch (error) {
+        showToast(error.message || "تعذر إصدار رابط المستلم.");
+    } finally {
+        if (button) {
+            button.disabled = false;
+            button.textContent = getReceiverLink(shipment) ? "تجديد رابط المستلم" : "إصدار رابط المستلم";
+        }
+    }
+}
+
+async function loadReceiverForShipment(shipmentId) {
+    try {
+        const data = await apiRequest(`/api/shipments/${encodeURIComponent(shipmentId)}/receiver`);
+        const shipment = shipments.find(item => item.id === shipmentId);
+        if (!shipment) return false;
+
+        shipment.status = data.status || shipment.status;
+
+        if (data.receiver) {
+            shipment.receiver = {
+                name: data.receiver.firstName || "",
+                phone: data.receiver.mobileNumber || "",
+                country: data.receiver.country || "",
+                street: data.receiver.street || "",
+                postCode: data.receiver.postCode || "",
+                city: data.receiver.city || "",
+                email: data.receiver.email || "",
+                paymentValue: data.receiver.paymentValue ?? "0.00",
+                paymentCurrency: data.receiver.paymentCurrency || "EUR"
+            };
+            shipment.receiverSubmittedAt = data.receiver.submittedAt || null;
+        } else if (!shipment.receiverSubmittedAt) {
+            shipment.receiver = { name: "", phone: "" };
+        }
+
+        saveShipments();
+        renderAll();
+        return true;
+    } catch (error) {
+        console.warn("Receiver details could not be loaded:", error.message);
+        return false;
+    }
+}
+
+function renderShipmentReceiverControls(shipment) {
+    const details = $("shipmentDetails");
+    if (!details || !shipment) return;
+
+    let panel = $("receiverLinkPanel");
+    if (!panel) {
+        panel = document.createElement("div");
+        panel.id = "receiverLinkPanel";
+        panel.className = "notice notice-warning";
+        details.appendChild(panel);
+    }
+
+    const link = getReceiverLink(shipment);
+    const submitted = shipment.status !== "pending_receiver" || Boolean(shipment.receiverSubmittedAt);
+
+    if (submitted) {
+        panel.innerHTML = `<strong>بيانات المستلم مكتملة</strong><p>تم استلام بيانات المستلم وتحديث حالة الشحنة.</p>`;
+    } else {
+        panel.innerHTML = link
+            ? `<strong>رابط المستلم جاهز</strong><p><a href="${escapeHTML(link)}" target="_blank" rel="noopener">فتح صفحة المستلم</a></p><p class="form-hint">الرابط صالح حتى يتم إرسال البيانات، ويمكن تجديده لإبطال الرابط السابق.</p>`
+            : `<strong>بانتظار بيانات المستلم</strong><p>أصدر رابطاً آمناً ليرسل المستلم بياناته بنفسه.</p>`;
+    }
+
+    const createButton = $("createReceiverLinkButton");
+    const sendButton = $("senderWhatsAppButton");
+    const copyButton = $("copyReceiverLinkButton");
+
+    if (createButton) {
+        createButton.hidden = submitted;
+        createButton.textContent = link ? "تجديد رابط المستلم" : "إصدار رابط المستلم";
+    }
+    const recipientPhone = shipment.recipientContact?.phone || "";
+    if (sendButton) sendButton.disabled = submitted || !link || !normalizePhone(recipientPhone);
+    if (copyButton) copyButton.hidden = submitted || !link;
 }
 
 function buildReceiverWhatsAppMessage(shipment) {
     const receiverLink = getReceiverLink(shipment);
 
     const values = {
-        shipmentNumber: shipment.shipmentNumber || "",
-        senderName: shipment.sender?.name || "",
-        senderPhone: shipment.sender?.phone || "",
-        receiverName: shipment.receiver?.name || "غير محدد",
-        receiverPhone: shipment.receiver?.phone || "غير محدد",
-        country: shipment.country || "",
-        receiverLink: receiverLink || "رابط المستلم غير مضبوط بعد. أضف رابط صفحة المستلم في RECEIVER_PORTAL_URL داخل ملف script.js."
+        shipmentNumber: shipment.shipmentNumber || "غير محدد",
+        invoiceNumber: shipment.invoiceNumber || "غير محدد",
+        shipmentType: shipmentTypeLabel(shipment),
+        senderName: shipment.sender?.name || "غير محدد",
+        senderPhone: shipment.sender?.phone || "غير محدد",
+        receiverName: shipment.recipientContact?.name || shipment.receiver?.name || "غير محدد",
+        receiverPhone: shipment.recipientContact?.phone || shipment.receiver?.phone || "غير محدد",
+        country: shipment.country || "غير محدد",
+        receiverLink: receiverLink || ""
     };
 
-    return RECEIVER_WHATSAPP_MESSAGE_TEMPLATE.replace(/\{(shipmentNumber|senderName|senderPhone|receiverName|receiverPhone|country|receiverLink)\}/g,
+    return RECEIVER_WHATSAPP_MESSAGE_TEMPLATE.replace(/\{(shipmentNumber|invoiceNumber|shipmentType|senderName|senderPhone|receiverName|receiverPhone|country|receiverLink)\}/g,
         (_, key) => values[key] ?? "");
 }
 
-function saveNewShipment(event) {
+async function saveNewShipment(event) {
     event.preventDefault();
 
     const items = readItems();
@@ -784,11 +1331,11 @@ function saveNewShipment(event) {
 
     const senderName = $("senderName").value.trim();
     const senderPhone = $("senderPhone").value.trim();
-    const receiverName = $("receiverName")?.value.trim() || "";
-    const receiverPhone = $("receiverPhone")?.value.trim() || "";
+    const recipientName = $("receiverName")?.value.trim() || "";
+    const recipientPhone = $("receiverPhone")?.value.trim() || "";
 
-    if (!senderName || !senderPhone || !country) {
-        showToast("يرجى إكمال بيانات المرسل والدولة.");
+    if (!senderName || !senderPhone || !recipientName || !recipientPhone || !country) {
+        showToast("يرجى إكمال بيانات المرسل والمستلم والدولة.");
         return;
     }
 
@@ -831,10 +1378,8 @@ function saveNewShipment(event) {
             name: senderName,
             phone: senderPhone
         },
-        receiver: {
-            name: receiverName,
-            phone: receiverPhone
-        },
+        recipientContact: { name: recipientName, phone: recipientPhone },
+        receiver: existing?.receiver || { name: "", phone: "" },
         items,
         totalWeight: result.weight,
         foodWeight: result.foodWeight,
@@ -848,7 +1393,6 @@ function saveNewShipment(event) {
         paymentStatus: $("paymentStatus").value,
         notes: $("shipmentNotes").value.trim(),
         status: existing?.status || "pending_receiver",
-        receiverToken: existing?.receiverToken || makeReceiverToken(),
         receiverSubmittedAt: existing?.receiverSubmittedAt || null
     };
 
@@ -860,6 +1404,7 @@ function saveNewShipment(event) {
     }
 
     saveShipments();
+    const backendSynced = await persistShipmentToBackend(shipment);
     renderAll();
 
     const wasEditing = Boolean(existing);
@@ -870,9 +1415,11 @@ function saveNewShipment(event) {
     openPage("shipments");
 
     showToast(
-        wasEditing
-            ? `تم تحديث الشحنة ${shipment.shipmentNumber}.`
-            : `تم تسجيل الشحنة ${shipment.shipmentNumber} محلياً.`
+        backendSynced
+            ? (wasEditing
+                ? `تم تحديث الشحنة ${shipment.shipmentNumber} في قاعدة البيانات.`
+                : `تم تسجيل الشحنة ${shipment.shipmentNumber} في قاعدة البيانات.`)
+            : `تم حفظ الشحنة ${shipment.shipmentNumber} محلياً، وستتم مزامنتها تلقائياً عند عودة الاتصال.`
     );
 }
 
@@ -892,8 +1439,8 @@ function startEuropeEdit(id) {
     $("shipmentNotes").value = s.notes || "";
     $("senderName").value = s.sender?.name || "";
     $("senderPhone").value = s.sender?.phone || "";
-    $("receiverName").value = s.receiver?.name || "";
-    $("receiverPhone").value = s.receiver?.phone || "";
+    if ($("receiverName")) $("receiverName").value = s.recipientContact?.name || "";
+    if ($("receiverPhone")) $("receiverPhone").value = s.recipientContact?.phone || "";
     $("actualPaid").value = safeNumber(s.actualPaid);
     $("paymentStatus").value = s.paymentStatus || "unpaid";
 
@@ -1215,7 +1762,7 @@ function addGulfItemRow(item = {}) {
     calculateGulfPreview();
 }
 
-function saveGulfShipment(event) {
+async function saveGulfShipment(event) {
     event.preventDefault();
 
     const country = $("gulfCountry").value;
@@ -1230,11 +1777,10 @@ function saveGulfShipment(event) {
 
     const senderName = $("gulfSenderName").value.trim();
     const senderPhone = $("gulfSenderPhone").value.trim();
-    const receiverName = $("gulfReceiverName")?.value.trim() || "";
-    const receiverPhone = $("gulfReceiverPhone")?.value.trim() || "";
-
-    if (!senderName || !senderPhone || !country) {
-        showToast("يرجى إكمال بيانات المرسل والدولة.");
+    const recipientName = $("gulfReceiverName")?.value.trim() || "";
+    const recipientPhone = $("gulfReceiverPhone")?.value.trim() || "";
+    if (!senderName || !senderPhone || !recipientName || !recipientPhone || !country) {
+        showToast("يرجى إكمال بيانات المرسل والمستلم والدولة.");
         return;
     }
 
@@ -1274,10 +1820,8 @@ function saveGulfShipment(event) {
             name: senderName,
             phone: senderPhone
         },
-        receiver: {
-            name: receiverName,
-            phone: receiverPhone
-        },
+        recipientContact: { name: recipientName, phone: recipientPhone },
+        receiver: existing?.receiver || { name: "", phone: "" },
         items: items.map(item => ({
             ...item,
             name: getGulfItemName(item.type),
@@ -1302,7 +1846,6 @@ function saveGulfShipment(event) {
         paymentStatus: $("gulfPaymentStatus").value,
         notes: $("gulfShipmentNotes").value.trim(),
         status: existing?.status || "pending_receiver",
-        receiverToken: existing?.receiverToken || makeReceiverToken(),
         receiverSubmittedAt: existing?.receiverSubmittedAt || null
     };
 
@@ -1318,6 +1861,7 @@ function saveGulfShipment(event) {
     }
 
     saveShipments();
+    const backendSynced = await persistShipmentToBackend(shipment);
     renderAll();
 
     const wasEditing = Boolean(existing);
@@ -1328,9 +1872,11 @@ function saveGulfShipment(event) {
     openPage("shipments");
 
     showToast(
-        wasEditing
-            ? `تم تحديث شحنة الخليج ${shipment.shipmentNumber}.`
-            : `تم تسجيل شحنة الخليج ${shipment.shipmentNumber}.`
+        backendSynced
+            ? (wasEditing
+                ? `تم تحديث شحنة الخليج ${shipment.shipmentNumber} في قاعدة البيانات.`
+                : `تم تسجيل شحنة الخليج ${shipment.shipmentNumber} في قاعدة البيانات.`)
+            : `تم حفظ شحنة الخليج ${shipment.shipmentNumber} محلياً، وستتم مزامنتها تلقائياً عند عودة الاتصال.`
     );
 }
 
@@ -1347,8 +1893,8 @@ function startGulfEdit(id) {
     $("gulfShipmentNotes").value = s.notes || "";
     $("gulfSenderName").value = s.sender?.name || "";
     $("gulfSenderPhone").value = s.sender?.phone || "";
-    $("gulfReceiverName").value = s.receiver?.name || "";
-    $("gulfReceiverPhone").value = s.receiver?.phone || "";
+    if ($("gulfReceiverName")) $("gulfReceiverName").value = s.recipientContact?.name || "";
+    if ($("gulfReceiverPhone")) $("gulfReceiverPhone").value = s.recipientContact?.phone || "";
     $("gulfActualPaid").value = safeNumber(s.actualPaid);
     $("gulfPaymentStatus").value = s.paymentStatus || "unpaid";
 
@@ -1482,7 +2028,7 @@ function editShipment(id) {
     }
 }
 
-function deleteShipment(id) {
+async function deleteShipment(id) {
     const s = shipments.find(item => item.id === id);
     if (!s) return;
 
@@ -1493,15 +2039,22 @@ function deleteShipment(id) {
     if (!confirmed) return;
 
     shipments = shipments.filter(item => item.id !== id);
+    delete receiverLinks[id];
+    saveReceiverLinks();
 
     saveShipments();
+    const backendSynced = await persistShipmentDeletionToBackend(id);
 
     if (activeShipmentId === id) {
         closeShipmentModal();
     }
 
     renderAll();
-    showToast(`تم حذف الشحنة ${s.shipmentNumber}.`);
+    showToast(
+        backendSynced
+            ? `تم حذف الشحنة ${s.shipmentNumber} من قاعدة البيانات.`
+            : `تم حذف الشحنة ${s.shipmentNumber} محلياً، وسيُزامن الحذف عند عودة الاتصال.`
+    );
 }
 
 /* =========================================================
@@ -1544,7 +2097,7 @@ function renderDashboardStats() {
    SHIPMENT DETAILS
 ========================================================= */
 
-function showShipmentDetails(id) {
+function showShipmentDetails(id, refreshReceiver = true) {
     const s = shipments.find(item => item.id === id);
     if (!s) return;
 
@@ -1600,9 +2153,14 @@ function showShipmentDetails(id) {
             ${currencyDetails}
             <div class="detail-box"><small>المدفوع فعلياً</small><strong>${money(s.actualPaid)}</strong></div>
             <div class="detail-box"><small>فرق الدفع</small><strong>${money(s.paymentDifference)}</strong></div>
-            <div class="detail-box"><small>اسم المستلم</small><strong>${escapeHTML(s.receiver?.name || "بانتظار البيانات")}</strong></div>
-            <div class="detail-box"><small>هاتف المستلم</small><strong>${escapeHTML(s.receiver?.phone || "غير محدد")}</strong></div>
-            <div class="detail-box"><small>رابط استكمال بيانات المستلم</small><strong>${getReceiverLink(s) ? `<a href="${escapeHTML(getReceiverLink(s))}" target="_blank" rel="noopener">فتح الرابط</a>` : "اضبط رابط صفحة المستلم في إعدادات الملف"}</strong></div>
+            <div class="detail-box"><small>اسم المستلم للتواصل</small><strong>${escapeHTML(s.recipientContact?.name || "غير محدد")}</strong></div>
+            <div class="detail-box"><small>هاتف المستلم للتواصل</small><strong>${escapeHTML(s.recipientContact?.phone || "غير محدد")}</strong></div>
+            <div class="detail-box"><small>اسم المستلم في بيانات الاستلام</small><strong>${escapeHTML(s.receiver?.name || "بانتظار إدخال المستلم")}</strong></div>
+            <div class="detail-box"><small>هاتف المستلم في بيانات الاستلام</small><strong>${escapeHTML(s.receiver?.phone || "بانتظار إدخال المستلم")}</strong></div>
+            ${s.receiver?.city ? `<div class="detail-box"><small>مدينة المستلم</small><strong>${escapeHTML(s.receiver.city)}</strong></div>` : ""}
+            ${s.receiver?.street ? `<div class="detail-box"><small>عنوان المستلم</small><strong>${escapeHTML(s.receiver.street)}</strong></div>` : ""}
+            ${s.receiver?.email ? `<div class="detail-box"><small>بريد المستلم</small><strong>${escapeHTML(s.receiver.email)}</strong></div>` : ""}
+            ${s.receiver?.paymentValue !== undefined ? `<div class="detail-box"><small>الدفع عند الاستلام (EUR)</small><strong>${money(s.receiver.paymentValue, "€")}</strong></div>` : ""}
             ${s.shipmentCategory !== "gulf"
                 ? `<div class="detail-box"><small>رسوم تغليف الغذائيات</small><strong>${safeNumber(s.packagingSyp).toLocaleString("en-US")} ل.س</strong></div>`
                 : ""}
@@ -1612,6 +2170,17 @@ function showShipmentDetails(id) {
     `;
 
     $("shipmentModal").classList.add("show");
+    renderShipmentReceiverControls(s);
+
+    if (refreshReceiver && backendAvailable && !s.receiverSubmittedAt && s.status === "pending_receiver") {
+        loadReceiverForShipment(id).then(updated => {
+            if (updated && activeShipmentId === id) showShipmentDetails(id, false);
+        });
+    } else if (refreshReceiver && backendAvailable && s.status !== "pending_receiver" && !s.receiverSubmittedAt) {
+        loadReceiverForShipment(id).then(updated => {
+            if (updated && activeShipmentId === id) showShipmentDetails(id, false);
+        });
+    }
 }
 
 function closeShipmentModal() {
@@ -1624,59 +2193,111 @@ function closeShipmentModal() {
 ========================================================= */
 
 function normalizePhone(phone) {
-    return String(phone || "").replace(/\D/g, "");
+    let normalized = String(phone || "").replace(/\D/g, "");
+
+    // wa.me يتطلب الرقم الدولي من دون علامة + أو بادئة الاتصال 00.
+    if (normalized.startsWith("00")) normalized = normalized.slice(2);
+
+    return normalized;
 }
 
-function openSenderWhatsApp() {
-    const s = shipments.find(item => item.id === activeShipmentId);
-    if (!s) return;
+function openReceiverWhatsApp() {
+    try {
+        const shipment = shipments.find(item => item.id === activeShipmentId);
+        if (!shipment) {
+            showToast("تعذر تحديد الشحنة. أغلق نافذة التفاصيل وافتح الشحنة مجدداً ثم حاول مرة أخرى.");
+            return;
+        }
 
-    const phone = normalizePhone(s.receiver?.phone);
+        // تُرسل الرسالة مباشرة إلى رقم المستلم المسجل في بيانات التواصل الأولية.
+        const phone = normalizePhone(shipment.recipientContact?.phone);
+        const receiverLink = getReceiverLink(shipment);
 
-    if (!phone || phone.length < 8) {
-        showToast("رقم هاتف المستلم غير صحيح. تحقق من الرقم مع رمز الدولة.");
+        if (!phone || phone.length < 8 || phone.length > 15) {
+            showToast("رقم هاتف المستلم غير صحيح. أدخل الرقم الدولي مع رمز الدولة، من دون +، مثل 963xxxxxxxxx.");
+            return;
+        }
+
+        if (!receiverLink) {
+            showToast("لم يتم العثور على رابط المستلم لهذه الشحنة. أصدر الرابط أولاً ثم حاول الإرسال.");
+            return;
+        }
+
+        let parsedLink;
+        try {
+            parsedLink = new URL(receiverLink);
+        } catch (_) {
+            showToast("رابط المستلم غير صالح. أعد إصدار الرابط وتحقق من إعداد صفحة receiver.html.");
+            return;
+        }
+
+        if (!["https:", "http:"].includes(parsedLink.protocol) || !parsedLink.searchParams.get("token")) {
+            showToast("رابط المستلم لا يحتوي على رمز وصول صالح. أعد إصدار الرابط قبل الإرسال.");
+            return;
+        }
+
+        const message = buildReceiverWhatsAppMessage(shipment);
+        const url = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+
+        // يتم فتح واتساب مباشرة من حدث ضغط الزر لتقليل احتمال حظر النافذة المنبثقة.
+        const whatsappWindow = window.open(url, "_blank");
+        if (whatsappWindow) {
+            try { whatsappWindow.opener = null; } catch (_) {}
+            showToast("تم تجهيز رسالة المستلم في WhatsApp. راجعها واضغط إرسال.");
+            return;
+        }
+
+        // بديل عند منع المتصفح للنوافذ المنبثقة.
+        window.location.href = url;
+    } catch (error) {
+        console.error("Receiver WhatsApp opening error:", error);
+        showToast("حدث خطأ أثناء تجهيز رسالة المستلم عبر WhatsApp. راجع Console إذا تكررت المشكلة.");
+    }
+}
+
+async function copyReceiverLink() {
+    const shipment = shipments.find(item => item.id === activeShipmentId);
+    const link = shipment ? getReceiverLink(shipment) : "";
+
+    if (!link) {
+        showToast("لا يوجد رابط مستلم لنسخه. أصدر الرابط أولاً.");
         return;
     }
 
-    let itemLines = [];
+    try {
+        if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(link);
+            showToast("تم نسخ رابط المستلم بنجاح.");
+            return;
+        }
+    } catch (error) {
+        console.warn("Clipboard API failed; using fallback:", error);
+    }
 
-    if (s.shipmentCategory === "gulf") {
-        itemLines = (s.gulfItems || []).map(item =>
-            `- ${getGulfItemName(item.type)}: ${item.quantity} ${getGulfUnit(item.type)}`
-        );
+    let copied = false;
+    const textarea = document.createElement("textarea");
+    textarea.value = link;
+    textarea.setAttribute("readonly", "");
+    textarea.style.position = "fixed";
+    textarea.style.opacity = "0";
+    textarea.style.pointerEvents = "none";
+    document.body.appendChild(textarea);
+    textarea.focus();
+    textarea.select();
+    textarea.setSelectionRange(0, textarea.value.length);
+
+    try {
+        copied = document.execCommand("copy");
+    } catch (error) {
+        console.warn("Legacy clipboard fallback failed:", error);
+    }
+
+    textarea.remove();
+
+    if (copied) {
+        showToast("تم نسخ رابط المستلم بنجاح.");
     } else {
-        itemLines = (s.items || []).map(item =>
-            `- ${item.name}: ${item.weight} كغ (${item.category === "food" ? "غذائيات" : "أغراض أخرى"})`
-        );
-    }
-
-    const message = [
-        buildReceiverWhatsAppMessage(s),
-        "",
-        `نوع الشحنة: ${shipmentTypeLabel(s)}`,
-        `التاريخ: ${new Date(s.createdAt).toLocaleString("ar")}`,
-        "",
-        "تفاصيل الأغراض:",
-        ...itemLines,
-        "",
-        `الوزن الإجمالي: ${safeNumber(s.totalWeight).toFixed(2)} كغ`,
-        `قيمة الشحن باليورو: ${money(s.totalEuro)}`,
-        s.shipmentCategory === "gulf"
-            ? `قيمة الشحن بالدولار: ${money(s.totalUsd, "$")}`
-            : ""
-    ].filter(Boolean).join("\n");
-
-    if (!getReceiverLink(s)) {
-        showToast("لم يتم ضبط رابط صفحة المستلم بعد. أضفه في RECEIVER_PORTAL_URL أعلى ملف script.js.");
-    }
-
-    const url = `https://api.whatsapp.com/send?phone=${phone}&text=${encodeURIComponent(message)}`;
-
-    const newWindow = window.open(url, "_blank");
-
-    if (!newWindow) {
-        // بديل في حال منع المتصفح النوافذ المنبثقة.
-        window.location.href = url;
+        window.prompt("انسخ رابط المستلم من هنا:", link);
     }
 }
 
@@ -1768,6 +2389,8 @@ function printActiveShipment() {
 
     // جدول الأغراض الموحد
     const itemRows = isGulf ? gulfItemRows : standardItemRows;
+
+    // لا نطبع بيانات الاستلام التي سيُدخلها المستلم عبر صفحة receiver.html.
 
     // حساب العملات
     const converted = convertEuro(s.totalEuro);
@@ -2085,12 +2708,12 @@ function printActiveShipment() {
                 <!-- بيانات المستلم الجديدة -->
                 <div class="box">
                     اسم المستلم:
-                    <b>${safeText(s.receiver?.name || "—")}</b>
+                    <b>${safeText(s.recipientContact?.name || s.receiver?.name || "—")}</b>
                 </div>
 
                 <div class="box">
                     هاتف المستلم:
-                    <b>${safeText(s.receiver?.phone || "—")}</b>
+                    <b>${safeText(s.recipientContact?.phone || s.receiver?.phone || "—")}</b>
                 </div>
 
                 <div class="box">
@@ -2662,7 +3285,33 @@ function setupActions() {
         }
     });
 
-    $("senderWhatsAppButton").addEventListener("click", openSenderWhatsApp);
+    const modalActions = document.querySelector("#shipmentModal .modal-actions");
+    if (modalActions && !$("createReceiverLinkButton")) {
+        const createLinkButton = document.createElement("button");
+        createLinkButton.type = "button";
+        createLinkButton.id = "createReceiverLinkButton";
+        createLinkButton.className = "btn btn-light";
+        createLinkButton.textContent = "إصدار رابط المستلم";
+        createLinkButton.addEventListener("click", createReceiverLinkForActiveShipment);
+        modalActions.insertBefore(createLinkButton, $("senderWhatsAppButton"));
+
+        const copyLinkButton = document.createElement("button");
+        copyLinkButton.type = "button";
+        copyLinkButton.id = "copyReceiverLinkButton";
+        copyLinkButton.className = "btn btn-light";
+        copyLinkButton.textContent = "نسخ رابط المستلم";
+        copyLinkButton.hidden = true;
+        copyLinkButton.addEventListener("click", copyReceiverLink);
+        modalActions.insertBefore(copyLinkButton, $("senderWhatsAppButton"));
+    }
+
+    $("senderWhatsAppButton").textContent = "إرسال رسالة استكمال بيانات المستلم عبر WhatsApp";
+    $("senderWhatsAppButton").type = "button";
+    $("senderWhatsAppButton").addEventListener("click", event => {
+        event.preventDefault();
+        event.stopPropagation();
+        openReceiverWhatsApp();
+    });
     $("printShipmentButton").addEventListener("click", printActiveShipment);
 
     $("editShipmentButton").addEventListener("click", () => {

@@ -56,7 +56,7 @@
                     <span>؟</span>
                     <div><strong>مركز المساعدة</strong><small>نظام أسفار للإدارة</small></div>
                 </div>
-                <div class="sidebar-version">ASFAAR SYSTEM · V1.1</div>
+                <div class="sidebar-version">ASFAAR SYSTEM · V1.2</div>
             </div>
         </aside>
 
@@ -106,7 +106,7 @@
                             </table>
                         </div>
                     </div>
-                    <div class="notice notice-warning"><strong>تنبيه حول التخزين:</strong> هذه النسخة الأولية تحفظ البيانات محلياً في المتصفح. لا تستخدمها كقاعدة بيانات مشتركة بين الموظفين قبل ربط Cloudflare Worker وD1.</div>
+                    <div class="notice notice-warning"><strong>حالة الربط:</strong> تتم مزامنة الشحنات مع قاعدة بيانات أسفار عبر Cloudflare Worker وD1. تبقى إعدادات التسعير وأسعار الصرف محفوظة محلياً في هذا المتصفح حالياً. أدخل بيانات المستلم عبر الرابط المخصص بعد إصداره من تفاصيل الشحنة. لا تستخدم بيانات عملاء حقيقية قبل تفعيل حماية الوصول إلى واجهات الإدارة.</div>
                 </section>
 
                 <!-- إنشاء شحنة أوروبا وسوريا -->
@@ -142,7 +142,7 @@
         <span>02</span>
         <div>
             <h2>بيانات المرسل والمستلم</h2>
-            <p>بيانات صاحب الشحنة والجهة المستلمة</p>
+            <p>أدخل بيانات التواصل مع المرسل والمستلم. سيُرسل الموظف رسالة واتساب إلى المستلم تتضمن رابط استكمال بياناته التفصيلية.</p>
         </div>
     </div>
 
@@ -158,13 +158,13 @@
         </label>
 
         <label class="field">
-            <span>اسم المستلم</span>
-            <input id="receiverName" type="text" placeholder="اسم المستلم الكامل">
+            <span>اسم المستلم *</span>
+            <input id="receiverName" type="text" required placeholder="اسم المستلم الكامل">
         </label>
 
         <label class="field">
-            <span>رقم هاتف المستلم</span>
-            <input id="receiverPhone" type="tel" placeholder="+...">
+            <span>رقم هاتف المستلم (واتساب) *</span>
+            <input id="receiverPhone" type="tel" required placeholder="+...">
         </label>
     </div>
 </div>
@@ -230,7 +230,7 @@
         <span>02</span>
         <div>
             <h2>بيانات المرسل والمستلم</h2>
-            <p>بيانات صاحب الشحنة والجهة المستلمة</p>
+            <p>أدخل بيانات التواصل مع المرسل والمستلم. سيُرسل الموظف رسالة واتساب إلى المستلم تتضمن رابط استكمال بياناته التفصيلية.</p>
         </div>
     </div>
 
@@ -246,13 +246,13 @@
         </label>
 
         <label class="field">
-            <span>اسم المستلم</span>
-            <input id="gulfReceiverName" type="text" placeholder="اسم المستلم الكامل">
+            <span>اسم المستلم *</span>
+            <input id="gulfReceiverName" type="text" required placeholder="اسم المستلم الكامل">
         </label>
 
         <label class="field">
-            <span>رقم هاتف المستلم</span>
-            <input id="gulfReceiverPhone" type="tel" placeholder="+...">
+            <span>رقم هاتف المستلم (واتساب) *</span>
+            <input id="gulfReceiverPhone" type="tel" required placeholder="+...">
         </label>
     </div>
 </div>
@@ -265,7 +265,7 @@
                             <div class="weight-summary"><span>الوزن الإجمالي التقريبي</span><strong id="gulfTotalWeight">0 كغ</strong></div>
                             <div class="rule-note">
     تنكة الزيت تُحسب بسعر التنكة الواحدة، ووزنها التقريبي 17 كغ.
-    الغذائيات والعسل والسمن والملابس بالكيلوغرام،   
+    الغذائيات والعسل والسمن والملابس بالكيلوغرام،
     والصابون بالقطعة.
 </div>
                         </div>
@@ -424,49 +424,25 @@
                         </div>
 
                         <!-- أسعار العسل والسمن -->
-                      
-<!-- أسعار العسل -->
-<div class="divider-heading">أسعار العسل لكل كيلو بالدولار</div>
-<div class="form-grid">
-    <label class="field">
-        <span>الإمارات ($/كغ)</span>
-        <input id="gulfHoneyUae" type="number" min="0" step="0.01" placeholder="2.75">
-    </label>
-    <label class="field">
-        <span>الكويت ($/كغ)</span>
-        <input id="gulfHoneyKuwait" type="number" min="0" step="0.01" placeholder="2.75">
-    </label>
-    <label class="field">
-        <span>السعودية ($/كغ)</span>
-        <input id="gulfHoneySaudi" type="number" min="0" step="0.01" placeholder="3.00">
-    </label>
-    <label class="field">
-        <span>قطر ($/كغ)</span>
-        <input id="gulfHoneyQatar" type="number" min="0" step="0.01" placeholder="6.00">
-    </label>
-</div>
-
-<!-- أسعار السمن -->
-<div class="divider-heading">أسعار السمن لكل كيلو بالدولار</div>
-<div class="form-grid">
-    <label class="field">
-        <span>الإمارات ($/كغ)</span>
-        <input id="gulfGheeUae" type="number" min="0" step="0.01">
-    </label>
-    <label class="field">
-        <span>الكويت ($/كغ)</span>
-        <input id="gulfGheeKuwait" type="number" min="0" step="0.01">
-    </label>
-    <label class="field">
-        <span>السعودية ($/كغ)</span>
-        <input id="gulfGheeSaudi" type="number" min="0" step="0.01">
-    </label>
-    <label class="field">
-        <span>قطر ($/كغ)</span>
-        <input id="gulfGheeQatar" type="number" min="0" step="0.01">
-    </label>
-</div>
-
+                        <div class="divider-heading">أسعار العسل والسمن لكل كيلو بالدولار</div>
+                        <div class="form-grid">
+                            <label class="field">
+                                <span>الإمارات ($/كغ)</span>
+                                <input id="gulfHoneyUae" type="number" min="0" step="0.01" placeholder="2.75">
+                            </label>
+                            <label class="field">
+                                <span>الكويت ($/كغ)</span>
+                                <input id="gulfHoneyKuwait" type="number" min="0" step="0.01" placeholder="2.75">
+                            </label>
+                            <label class="field">
+                                <span>السعودية ($/كغ)</span>
+                                <input id="gulfHoneySaudi" type="number" min="0" step="0.01" placeholder="3.00">
+                            </label>
+                            <label class="field">
+                                <span>قطر ($/كغ)</span>
+                                <input id="gulfHoneyQatar" type="number" min="0" step="0.01" placeholder="6.00">
+                            </label>
+                        </div>
 
                         <div class="rule-note">
                             يمكن ترك أسعار الأصناف غير المحددة فارغة. لن يسمح النظام بتسجيل شحنة من نوع غير متاح أو لم يُحدد سعره.
