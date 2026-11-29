@@ -12,6 +12,10 @@
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
     <script src="script.js" defer></script>
+
+<style>
+.receivers-table{min-width:1050px}.receiver-sub-number{display:block;color:#718096;font-size:11px;margin-top:3px}.receiver-goods-panel{background:#f4f7fb;border:1px solid #dce5f0;border-radius:10px;padding:14px;line-height:1.9}.receiver-goods-panel p{margin:6px 0 0;white-space:normal}.receiver-goods-row td{background:#fbfdff}.receiver-goods-toggle{white-space:nowrap}
+</style>
 </head>
 <body>
 
@@ -47,6 +51,7 @@
                 <button class="nav-link" data-page="new-shipment"><span class="nav-icon">＋</span><span>إنشاء شحنة لأوروبا</span></button>
                 <button class="nav-link" data-page="new-gulf-shipment"><span class="nav-icon">✈</span><span>إنشاء شحنة للخليج</span></button>
                 <button class="nav-link" data-page="shipments"><span class="nav-icon">▤</span><span>سجل الشحنات</span></button>
+                <button class="nav-link" data-page="receivers"><span class="nav-icon">♙</span><span>المستلمون</span></button>
                 <button class="nav-link" data-page="finance"><span class="nav-icon">€</span><span>التقارير المالية</span></button>
                 <button class="nav-link" data-page="pricing"><span class="nav-icon">◇</span><span>جداول التسعير</span></button>
             </nav>
@@ -314,6 +319,33 @@
                             </table>
                         </div>
                     </div>
+                </section>
+
+
+                <!-- سجل المستلمين -->
+                <section class="page-section" id="page-receivers">
+                    <div class="section-heading">
+                        <div><h1>سجل المستلمين</h1><p>قائمة مستقلة ببيانات المستلمين مع إمكانية استعراض أغراض كل شحنة.</p></div>
+                        <div class="heading-actions">
+                            <button class="btn btn-light" id="refreshReceiversButton">تحديث البيانات</button>
+                            <button class="btn btn-primary" id="exportReceiversButton">تصدير Excel</button>
+                        </div>
+                    </div>
+                    <div class="stats-grid">
+                        <article class="stat-card"><div class="stat-label">إجمالي المستلمين المسجلين</div><strong id="receiversCount">0</strong><small id="receiverDirectoryStatus">لم يتم تحميل السجل بعد</small></article>
+                    </div>
+                    <div class="content-card">
+                        <div class="toolbar">
+                            <input type="search" id="receiverSearch" placeholder="ابحث برقم الفاتورة أو اسم المستلم أو الهاتف أو البلد...">
+                        </div>
+                        <div class="table-wrap">
+                            <table class="receivers-table">
+                                <thead><tr><th>رقم الفاتورة / الشحنة</th><th>اسم المستلم</th><th>الوجهة</th><th>الوزن</th><th>رقم الهاتف</th><th>المحتويات</th><th>إجراءات</th></tr></thead>
+                                <tbody id="receiversTable"><tr><td colspan="7" class="empty-cell">افتح التبويب لتحميل بيانات المستلمين.</td></tr></tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="notice notice-warning"><strong>ملاحظة:</strong> يعرض هذا السجل بيانات المستلمين المسجلة في D1 فقط. تفاصيل الأغراض تُقرأ من بيانات الشحنة الحالية، ولا يتم تعديل مخطط قاعدة البيانات.</div>
                 </section>
 
                 <!-- المالية -->

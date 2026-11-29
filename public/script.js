@@ -24,7 +24,7 @@ const AED_PER_USD = 3.6725;
    {shipmentNumber} {invoiceNumber} {shipmentType} {senderName}
    {senderPhone} {receiverName} {receiverPhone} {country} {receiverLink}
 ========================================================= */
-const RECEIVER_PORTAL_URL = "https://asfar-for-traniste.jamillameess.workers.dev/asfaar_reciver.html"; 
+const RECEIVER_PORTAL_URL = "https://asfar-for-traniste.jamillameess.workers.dev/asfaar_reciver.html";
 const RECEIVER_WHATSAPP_MESSAGE_TEMPLATE = `━━━━━━━━━━━━━━━━━━━━━━━━
         أسفار للشحن الدولي
           ASFAAR SHIPPING
@@ -185,6 +185,14 @@ let settings = {};
 let activeShipmentId = null;
 let editingShipmentId = null;
 let editingGulfShipmentId = null;
+
+// بيانات سجل المستلمين تُقرأ من API وتبقى في الذاكرة فقط؛ لا تُنشأ جداول أو أعمدة جديدة في D1.
+let receiverDirectory = new Map();
+let receiverDirectoryLoaded = false;
+let receiverDirectoryLoading = false;
+let receiverDirectoryError = "";
+let receiverSearchQuery = "";
+
 let toastTimer = null;
 let pendingSyncActions = [];
 let receiverLinks = {};
@@ -752,6 +760,7 @@ function startApplication() {
     setupGulfForm();
     setupPricing();
     setupActions();
+    setupReceiverDirectoryActions();
     renderAll();
 
     // Keep the local cache usable if the network is unavailable.
@@ -797,6 +806,7 @@ const PAGE_INFO = {
     "new-shipment": ["إنشاء شحنة لأوروبا", "تسجيل شحنات سوريا وأوروبا"],
     "new-gulf-shipment": ["إنشاء شحنة للخليج", "تسجيل شحنات دول الخليج"],
     shipments: ["سجل الشحنات", "البحث ومراجعة الشحنات المسجلة"],
+    receivers: ["سجل المستلمين", "بيانات المستلمين وأغراض كل شحنة"],
     finance: ["التقارير المالية", "المبالغ المحسوبة والمحصلة والفروقات"],
     pricing: ["جداول التسعير", "إدارة تعرفة الدول وقواعد احتساب الشحن"]
 };
@@ -823,6 +833,7 @@ function openPage(pageName) {
     $("sidebar").classList.remove("open");
 
     if (pageName === "shipments") renderShipmentsTable();
+    if (pageName === "receivers") loadReceiverDirectory();
     if (pageName === "finance") renderFinance();
     if (pageName === "pricing") renderPricingTables();
 }
@@ -3337,6 +3348,239 @@ function setupActions() {
         calculatePreview();
 
         showToast("تم تحديث سعر الكيلو الأوروبي.");
+    });
+}
+
+/* =========================================================
+   RECEIVER DIRECTORY — READ ONLY, NO D1 SCHEMA CHANGES
+========================================================= */
+
+function receiverValue(receiver, camel, snake) {
+    return receiver?.[camel] ?? receiver?.[snake] ?? "";
+}
+
+function getShipmentGoods(shipment) {
+    if (shipment?.shipmentCategory === "gulf") {
+        return (shipment.gulfItems || []).map(item => {
+            const type = item.type || "other";
+            const name = typeof getGulfItemName === "function" ? getGulfItemName(type) : type;
+            const unit = typeof getGulfUnit === "function" ? getGulfUnit(type) : "وحدة";
+            const quantity = safeNumber(item.quantity);
+            const note = item.note ? ` — ${item.note}` : "";
+            return { name: `${name}${note}`, quantity, unit, weight: type === "oil" ? quantity * 17 : (unit === "كغ" ? quantity : null) };
+        });
+    }
+    return (shipment?.items || []).map(item => ({
+        name: item.name || "غرض غير مسمى",
+        quantity: null,
+        unit: "",
+        weight: safeNumber(item.weight) || null,
+        category: item.category || ""
+    }));
+}
+
+function getShipmentTotalWeight(shipment) {
+    if (Number.isFinite(Number(shipment?.totalWeight)) && Number(shipment.totalWeight) > 0) return Number(shipment.totalWeight);
+    const goods = getShipmentGoods(shipment);
+    return goods.reduce((sum, item) => sum + safeNumber(item.weight), 0);
+}
+
+function goodsDescription(shipment) {
+    const goods = getShipmentGoods(shipment);
+    if (!goods.length) return "لا توجد تفاصيل أغراض مسجلة";
+    return goods.map(item => {
+        const quantity = item.quantity !== null && item.quantity !== undefined ? ` × ${item.quantity} ${item.unit}` : "";
+        const weight = item.weight ? ` (${Number(item.weight).toLocaleString("ar")} كغ)` : "";
+        return `${item.name}${quantity}${weight}`;
+    }).join("، ");
+}
+
+async function fetchReceiverRecord(shipment) {
+    const data = await apiRequest(`/api/shipments/${encodeURIComponent(shipment.id)}/receiver`);
+    if (!data?.receiver) return null;
+    return {
+        shipmentId: shipment.id,
+        invoiceNumber: shipment.invoiceNumber || shipment.shipmentNumber || "—",
+        shipmentNumber: shipment.shipmentNumber || "—",
+        receiver: data.receiver,
+        status: data.status || shipment.status,
+        shipment
+    };
+}
+
+async function loadReceiverDirectory(force = false) {
+    const body = $("receiversTable");
+    if (!body) return;
+    if (receiverDirectoryLoading) return;
+    if (receiverDirectoryLoaded && !force) {
+        renderReceiverDirectory();
+        return;
+    }
+
+    receiverDirectoryLoading = true;
+    receiverDirectoryError = "";
+    body.innerHTML = `<tr><td colspan="7" class="empty-cell">جارٍ تحميل بيانات المستلمين من قاعدة البيانات...</td></tr>`;
+    const progress = $("receiverDirectoryStatus");
+    if (progress) progress.textContent = "يتم جلب بيانات المستلمين...";
+
+    try {
+        // قراءة الشحنات من API، ثم قراءة سجل المستلم المرتبط بكل شحنة.
+        const remoteShipments = await fetchAllRemoteShipments();
+        const records = [];
+        let index = 0;
+        const workerCount = Math.min(5, remoteShipments.length);
+        async function worker() {
+            while (index < remoteShipments.length) {
+                const current = remoteShipments[index++];
+                try {
+                    const record = await fetchReceiverRecord(current);
+                    if (record) records.push(record);
+                } catch (error) {
+                    console.warn(`Receiver lookup failed for ${current.shipmentNumber}:`, error.message);
+                }
+            }
+        }
+        await Promise.all(Array.from({ length: workerCount }, () => worker()));
+        receiverDirectory = new Map(records.map(record => [record.shipmentId, record]));
+        receiverDirectoryLoaded = true;
+        if (progress) progress.textContent = `تم تحميل ${records.length} مستلم من أصل ${remoteShipments.length} شحنة.`;
+        renderReceiverDirectory();
+    } catch (error) {
+        receiverDirectoryError = error.message || "تعذر تحميل سجل المستلمين.";
+        body.innerHTML = `<tr><td colspan="7" class="empty-cell">${escapeHTML(receiverDirectoryError)}</td></tr>`;
+        if (progress) progress.textContent = "تعذر تحديث سجل المستلمين.";
+        showToast(receiverDirectoryError);
+    } finally {
+        receiverDirectoryLoading = false;
+    }
+}
+
+function renderReceiverDirectory() {
+    const body = $("receiversTable");
+    if (!body) return;
+    const query = (receiverSearchQuery || "").trim().toLocaleLowerCase();
+    const records = [...receiverDirectory.values()].filter(record => {
+        const r = record.receiver || {};
+        const shipment = record.shipment || {};
+        const values = [record.invoiceNumber, record.shipmentNumber,
+            receiverValue(r, "firstName", "first_name"), receiverValue(r, "mobileNumber", "mobile_number"),
+            receiverValue(r, "country", "country"), receiverValue(r, "city", "city"),
+            receiverValue(r, "email", "email")];
+        return values.some(value => String(value || "").toLocaleLowerCase().includes(query));
+    }).sort((a,b) => String(b.receiver.submittedAt || b.receiver.submitted_at || "").localeCompare(String(a.receiver.submittedAt || a.receiver.submitted_at || "")));
+
+    const count = $("receiversCount");
+    if (count) count.textContent = records.length.toLocaleString("ar");
+    if (!records.length) {
+        body.innerHTML = `<tr><td colspan="7" class="empty-cell">${receiverDirectory.size ? "لا توجد نتائج مطابقة." : "لا توجد بيانات مستلمين مكتملة حتى الآن."}</td></tr>`;
+        return;
+    }
+
+    body.innerHTML = records.map(record => {
+        const r = record.receiver;
+        const shipment = record.shipment;
+        const name = receiverValue(r, "firstName", "first_name") || shipment.recipientContact?.name || "—";
+        const country = receiverValue(r, "country", "country") || shipment.country || "—";
+        const phone = receiverValue(r, "mobileNumber", "mobile_number") || shipment.recipientContact?.phone || "—";
+        const weight = getShipmentTotalWeight(shipment);
+        const id = escapeHTML(record.shipmentId);
+        return `<tr>
+            <td><strong>${escapeHTML(record.invoiceNumber)}</strong><small class="receiver-sub-number">${escapeHTML(record.shipmentNumber)}</small></td>
+            <td>${escapeHTML(name)}</td>
+            <td>${escapeHTML(country)}</td>
+            <td>${weight ? `${weight.toLocaleString("ar")} كغ` : "—"}</td>
+            <td dir="ltr">${escapeHTML(phone)}</td>
+            <td><button type="button" class="btn btn-light btn-small receiver-goods-toggle" data-receiver-goods="${id}">عرض الأغراض</button></td>
+            <td><button type="button" class="btn btn-light btn-small" data-receiver-details="${id}">التفاصيل</button></td>
+        </tr>
+        <tr class="receiver-goods-row" id="receiver-goods-${id}" hidden><td colspan="7"><div class="receiver-goods-panel"><strong>أغراض ${escapeHTML(name)}</strong><p>${escapeHTML(goodsDescription(shipment))}</p></div></td></tr>`;
+    }).join("");
+}
+
+function xmlEscape(value) {
+    return String(value ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
+}
+
+function excelCell(value, header = false) {
+    const type = typeof value === "number" && Number.isFinite(value) ? "Number" : "String";
+    return `<Cell${header ? ' ss:StyleID="Header"' : ""}><Data ss:Type="${type}">${xmlEscape(value)}</Data></Cell>`;
+}
+
+function excelWorksheet(name, rows) {
+    return `<Worksheet ss:Name="${xmlEscape(name)}"><Table>${rows.map((row, index) => `<Row>${row.map(value => excelCell(value, index === 0)).join("")}</Row>`).join("")}</Table></Worksheet>`;
+}
+
+function exportReceiverWorkbook() {
+    const records = [...receiverDirectory.values()];
+    if (!records.length) {
+        showToast("لا توجد بيانات مستلمين لتصديرها. حدّث السجل أولاً.");
+        return;
+    }
+    const customerRows = [["رقم الفاتورة", "رقم الشحنة", "اسم المستلم", "الدولة", "الشارع", "المدينة", "الرمز البريدي", "رقم الهاتف", "البريد الإلكتروني", "الدفع عند الاستلام EUR", "تاريخ إرسال البيانات"]];
+    const shippingRows = [["رقم الفاتورة", "اسم المستلم", "الوجهة", "الوزن", "رقم هاتف المستلم", "المحتويات"]];
+    records.forEach(record => {
+        const r = record.receiver;
+        const shipment = record.shipment;
+        const name = receiverValue(r, "firstName", "first_name") || shipment.recipientContact?.name || "";
+        const phone = receiverValue(r, "mobileNumber", "mobile_number") || shipment.recipientContact?.phone || "";
+        const country = receiverValue(r, "country", "country") || shipment.country || "";
+        customerRows.push([
+            record.invoiceNumber, record.shipmentNumber, name, country,
+            receiverValue(r, "street", "street"), receiverValue(r, "city", "city"),
+            receiverValue(r, "postCode", "post_code"), phone,
+            receiverValue(r, "email", "email"), Number(receiverValue(r, "paymentValue", "payment_value") || 0),
+            receiverValue(r, "submittedAt", "submitted_at")
+        ]);
+        shippingRows.push([record.invoiceNumber, name, country, getShipmentTotalWeight(shipment), phone, goodsDescription(shipment)]);
+    });
+
+    const workbook = `<?xml version="1.0"?><?mso-application progid="Excel.Sheet"?>\n<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Styles><Style ss:ID="Header"><Font ss:Bold="1"/><Interior ss:Color="#DCE6F1" ss:Pattern="Solid"/></Style></Styles>${excelWorksheet("بيانات الزبائن", customerRows)}${excelWorksheet("شحن", shippingRows)}</Workbook>`;
+    const blob = new Blob(["\uFEFF", workbook], { type: "application/vnd.ms-excel;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `ASFAAR_Receivers_${new Date().toISOString().slice(0,10)}.xls`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+
+function setupReceiverDirectoryActions() {
+    const search = $("receiverSearch");
+    if (search) search.addEventListener("input", () => { receiverSearchQuery = search.value; renderReceiverDirectory(); });
+    const refresh = $("refreshReceiversButton");
+    if (refresh) refresh.addEventListener("click", () => loadReceiverDirectory(true));
+    const exportButton = $("exportReceiversButton");
+    if (exportButton) exportButton.addEventListener("click", exportReceiverWorkbook);
+    const body = $("receiversTable");
+    if (body) body.addEventListener("click", event => {
+        const goodsButton = event.target.closest("[data-receiver-goods]");
+        if (goodsButton) {
+            const row = $(`receiver-goods-${goodsButton.dataset.receiverGoods}`);
+            if (row) row.hidden = !row.hidden;
+            goodsButton.textContent = row && !row.hidden ? "إخفاء الأغراض" : "عرض الأغراض";
+            return;
+        }
+        const detailsButton = event.target.closest("[data-receiver-details]");
+        if (detailsButton) {
+            const record = receiverDirectory.get(detailsButton.dataset.receiverDetails);
+            if (!record) return;
+            const r = record.receiver;
+            const message = [
+                `الفاتورة: ${record.invoiceNumber}`,
+                `المستلم: ${receiverValue(r,"firstName","first_name")}`,
+                `البلد: ${receiverValue(r,"country","country")}`,
+                `الشارع: ${receiverValue(r,"street","street")}`,
+                `المدينة: ${receiverValue(r,"city","city")}`,
+                `الرمز البريدي: ${receiverValue(r,"postCode","post_code")}`,
+                `الهاتف: ${receiverValue(r,"mobileNumber","mobile_number")}`,
+                `البريد: ${receiverValue(r,"email","email")}`,
+                `الدفع عند الاستلام: ${receiverValue(r,"paymentValue","payment_value")} EUR`,
+                `الأغراض: ${goodsDescription(record.shipment)}`
+            ].join("\n");
+            window.alert(message);
+        }
     });
 }
 
