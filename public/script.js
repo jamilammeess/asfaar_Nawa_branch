@@ -199,6 +199,8 @@ let receiverLinks = {};
 let knownRemoteShipmentIds = new Set();
 let backendAvailable = false;
 let syncInProgress = false;
+let syncQueuePromise = null;
+const deletingShipmentIds = new Set();
 
 const $ = id => document.getElementById(id);
 
@@ -539,45 +541,63 @@ async function sendShipmentUpsertToBackend(shipment) {
 }
 
 async function processPendingSyncQueue() {
-    if (syncInProgress || !pendingSyncActions.length) return pendingSyncActions.length === 0;
+    // إذا كانت هناك مزامنة جارية، ننتظر نفس العملية بدلاً من إرجاع false
+    // وترك عملية الحذف الجديدة دون تنفيذ.
+    if (syncQueuePromise) return syncQueuePromise;
+    if (!pendingSyncActions.length) return true;
 
     syncInProgress = true;
-    let succeeded = true;
 
-    try {
-        while (pendingSyncActions.length) {
-            const action = pendingSyncActions[0];
+    syncQueuePromise = (async () => {
+        let succeeded = true;
 
-            if (action.type === "upsert") {
-                await sendShipmentUpsertToBackend(action.shipment);
-            } else if (action.type === "delete") {
-                try {
-                    await apiRequest(`/api/shipments/${encodeURIComponent(action.id)}`, {
-                        method: "DELETE"
-                    });
-                } catch (error) {
-                    // A not-found delete is already in the desired state.
-                    if (!/404|not found|غير موجود|لا توجد/i.test(error.message)) {
-                        throw error;
+        try {
+            while (pendingSyncActions.length) {
+                // احتفظ بمرجع العملية الحالية؛ قد يستبدلها المستخدم بحذف
+                // أثناء انتظار طلب الشبكة، لذلك لا نستخدم shift() بشكل أعمى.
+                const action = pendingSyncActions[0];
+
+                if (action.type === "upsert") {
+                    await sendShipmentUpsertToBackend(action.shipment);
+                } else if (action.type === "delete") {
+                    try {
+                        await apiRequest(`/api/shipments/${encodeURIComponent(action.id)}`, {
+                            method: "DELETE"
+                        });
+                    } catch (error) {
+                        // إذا كانت الشحنة غير موجودة أصلاً، فالنتيجة المطلوبة متحققة.
+                        if (!/404|not found|غير موجود|لا توجد/i.test(error.message)) {
+                            throw error;
+                        }
                     }
+                    knownRemoteShipmentIds.delete(action.id);
                 }
-                knownRemoteShipmentIds.delete(action.id);
+
+                // احذف العملية التي اكتمل تنفيذها فقط إذا بقيت هي نفسها في الطابور.
+                // هذا يمنع إسقاط عملية DELETE أضيفت أثناء تنفيذ UPSERT أقدم.
+                const completedIndex = pendingSyncActions.indexOf(action);
+                if (completedIndex !== -1) {
+                    pendingSyncActions.splice(completedIndex, 1);
+                    savePendingSyncActions();
+                }
             }
 
-            pendingSyncActions.shift();
-            savePendingSyncActions();
+            backendAvailable = true;
+        } catch (error) {
+            succeeded = false;
+            backendAvailable = false;
+            console.warn("Backend synchronization postponed:", error);
         }
 
-        backendAvailable = true;
-    } catch (error) {
-        succeeded = false;
-        backendAvailable = false;
-        console.warn("Backend synchronization postponed:", error);
+        return succeeded;
+    })();
+
+    try {
+        return await syncQueuePromise;
     } finally {
+        syncQueuePromise = null;
         syncInProgress = false;
     }
-
-    return succeeded;
 }
 
 async function syncShipmentsWithBackend() {
@@ -2040,6 +2060,9 @@ function editShipment(id) {
 }
 
 async function deleteShipment(id) {
+    // منع تنفيذ طلبَي حذف متزامنين للشحنة نفسها.
+    if (deletingShipmentIds.has(id)) return;
+
     const s = shipments.find(item => item.id === id);
     if (!s) return;
 
@@ -2049,23 +2072,42 @@ async function deleteShipment(id) {
 
     if (!confirmed) return;
 
-    shipments = shipments.filter(item => item.id !== id);
-    delete receiverLinks[id];
-    saveReceiverLinks();
+    deletingShipmentIds.add(id);
 
-    saveShipments();
-    const backendSynced = await persistShipmentDeletionToBackend(id);
+    try {
+        // أضف الحذف إلى طابور المزامنة أولاً؛ سيزيل أي UPSERT مؤجل
+        // للشحنة نفسها، ثم يرسل DELETE إلى Worker بالمعرّف نفسه.
+        queueShipmentDelete(id);
 
-    if (activeShipmentId === id) {
-        closeShipmentModal();
+        // حذف محلي متفائل مع إبقاء عملية DELETE محفوظة إذا تعذر الاتصال.
+        shipments = shipments.filter(item => item.id !== id);
+        delete receiverLinks[id];
+        saveReceiverLinks();
+        saveShipments();
+
+        if (receiverDirectory instanceof Map) {
+            receiverDirectory.delete(id);
+        }
+
+        if (activeShipmentId === id) {
+            closeShipmentModal();
+        }
+
+        renderAll();
+
+        const backendSynced = await processPendingSyncQueue();
+
+        showToast(
+            backendSynced
+                ? `تم حذف الشحنة ${s.shipmentNumber} من قاعدة البيانات بنجاح.`
+                : `تم حذف الشحنة ${s.shipmentNumber} محلياً، والحذف محفوظ للمزامنة مع قاعدة البيانات عند عودة الاتصال.`
+        );
+    } catch (error) {
+        console.error("Shipment deletion failed:", error);
+        showToast(`تعذر إكمال حذف الشحنة ${s.shipmentNumber}: ${error.message || "خطأ غير معروف"}`);
+    } finally {
+        deletingShipmentIds.delete(id);
     }
-
-    renderAll();
-    showToast(
-        backendSynced
-            ? `تم حذف الشحنة ${s.shipmentNumber} من قاعدة البيانات.`
-            : `تم حذف الشحنة ${s.shipmentNumber} محلياً، وسيُزامن الحذف عند عودة الاتصال.`
-    );
 }
 
 /* =========================================================
