@@ -2,14 +2,12 @@
 
 /* =========================================================
    ASFAAR SHIPPING MANAGEMENT
-   Frontend MVP - Local browser storage
+   Frontend - Direct Cloudflare Worker / D1 operations
+   Shipment records are never loaded from or saved to localStorage.
 ========================================================= */
 
-const STORAGE_KEY = "asfaar_shipments_v1";
 const SETTINGS_KEY = "asfaar_settings_v1";
-const PENDING_SYNC_KEY = "asfaar_pending_sync_v1";
 const RECEIVER_LINKS_KEY = "asfaar_receiver_links_v1";
-const LOCAL_BACKUP_KEY = "asfaar_shipments_before_backend_v1";
 const API_BASE_URL = "https://asfaar-api.jamillameess.workers.dev";
 const API_PAGE_SIZE = 100;
 const EURO_BASE_RATE = 7.60;
@@ -194,13 +192,11 @@ let receiverDirectoryError = "";
 let receiverSearchQuery = "";
 
 let toastTimer = null;
-let pendingSyncActions = [];
 let receiverLinks = {};
 let knownRemoteShipmentIds = new Set();
 let backendAvailable = false;
-let syncInProgress = false;
-let syncQueuePromise = null;
-const deletingShipmentIds = new Set();
+let shipmentsLoading = false;
+let shipmentsLoaded = false;
 
 const $ = id => document.getElementById(id);
 
@@ -229,7 +225,8 @@ function clone(value) {
 
 function loadData() {
     try {
-        shipments = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+        // الشحنات لا تُقرأ من التخزين المحلي؛ المصدر الوحيد هو API / قاعدة D1.
+        shipments = [];
 
         try {
             receiverLinks = JSON.parse(localStorage.getItem(RECEIVER_LINKS_KEY) || "{}");
@@ -294,18 +291,6 @@ function loadData() {
             }
         }
 
-        shipments = shipments.map(s => ({
-            ...s,
-            totalWeight: safeNumber(s.totalWeight),
-            totalEuro: safeNumber(s.totalEuro),
-            actualPaid: safeNumber(s.actualPaid),
-            paymentDifference: safeNumber(s.paymentDifference),
-            items: Array.isArray(s.items) ? s.items : [],
-            sender: s.sender || { name: "", phone: "" },
-            recipientContact: s.recipientContact || { name: "", phone: "" },
-            receiver: s.receiver || { name: "", phone: "" },
-            receiverSubmittedAt: s.receiverSubmittedAt || null
-        }));
 
     } catch (error) {
         console.error("Storage read error:", error);
@@ -315,14 +300,7 @@ function loadData() {
     }
 }
 
-function saveShipments() {
-    try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(shipments));
-    } catch (error) {
-        console.error(error);
-        showToast("تعذر حفظ الشحنات في المتصفح.");
-    }
-}
+
 
 function saveSettings() {
     try {
@@ -334,43 +312,10 @@ function saveSettings() {
 }
 
 /* =========================================================
-   CLOUDFLARE WORKER / D1 SYNCHRONIZATION
-   Shipments are stored remotely; settings remain local until
-   a dedicated settings API is enabled on the Worker.
+   DIRECT CLOUDFLARE WORKER / D1 ACCESS
+   D1 is the only source of truth for shipment records.
+   Settings and receiver-link convenience cache remain local.
 ========================================================= */
-
-function loadPendingSyncActions() {
-    try {
-        const saved = JSON.parse(localStorage.getItem(PENDING_SYNC_KEY) || "[]");
-        pendingSyncActions = Array.isArray(saved) ? saved : [];
-    } catch (error) {
-        console.error("Pending sync queue read error:", error);
-        pendingSyncActions = [];
-    }
-}
-
-function savePendingSyncActions() {
-    try {
-        localStorage.setItem(PENDING_SYNC_KEY, JSON.stringify(pendingSyncActions));
-    } catch (error) {
-        console.error("Pending sync queue save error:", error);
-        showToast("تعذر حفظ قائمة المزامنة المؤجلة في المتصفح.");
-    }
-}
-
-function createLocalShipmentsBackup() {
-    try {
-        if (localStorage.getItem(LOCAL_BACKUP_KEY) !== null) return;
-
-        const currentData = localStorage.getItem(STORAGE_KEY);
-        if (currentData !== null) {
-            localStorage.setItem(LOCAL_BACKUP_KEY, currentData);
-        }
-    } catch (error) {
-        console.error("Local backup error:", error);
-        showToast("تعذر إنشاء نسخة احتياطية من البيانات المحلية.");
-    }
-}
 
 async function apiRequest(path, options = {}) {
     const method = options.method || "GET";
@@ -386,7 +331,8 @@ async function apiRequest(path, options = {}) {
         response = await fetch(`${API_BASE_URL}${path}`, {
             ...options,
             method,
-            headers
+            headers,
+            cache: "no-store"
         });
     } catch (error) {
         throw new Error("تعذر الاتصال بخادم أسفار. تحقق من الإنترنت وإعدادات CORS.");
@@ -485,197 +431,85 @@ async function fetchAllRemoteShipments() {
     return all.map(normalizeRemoteShipment);
 }
 
-function queueShipmentUpsert(shipment) {
-    pendingSyncActions = pendingSyncActions.filter(action => action.id !== shipment.id);
-    pendingSyncActions.push({
-        type: "upsert",
-        id: shipment.id,
-        shipment: clone(shipment),
-        queuedAt: new Date().toISOString()
-    });
-    savePendingSyncActions();
+
+async function refreshShipmentsFromBackend(showMessage = false) {
+    if (shipmentsLoading) return false;
+    shipmentsLoading = true;
+    renderAll();
+
+    try {
+        const remoteShipments = await fetchAllRemoteShipments();
+        shipments = remoteShipments.sort((a, b) =>
+            new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
+        );
+        knownRemoteShipmentIds = new Set(shipments.map(item => item.id));
+        backendAvailable = true;
+        shipmentsLoaded = true;
+        renderAll();
+        if (showMessage) showToast(`تم جلب ${shipments.length} شحنة مباشرة من قاعدة البيانات.`);
+        return true;
+    } catch (error) {
+        backendAvailable = false;
+        shipmentsLoaded = false;
+        shipments = [];
+        renderAll();
+        showToast(error.message || "تعذر جلب الشحنات من قاعدة البيانات. تحقق من الإنترنت ثم أعد المحاولة.");
+        return false;
+    } finally {
+        shipmentsLoading = false;
+        renderAll();
+    }
 }
 
-function queueShipmentDelete(id) {
-    pendingSyncActions = pendingSyncActions.filter(action => action.id !== id);
-    pendingSyncActions.push({
-        type: "delete",
-        id,
-        queuedAt: new Date().toISOString()
-    });
-    savePendingSyncActions();
-}
-
-async function sendShipmentUpsertToBackend(shipment) {
+async function persistShipmentToBackend(shipment) {
     const payload = buildRemoteShipmentPayload(shipment);
     const encodedId = encodeURIComponent(shipment.id);
 
     if (knownRemoteShipmentIds.has(shipment.id)) {
-        await apiRequest(`/api/shipments/${encodedId}`, {
+        const updated = await apiRequest(`/api/shipments/${encodedId}`, {
             method: "PUT",
             body: JSON.stringify(payload)
         });
-        return;
+        knownRemoteShipmentIds.add(shipment.id);
+        return normalizeRemoteShipment(updated);
     }
 
     try {
-        await apiRequest("/api/shipments", {
+        const created = await apiRequest("/api/shipments", {
             method: "POST",
             body: JSON.stringify(payload)
         });
         knownRemoteShipmentIds.add(shipment.id);
-        return;
+        return normalizeRemoteShipment(created);
     } catch (error) {
-        // If the create was already accepted before a connection interruption,
-        // retry as an update using the same stable shipment ID.
-        if (/409|already|exists|موجود|مكرر/i.test(error.message)) {
-            await apiRequest(`/api/shipments/${encodedId}`, {
-                method: "PUT",
-                body: JSON.stringify(payload)
-            });
-            knownRemoteShipmentIds.add(shipment.id);
-            return;
+        // إذا وصل POST إلى D1 لكن انقطع الرد، نتحقق بالمعرّف الثابت قبل إظهار الفشل.
+        try {
+            const existing = await apiRequest(`/api/shipments/${encodedId}`);
+            if (existing?.id === shipment.id) {
+                // سجل الإنشاء موجود بالفعل؛ نضمن أن آخر نسخة من النموذج هي المعتمدة.
+                const updated = await apiRequest(`/api/shipments/${encodedId}`, {
+                    method: "PUT",
+                    body: JSON.stringify(payload)
+                });
+                knownRemoteShipmentIds.add(shipment.id);
+                return normalizeRemoteShipment(updated);
+            }
+        } catch (_) {
+            // لا يوجد اتصال أو لم يُنشأ السجل؛ نعيد الخطأ الأصلي دون ادعاء نجاح.
         }
         throw error;
     }
 }
 
-async function processPendingSyncQueue() {
-    // إذا كانت هناك مزامنة جارية، ننتظر نفس العملية بدلاً من إرجاع false
-    // وترك عملية الحذف الجديدة دون تنفيذ.
-    if (syncQueuePromise) return syncQueuePromise;
-    if (!pendingSyncActions.length) return true;
-
-    syncInProgress = true;
-
-    syncQueuePromise = (async () => {
-        let succeeded = true;
-
-        try {
-            while (pendingSyncActions.length) {
-                // احتفظ بمرجع العملية الحالية؛ قد يستبدلها المستخدم بحذف
-                // أثناء انتظار طلب الشبكة، لذلك لا نستخدم shift() بشكل أعمى.
-                const action = pendingSyncActions[0];
-
-                if (action.type === "upsert") {
-                    await sendShipmentUpsertToBackend(action.shipment);
-                } else if (action.type === "delete") {
-                    try {
-                        await apiRequest(`/api/shipments/${encodeURIComponent(action.id)}`, {
-                            method: "DELETE"
-                        });
-                    } catch (error) {
-                        // إذا كانت الشحنة غير موجودة أصلاً، فالنتيجة المطلوبة متحققة.
-                        if (!/404|not found|غير موجود|لا توجد/i.test(error.message)) {
-                            throw error;
-                        }
-                    }
-                    knownRemoteShipmentIds.delete(action.id);
-                }
-
-                // احذف العملية التي اكتمل تنفيذها فقط إذا بقيت هي نفسها في الطابور.
-                // هذا يمنع إسقاط عملية DELETE أضيفت أثناء تنفيذ UPSERT أقدم.
-                const completedIndex = pendingSyncActions.indexOf(action);
-                if (completedIndex !== -1) {
-                    pendingSyncActions.splice(completedIndex, 1);
-                    savePendingSyncActions();
-                }
-            }
-
-            backendAvailable = true;
-        } catch (error) {
-            succeeded = false;
-            backendAvailable = false;
-            console.warn("Backend synchronization postponed:", error);
-        }
-
-        return succeeded;
-    })();
-
-    try {
-        return await syncQueuePromise;
-    } finally {
-        syncQueuePromise = null;
-        syncInProgress = false;
-    }
-}
-
-async function syncShipmentsWithBackend() {
-    createLocalShipmentsBackup();
-    loadPendingSyncActions();
-
-    try {
-        const remoteShipments = await fetchAllRemoteShipments();
-        backendAvailable = true;
-        knownRemoteShipmentIds = new Set(remoteShipments.map(shipment => shipment.id));
-
-        const remoteById = new Map(remoteShipments.map(shipment => [shipment.id, shipment]));
-        const remoteNumbers = new Set(remoteShipments.map(shipment => shipment.shipmentNumber));
-        const localShipments = [...shipments];
-        const merged = [...remoteShipments];
-        let duplicateNumbers = 0;
-
-        for (const localShipment of localShipments) {
-            if (remoteById.has(localShipment.id)) continue;
-
-            if (localShipment.shipmentNumber && remoteNumbers.has(localShipment.shipmentNumber)) {
-                duplicateNumbers += 1;
-                continue;
-            }
-
-            merged.push(localShipment);
-            remoteNumbers.add(localShipment.shipmentNumber);
-            queueShipmentUpsert(localShipment);
-        }
-
-        // Pending local edits/deletions must take precedence over the older
-        // remote snapshot until their queued actions have been acknowledged.
-        for (const action of pendingSyncActions) {
-            if (action.type === "delete") {
-                const index = merged.findIndex(item => item.id === action.id);
-                if (index >= 0) merged.splice(index, 1);
-            } else if (action.type === "upsert" && action.shipment) {
-                const index = merged.findIndex(item => item.id === action.id);
-                if (index >= 0) merged[index] = action.shipment;
-                else merged.push(action.shipment);
-            }
-        }
-
-        shipments = merged.sort((a, b) =>
-            new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
-        );
-        saveShipments();
-        renderAll();
-
-        const syncSucceeded = await processPendingSyncQueue();
-
-        if (syncSucceeded) {
-            showToast(`تم الاتصال بقاعدة بيانات أسفار ومزامنة ${shipments.length} شحنة.`);
-        } else {
-            showToast("تم تحميل الشحنات، وبعض التغييرات بانتظار المزامنة عند عودة الاتصال.");
-        }
-
-        if (duplicateNumbers) {
-            console.warn(`${duplicateNumbers} local shipment(s) had shipment numbers already present remotely and were kept in the local backup.`);
-            showToast(`هناك ${duplicateNumbers} شحنة محلية تحمل أرقاماً موجودة بالخادم؛ لم يتم دمجها تلقائياً حفاظاً على البيانات.`);
-        }
-    } catch (error) {
-        backendAvailable = false;
-        console.warn("Backend unavailable; local cache remains active:", error);
-        showToast("تعذر الاتصال بقاعدة البيانات حالياً؛ ستبقى النسخة المحلية متاحة وستُعاد المحاولة لاحقاً.");
-    }
-}
-
-async function persistShipmentToBackend(shipment) {
-    queueShipmentUpsert(shipment);
-    const synced = await processPendingSyncQueue();
-    return synced;
-}
-
 async function persistShipmentDeletionToBackend(id) {
-    queueShipmentDelete(id);
-    const synced = await processPendingSyncQueue();
-    return synced;
+    const result = await apiRequest(`/api/shipments/${encodeURIComponent(id)}`, {
+        method: "DELETE"
+    });
+    if (!result || result.deleted !== true) {
+        throw new Error(result?.message || "لم يؤكد الخادم حذف الشحنة.");
+    }
+    knownRemoteShipmentIds.delete(id);
+    return true;
 }
 
 function showToast(message) {
@@ -771,9 +605,8 @@ function gulfCurrencySummary(usd) {
    INTRO AND STARTUP
 ========================================================= */
 
-function startApplication() {
+async function startApplication() {
     loadData();
-    loadPendingSyncActions();
     setToday();
     setupNavigation();
     setupForm();
@@ -781,25 +614,23 @@ function startApplication() {
     setupPricing();
     setupActions();
     setupReceiverDirectoryActions();
-    renderAll();
 
-    // Keep the local cache usable if the network is unavailable.
-    syncShipmentsWithBackend();
+    shipments = [];
+    shipmentsLoaded = false;
+    shipmentsLoading = false;
+    renderAll();
+    await refreshShipmentsFromBackend(false);
 
     window.addEventListener("online", () => {
-        processPendingSyncQueue().then(synced => {
-            if (synced) showToast("تمت مزامنة التغييرات المؤجلة مع قاعدة البيانات.");
-        });
+        refreshShipmentsFromBackend(true);
     });
 
     const intro = $("introScreen");
     const app = $("appShell");
-
     const reveal = () => {
         intro?.classList.add("hide");
         app?.classList.add("ready");
     };
-
     window.addEventListener("load", () => setTimeout(reveal, 900), { once: true });
     setTimeout(reveal, 2500);
 }
@@ -852,7 +683,10 @@ function openPage(pageName) {
 
     $("sidebar").classList.remove("open");
 
-    if (pageName === "shipments") renderShipmentsTable();
+    if (pageName === "shipments") {
+        renderShipmentsTable();
+        refreshShipmentsFromBackend(false);
+    }
     if (pageName === "receivers") loadReceiverDirectory();
     if (pageName === "finance") renderFinance();
     if (pageName === "pricing") renderPricingTables();
@@ -1255,9 +1089,7 @@ async function loadReceiverForShipment(shipmentId) {
         const data = await apiRequest(`/api/shipments/${encodeURIComponent(shipmentId)}/receiver`);
         const shipment = shipments.find(item => item.id === shipmentId);
         if (!shipment) return false;
-
         shipment.status = data.status || shipment.status;
-
         if (data.receiver) {
             shipment.receiver = {
                 name: data.receiver.firstName || "",
@@ -1274,8 +1106,6 @@ async function loadReceiverForShipment(shipmentId) {
         } else if (!shipment.receiverSubmittedAt) {
             shipment.receiver = { name: "", phone: "" };
         }
-
-        saveShipments();
         renderAll();
         return true;
     } catch (error) {
@@ -1341,62 +1171,44 @@ function buildReceiverWhatsAppMessage(shipment) {
 
 async function saveNewShipment(event) {
     event.preventDefault();
+    const form = $("shipmentForm");
+    const submitButton = event.submitter || form.querySelector('[type="submit"]');
+    if (submitButton?.disabled) return;
 
     const items = readItems();
-
-    if (!items.length) {
-        showToast("أضف غرضاً واحداً على الأقل مع وزنه.");
-        return;
-    }
+    if (!items.length) return showToast("أضف غرضاً واحداً على الأقل مع وزنه.");
 
     const shipmentType = $("shippingType").value;
     const country = $("country").value;
     const paymentLocation = $("paymentLocation").value;
-
     const result = calculateShipment(shipmentType, country, paymentLocation, items);
-
-    if (result.pricingError) {
-        showToast(result.pricingError);
-        return;
-    }
+    if (result.pricingError) return showToast(result.pricingError);
 
     const senderName = $("senderName").value.trim();
     const senderPhone = $("senderPhone").value.trim();
     const recipientName = $("receiverName")?.value.trim() || "";
     const recipientPhone = $("receiverPhone")?.value.trim() || "";
-
     if (!senderName || !senderPhone || !recipientName || !recipientPhone || !country) {
-        showToast("يرجى إكمال بيانات المرسل والمستلم والدولة.");
-        return;
+        return showToast("يرجى إكمال بيانات المرسل والمستلم والدولة.");
     }
 
     const total = result.totalEuro;
     const paid = safeNumber($("actualPaid").value);
-
-    if (paid < 0) {
-        showToast("المبلغ المدفوع لا يمكن أن يكون سالباً.");
-        return;
-    }
-
+    if (paid < 0) return showToast("المبلغ المدفوع لا يمكن أن يكون سالباً.");
     const paymentDifference = paid - total;
-
     if ($("paymentStatus").value === "paid" && paid < total) {
-        showToast("المبلغ المدفوع أقل من السعر المحسوب. راجع حالة الدفع.");
-        return;
+        return showToast("المبلغ المدفوع أقل من السعر المحسوب. راجع حالة الدفع.");
     }
 
-    const existing = editingShipmentId
-        ? shipments.find(s => s.id === editingShipmentId)
-        : null;
+    const existing = editingShipmentId ? shipments.find(s => s.id === editingShipmentId) : null;
+    const stableId = existing?.id || form.dataset.pendingShipmentId ||
+        (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`);
+    if (!existing) form.dataset.pendingShipmentId = stableId;
 
     const shipment = {
         ...(existing || {}),
-        id: existing?.id || (
-            crypto.randomUUID
-                ? crypto.randomUUID()
-                : `${Date.now()}-${Math.random()}`
-        ),
-        shipmentNumber: existing?.shipmentNumber || makeShipmentNumber(),
+        id: stableId,
+        shipmentNumber: existing?.shipmentNumber || form.dataset.pendingShipmentNumber || makeShipmentNumber(),
         invoiceNumber: $("invoiceNumber").value.trim(),
         createdAt: existing?.createdAt || new Date().toISOString(),
         updatedAt: existing ? new Date().toISOString() : null,
@@ -1405,10 +1217,7 @@ async function saveNewShipment(event) {
         country,
         paymentMethod: $("paymentMethod").value,
         paymentLocation: shipmentType === "syria" ? paymentLocation : "europe",
-        sender: {
-            name: senderName,
-            phone: senderPhone
-        },
+        sender: { name: senderName, phone: senderPhone },
         recipientContact: { name: recipientName, phone: recipientPhone },
         receiver: existing?.receiver || { name: "", phone: "" },
         items,
@@ -1427,31 +1236,33 @@ async function saveNewShipment(event) {
         receiverSubmittedAt: existing?.receiverSubmittedAt || null
     };
 
-    if (existing) {
-        const index = shipments.findIndex(s => s.id === existing.id);
-        shipments[index] = shipment;
-    } else {
-        shipments.unshift(shipment);
+    if (!existing) form.dataset.pendingShipmentNumber = shipment.shipmentNumber;
+    if (submitButton) submitButton.disabled = true;
+
+    try {
+        const saved = await persistShipmentToBackend(shipment);
+        const index = shipments.findIndex(s => s.id === saved.id);
+        if (index >= 0) shipments[index] = saved;
+        else shipments.unshift(saved);
+        shipments.sort((a,b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+        shipmentsLoaded = true;
+        backendAvailable = true;
+        renderAll();
+
+        const wasEditing = Boolean(existing);
+        delete form.dataset.pendingShipmentId;
+        delete form.dataset.pendingShipmentNumber;
+        cancelEuropeEdit(false);
+        form.reset();
+        openPage("shipments");
+        showToast(wasEditing
+            ? `تم تحديث الشحنة ${saved.shipmentNumber} في قاعدة البيانات.`
+            : `تم تسجيل الشحنة ${saved.shipmentNumber} في قاعدة البيانات.`);
+    } catch (error) {
+        showToast(`لم يتم حفظ الشحنة في قاعدة البيانات: ${error.message}. بقيت البيانات في النموذج؛ أعد المحاولة بعد عودة الاتصال.`);
+    } finally {
+        if (submitButton) submitButton.disabled = false;
     }
-
-    saveShipments();
-    const backendSynced = await persistShipmentToBackend(shipment);
-    renderAll();
-
-    const wasEditing = Boolean(existing);
-
-    cancelEuropeEdit(false);
-    $("shipmentForm").reset();
-
-    openPage("shipments");
-
-    showToast(
-        backendSynced
-            ? (wasEditing
-                ? `تم تحديث الشحنة ${shipment.shipmentNumber} في قاعدة البيانات.`
-                : `تم تسجيل الشحنة ${shipment.shipmentNumber} في قاعدة البيانات.`)
-            : `تم حفظ الشحنة ${shipment.shipmentNumber} محلياً، وستتم مزامنتها تلقائياً عند عودة الاتصال.`
-    );
 }
 
 function startEuropeEdit(id) {
@@ -1795,50 +1606,38 @@ function addGulfItemRow(item = {}) {
 
 async function saveGulfShipment(event) {
     event.preventDefault();
+    const form = $("gulfShipmentForm");
+    const submitButton = event.submitter || form.querySelector('[type="submit"]');
+    if (submitButton?.disabled) return;
 
     const country = $("gulfCountry").value;
     const items = readGulfItems();
-
     const result = calculateGulfShipment(country, items);
-
-    if (result.error) {
-        showToast(result.error);
-        return;
-    }
+    if (result.error) return showToast(result.error);
 
     const senderName = $("gulfSenderName").value.trim();
     const senderPhone = $("gulfSenderPhone").value.trim();
     const recipientName = $("gulfReceiverName")?.value.trim() || "";
     const recipientPhone = $("gulfReceiverPhone")?.value.trim() || "";
     if (!senderName || !senderPhone || !recipientName || !recipientPhone || !country) {
-        showToast("يرجى إكمال بيانات المرسل والمستلم والدولة.");
-        return;
+        return showToast("يرجى إكمال بيانات المرسل والمستلم والدولة.");
     }
 
     const paid = safeNumber($("gulfActualPaid").value);
-
-    if (paid < 0) {
-        showToast("المبلغ المدفوع لا يمكن أن يكون سالباً.");
-        return;
-    }
-
+    if (paid < 0) return showToast("المبلغ المدفوع لا يمكن أن يكون سالباً.");
     if ($("gulfPaymentStatus").value === "paid" && paid < result.totalEuro) {
-        showToast("المبلغ المدفوع أقل من السعر المحسوب. راجع حالة الدفع.");
-        return;
+        return showToast("المبلغ المدفوع أقل من السعر المحسوب. راجع حالة الدفع.");
     }
 
-    const existing = editingGulfShipmentId
-        ? shipments.find(s => s.id === editingGulfShipmentId)
-        : null;
+    const existing = editingGulfShipmentId ? shipments.find(s => s.id === editingGulfShipmentId) : null;
+    const stableId = existing?.id || form.dataset.pendingShipmentId ||
+        (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`);
+    if (!existing) form.dataset.pendingShipmentId = stableId;
 
     const shipment = {
         ...(existing || {}),
-        id: existing?.id || (
-            crypto.randomUUID
-                ? crypto.randomUUID()
-                : `${Date.now()}-${Math.random()}`
-        ),
-        shipmentNumber: existing?.shipmentNumber || makeShipmentNumber(),
+        id: stableId,
+        shipmentNumber: existing?.shipmentNumber || form.dataset.pendingShipmentNumber || makeShipmentNumber(),
         invoiceNumber: $("gulfInvoiceNumber").value.trim(),
         createdAt: existing?.createdAt || new Date().toISOString(),
         updatedAt: existing ? new Date().toISOString() : null,
@@ -1847,20 +1646,14 @@ async function saveGulfShipment(event) {
         country,
         paymentMethod: "office",
         paymentLocation: "europe",
-        sender: {
-            name: senderName,
-            phone: senderPhone
-        },
+        sender: { name: senderName, phone: senderPhone },
         recipientContact: { name: recipientName, phone: recipientPhone },
         receiver: existing?.receiver || { name: "", phone: "" },
         items: items.map(item => ({
             ...item,
             name: getGulfItemName(item.type),
-            weight: item.type === "oil"
-                ? safeNumber(settings.gulfPricing.oilWeight) * item.quantity
-                : item.type === "soap"
-                    ? 0
-                    : item.quantity,
+            weight: item.type === "oil" ? safeNumber(settings.gulfPricing.oilWeight) * item.quantity
+                : item.type === "soap" ? 0 : item.quantity,
             category: item.type
         })),
         gulfItems: items,
@@ -1869,9 +1662,7 @@ async function saveGulfShipment(event) {
         shippingEuro: result.totalEuro,
         totalEuro: result.totalEuro,
         packagingSyp: 0,
-        foodWeight: items
-            .filter(item => item.type === "food")
-            .reduce((sum, item) => sum + item.quantity, 0),
+        foodWeight: items.filter(item => item.type === "food").reduce((sum,item) => sum + item.quantity,0),
         actualPaid: paid,
         paymentDifference: paid - result.totalEuro,
         paymentStatus: $("gulfPaymentStatus").value,
@@ -1879,36 +1670,36 @@ async function saveGulfShipment(event) {
         status: existing?.status || "pending_receiver",
         receiverSubmittedAt: existing?.receiverSubmittedAt || null
     };
-
     const converted = convertEuro(result.totalEuro);
     shipment.totalSyp = converted.syp;
     shipment.totalUsd = result.totalUsd;
+    if (!existing) form.dataset.pendingShipmentNumber = shipment.shipmentNumber;
+    if (submitButton) submitButton.disabled = true;
 
-    if (existing) {
-        const index = shipments.findIndex(s => s.id === existing.id);
-        shipments[index] = shipment;
-    } else {
-        shipments.unshift(shipment);
+    try {
+        const saved = await persistShipmentToBackend(shipment);
+        const index = shipments.findIndex(s => s.id === saved.id);
+        if (index >= 0) shipments[index] = saved;
+        else shipments.unshift(saved);
+        shipments.sort((a,b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+        shipmentsLoaded = true;
+        backendAvailable = true;
+        renderAll();
+
+        const wasEditing = Boolean(existing);
+        delete form.dataset.pendingShipmentId;
+        delete form.dataset.pendingShipmentNumber;
+        cancelGulfEdit(false);
+        form.reset();
+        openPage("shipments");
+        showToast(wasEditing
+            ? `تم تحديث شحنة الخليج ${saved.shipmentNumber} في قاعدة البيانات.`
+            : `تم تسجيل شحنة الخليج ${saved.shipmentNumber} في قاعدة البيانات.`);
+    } catch (error) {
+        showToast(`لم يتم حفظ الشحنة في قاعدة البيانات: ${error.message}. بقيت البيانات في النموذج؛ أعد المحاولة بعد عودة الاتصال.`);
+    } finally {
+        if (submitButton) submitButton.disabled = false;
     }
-
-    saveShipments();
-    const backendSynced = await persistShipmentToBackend(shipment);
-    renderAll();
-
-    const wasEditing = Boolean(existing);
-
-    cancelGulfEdit(false);
-    $("gulfShipmentForm").reset();
-
-    openPage("shipments");
-
-    showToast(
-        backendSynced
-            ? (wasEditing
-                ? `تم تحديث شحنة الخليج ${shipment.shipmentNumber} في قاعدة البيانات.`
-                : `تم تسجيل شحنة الخليج ${shipment.shipmentNumber} في قاعدة البيانات.`)
-            : `تم حفظ شحنة الخليج ${shipment.shipmentNumber} محلياً، وستتم مزامنتها تلقائياً عند عودة الاتصال.`
-    );
 }
 
 function startGulfEdit(id) {
@@ -2009,7 +1800,10 @@ function renderShipmentsTable(filter = "") {
     ].some(value => String(value || "").toLowerCase().includes(query)));
 
     if (!rows.length) {
-        body.innerHTML = `<tr><td colspan="10" class="empty-cell">لا توجد نتائج مطابقة.</td></tr>`;
+        const message = shipmentsLoading ? "جارٍ جلب الشحنات من قاعدة البيانات..."
+            : !shipmentsLoaded ? "تعذر تحميل الشحنات. تحقق من الاتصال ثم أعد فتح الصفحة."
+            : "لا توجد نتائج مطابقة.";
+        body.innerHTML = `<tr><td colspan="10" class="empty-cell">${message}</td></tr>`;
         return;
     }
 
@@ -2059,54 +1853,25 @@ function editShipment(id) {
     }
 }
 
+
 async function deleteShipment(id) {
-    // منع تنفيذ طلبَي حذف متزامنين للشحنة نفسها.
-    if (deletingShipmentIds.has(id)) return;
-
-    const s = shipments.find(item => item.id === id);
-    if (!s) return;
-
-    const confirmed = confirm(
-        `هل أنت متأكد من حذف الشحنة ${s.shipmentNumber}؟\nلا يمكن التراجع عن هذا الإجراء.`
-    );
-
+    const shipment = shipments.find(item => item.id === id);
+    if (!shipment) return;
+    const confirmed = confirm(`هل أنت متأكد من حذف الشحنة ${shipment.shipmentNumber}؟\nلا يمكن التراجع عن هذا الإجراء.`);
     if (!confirmed) return;
 
-    deletingShipmentIds.add(id);
-
     try {
-        // أضف الحذف إلى طابور المزامنة أولاً؛ سيزيل أي UPSERT مؤجل
-        // للشحنة نفسها، ثم يرسل DELETE إلى Worker بالمعرّف نفسه.
-        queueShipmentDelete(id);
-
-        // حذف محلي متفائل مع إبقاء عملية DELETE محفوظة إذا تعذر الاتصال.
+        await persistShipmentDeletionToBackend(id);
         shipments = shipments.filter(item => item.id !== id);
         delete receiverLinks[id];
         saveReceiverLinks();
-        saveShipments();
-
-        if (receiverDirectory instanceof Map) {
-            receiverDirectory.delete(id);
-        }
-
-        if (activeShipmentId === id) {
-            closeShipmentModal();
-        }
-
+        if (activeShipmentId === id) closeShipmentModal();
+        receiverDirectory.delete(id);
+        renderReceiverDirectory();
         renderAll();
-
-        const backendSynced = await processPendingSyncQueue();
-
-        showToast(
-            backendSynced
-                ? `تم حذف الشحنة ${s.shipmentNumber} من قاعدة البيانات بنجاح.`
-                : `تم حذف الشحنة ${s.shipmentNumber} محلياً، والحذف محفوظ للمزامنة مع قاعدة البيانات عند عودة الاتصال.`
-        );
+        showToast(`تم حذف الشحنة ${shipment.shipmentNumber} من قاعدة البيانات بنجاح.`);
     } catch (error) {
-        console.error("Shipment deletion failed:", error);
-        showToast(`تعذر إكمال حذف الشحنة ${s.shipmentNumber}: ${error.message || "خطأ غير معروف"}`);
-    } finally {
-        deletingShipmentIds.delete(id);
+        showToast(`تعذر حذف الشحنة ${shipment.shipmentNumber}: ${error.message}. لم تتغير القائمة؛ أعد المحاولة عند توفر الاتصال.`);
     }
 }
 
@@ -2119,7 +1884,10 @@ function renderDashboardTable() {
     const recent = shipments.slice(0, 6);
 
     if (!recent.length) {
-        body.innerHTML = `<tr><td colspan="6" class="empty-cell">لا توجد شحنات حتى الآن.</td></tr>`;
+        const message = shipmentsLoading ? "جارٍ جلب الشحنات من قاعدة البيانات..."
+            : !shipmentsLoaded ? "تعذر تحميل الشحنات من قاعدة البيانات. تحقق من الاتصال."
+            : "لا توجد شحنات حتى الآن.";
+        body.innerHTML = `<tr><td colspan="6" class="empty-cell">${message}</td></tr>`;
         return;
     }
 
@@ -2240,7 +2008,6 @@ function closeShipmentModal() {
     $("shipmentModal").classList.remove("show");
     activeShipmentId = null;
 }
-
 /* =========================================================
    WHATSAPP
 ========================================================= */
@@ -3205,6 +2972,28 @@ function renderPricingTables() {
    CSV EXPORT
 ========================================================= */
 
+function getShipmentSenderName(shipment) {
+    return shipment?.sender?.name ?? shipment?.senderName ?? shipment?.sender_name ?? "";
+}
+
+function getShipmentSenderPhone(shipment) {
+    return shipment?.sender?.phone ?? shipment?.senderPhone ?? shipment?.sender_phone ?? "";
+}
+
+function getShipmentReceiverName(shipment) {
+    const remoteReceiver = receiverDirectory.get(shipment?.id)?.receiver;
+    return receiverValue(remoteReceiver, "firstName", "first_name") ||
+        shipment?.receiver?.name || shipment?.recipientContact?.name ||
+        shipment?.receiverName || shipment?.receiver_name || "";
+}
+
+function getShipmentReceiverPhone(shipment) {
+    const remoteReceiver = receiverDirectory.get(shipment?.id)?.receiver;
+    return receiverValue(remoteReceiver, "mobileNumber", "mobile_number") ||
+        shipment?.receiver?.phone || shipment?.recipientContact?.phone ||
+        shipment?.receiverPhone || shipment?.receiver_phone || "";
+}
+
 function csvEscape(value) {
     return `"${String(value ?? "").replace(/"/g, '""')}"`;
 }
@@ -3266,10 +3055,10 @@ function exportShipments() {
             s.shipmentNumber,
             s.invoiceNumber,
             s.createdAt,
-            s.sender?.name,
-            s.sender?.phone,
-            s.receiver?.name || "",
-            s.receiver?.phone || "",
+            getShipmentSenderName(s),
+            getShipmentSenderPhone(s),
+            getShipmentReceiverName(s),
+            getShipmentReceiverPhone(s),
             getReceiverLink(s),
             s.country,
             shipmentTypeLabel(s),
@@ -3293,7 +3082,8 @@ function exportShipments() {
 function exportFinance() {
     const headers = [
         "رقم الشحنة",
-        "المرسل",
+        "اسم المرسل",
+        "هاتف المرسل",
         "اسم المستلم",
         "هاتف المستلم",
         "نوع الشحنة",
@@ -3305,9 +3095,10 @@ function exportFinance() {
 
     const rows = shipments.map(s => [
         s.shipmentNumber,
-        s.sender?.name,
-        s.receiver?.name || "",
-        s.receiver?.phone || "",
+        getShipmentSenderName(s),
+        getShipmentSenderPhone(s),
+        getShipmentReceiverName(s),
+        getShipmentReceiverPhone(s),
         shipmentTypeLabel(s),
         s.totalEuro,
         s.actualPaid,
@@ -3554,29 +3345,94 @@ function excelWorksheet(name, rows) {
 
 function exportReceiverWorkbook() {
     const records = [...receiverDirectory.values()];
-    if (!records.length) {
-        showToast("لا توجد بيانات مستلمين لتصديرها. حدّث السجل أولاً.");
+    if (!records.length && !shipments.length) {
+        showToast("لا توجد بيانات لتصديرها. حدّث سجل المستلمين أولاً.");
         return;
     }
-    const customerRows = [["رقم الفاتورة", "رقم الشحنة", "اسم المستلم", "الدولة", "الشارع", "المدينة", "الرمز البريدي", "رقم الهاتف", "البريد الإلكتروني", "الدفع عند الاستلام EUR", "تاريخ إرسال البيانات"]];
-    const shippingRows = [["رقم الفاتورة", "اسم المستلم", "الوجهة", "الوزن", "رقم هاتف المستلم", "المحتويات"]];
+
+    const customerRows = [[
+        "رقم الفاتورة", "رقم الشحنة", "اسم المرسل", "هاتف المرسل",
+        "اسم المستلم", "الدولة", "الشارع", "المدينة", "الرمز البريدي",
+        "رقم هاتف المستلم", "البريد الإلكتروني", "الدفع عند الاستلام EUR",
+        "تاريخ إرسال البيانات"
+    ]];
+    const shippingRows = [[
+        "رقم الفاتورة", "اسم المرسل", "هاتف المرسل", "اسم المستلم",
+        "الوجهة", "الوزن", "رقم هاتف المستلم", "المحتويات"
+    ]];
+
     records.forEach(record => {
-        const r = record.receiver;
-        const shipment = record.shipment;
-        const name = receiverValue(r, "firstName", "first_name") || shipment.recipientContact?.name || "";
-        const phone = receiverValue(r, "mobileNumber", "mobile_number") || shipment.recipientContact?.phone || "";
+        const r = record.receiver || {};
+        const shipment = record.shipment || {};
+        const senderName = getShipmentSenderName(shipment);
+        const senderPhone = getShipmentSenderPhone(shipment);
+        const name = getShipmentReceiverName(shipment) ||
+            receiverValue(r, "firstName", "first_name");
+        const phone = getShipmentReceiverPhone(shipment) ||
+            receiverValue(r, "mobileNumber", "mobile_number");
         const country = receiverValue(r, "country", "country") || shipment.country || "";
+
         customerRows.push([
-            record.invoiceNumber, record.shipmentNumber, name, country,
-            receiverValue(r, "street", "street"), receiverValue(r, "city", "city"),
-            receiverValue(r, "postCode", "post_code"), phone,
-            receiverValue(r, "email", "email"), Number(receiverValue(r, "paymentValue", "payment_value") || 0),
+            record.invoiceNumber,
+            record.shipmentNumber,
+            senderName,
+            senderPhone,
+            name,
+            country,
+            receiverValue(r, "street", "street"),
+            receiverValue(r, "city", "city"),
+            receiverValue(r, "postCode", "post_code"),
+            phone,
+            receiverValue(r, "email", "email"),
+            Number(receiverValue(r, "paymentValue", "payment_value") || 0),
             receiverValue(r, "submittedAt", "submitted_at")
         ]);
-        shippingRows.push([record.invoiceNumber, name, country, getShipmentTotalWeight(shipment), phone, goodsDescription(shipment)]);
+
+        shippingRows.push([
+            record.invoiceNumber,
+            senderName,
+            senderPhone,
+            name,
+            country,
+            getShipmentTotalWeight(shipment),
+            phone,
+            goodsDescription(shipment)
+        ]);
     });
 
-    const workbook = `<?xml version="1.0"?><?mso-application progid="Excel.Sheet"?>\n<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Styles><Style ss:ID="Header"><Font ss:Bold="1"/><Interior ss:Color="#DCE6F1" ss:Pattern="Solid"/></Style></Styles>${excelWorksheet("بيانات الزبائن", customerRows)}${excelWorksheet("شحن", shippingRows)}</Workbook>`;
+    // التقرير المالي يشمل كل الشحنات، حتى التي لم يُكمل مستلموها بيانات الاستلام بعد.
+    const financeRows = [[
+        "رقم الفاتورة", "رقم الشحنة", "اسم المرسل", "هاتف المرسل",
+        "اسم المستلم", "هاتف المستلم", "الوجهة", "نوع الشحنة",
+        "الوزن كغ", "السعر المحسوب EUR", "المدفوع فعلياً EUR",
+        "المتبقي EUR", "فرق الدفع EUR", "طريقة الدفع", "مكان الدفع", "الحالة"
+    ]];
+
+    shipments.forEach(shipment => {
+        const receiverRecord = receiverDirectory.get(shipment.id)?.receiver || {};
+        const total = safeNumber(shipment.totalEuro);
+        const paid = safeNumber(shipment.actualPaid);
+        financeRows.push([
+            shipment.invoiceNumber || shipment.shipmentNumber || "",
+            shipment.shipmentNumber,
+            getShipmentSenderName(shipment),
+            getShipmentSenderPhone(shipment),
+            getShipmentReceiverName(shipment) || receiverValue(receiverRecord, "firstName", "first_name"),
+            getShipmentReceiverPhone(shipment) || receiverValue(receiverRecord, "mobileNumber", "mobile_number"),
+            shipment.country,
+            shipmentTypeLabel(shipment),
+            getShipmentTotalWeight(shipment),
+            total,
+            paid,
+            total - paid,
+            safeNumber(shipment.paymentDifference),
+            shipment.paymentMethod,
+            shipment.paymentLocation,
+            statusLabel(shipment.status)
+        ]);
+    });
+
+    const workbook = `<?xml version="1.0"?><?mso-application progid="Excel.Sheet"?>\n<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Styles><Style ss:ID="Header"><Font ss:Bold="1"/><Interior ss:Color="#DCE6F1" ss:Pattern="Solid"/></Style></Styles>${excelWorksheet("بيانات الزبائن", customerRows)}${excelWorksheet("شحن", shippingRows)}${excelWorksheet("التقارير المالية", financeRows)}</Workbook>`;
     const blob = new Blob(["\uFEFF", workbook], { type: "application/vnd.ms-excel;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
