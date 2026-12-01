@@ -146,7 +146,7 @@ const DEFAULT_SETTINGS = {
     europeBaseRate: EURO_BASE_RATE,
     foodFee: 35000,
     eurUsd: null,
-    eurSyp: null,
+    usdSyp: null,
     gulfPricing: clone(DEFAULT_GULF_PRICING)
 };
 
@@ -533,17 +533,25 @@ function showToast(message) {
 function getExchangeRates() {
     return {
         eurUsd: safeNumber(settings.eurUsd),
-        eurSyp: safeNumber(settings.eurSyp)
+        usdSyp: safeNumber(settings.usdSyp)
     };
+}
+
+function convertUsdToSyp(usd) {
+    const rates = getExchangeRates();
+    if (rates.usdSyp <= 0) return null;
+    return safeNumber(usd) * rates.usdSyp;
 }
 
 function convertEuro(euro) {
     const rates = getExchangeRates();
+    const euroAmount = safeNumber(euro);
+    const usd = rates.eurUsd > 0 ? euroAmount * rates.eurUsd : null;
 
     return {
-        euro: safeNumber(euro),
-        usd: rates.eurUsd > 0 ? euro * rates.eurUsd : null,
-        syp: rates.eurSyp > 0 ? euro * rates.eurSyp : null
+        euro: euroAmount,
+        usd,
+        syp: usd !== null ? convertUsdToSyp(usd) : null
     };
 }
 
@@ -1879,6 +1887,52 @@ async function deleteShipment(id) {
    DASHBOARD
 ========================================================= */
 
+function getDashboardShipmentAmounts(shipment, amountEuro = null) {
+    const euroAmount = amountEuro === null
+        ? safeNumber(shipment.totalEuro)
+        : safeNumber(amountEuro);
+
+    // أسعار شحنات الخليج أصلها بالدولار؛ أما الشحنات الأوروبية فتحوّل من اليورو.
+    const usd = amountEuro === null && shipment.shipmentCategory === "gulf" && shipment.totalUsd != null
+        ? safeNumber(shipment.totalUsd)
+        : convertEuro(euroAmount).usd;
+    const syp = usd === null ? null : convertUsdToSyp(usd);
+
+    return { usd, syp };
+}
+
+function dashboardCurrencyHTML(amounts) {
+    const usdText = amounts.usd === null ? "أدخل سعر EUR/USD" : money(amounts.usd, "$" );
+    const sypText = amounts.syp === null
+        ? "أدخل سعر USD/SYP"
+        : `${Math.round(amounts.syp).toLocaleString("en-US")} ل.س`;
+
+    return `
+        <span style="display:block; white-space:nowrap;">${usdText}</span>
+        <small style="display:block; opacity:.78; white-space:nowrap;">${sypText}</small>
+    `;
+}
+
+function sumDashboardAmounts(amountSelector) {
+    let usd = 0;
+    let syp = 0;
+    let usdAvailable = true;
+    let sypAvailable = true;
+
+    shipments.forEach(shipment => {
+        const amount = amountSelector(shipment);
+        if (amount.usd === null) usdAvailable = false;
+        else usd += amount.usd;
+        if (amount.syp === null) sypAvailable = false;
+        else syp += amount.syp;
+    });
+
+    return {
+        usd: usdAvailable ? usd : null,
+        syp: sypAvailable ? syp : null
+    };
+}
+
 function renderDashboardTable() {
     const body = $("dashboardShipments");
     const recent = shipments.slice(0, 6);
@@ -1897,21 +1951,22 @@ function renderDashboardTable() {
             <td>${escapeHTML(s.sender?.name || "")}</td>
             <td>${escapeHTML(s.country)}</td>
             <td>${safeNumber(s.totalWeight).toFixed(2)} كغ</td>
-            <td>${money(s.totalEuro)}</td>
+            <td>${dashboardCurrencyHTML(getDashboardShipmentAmounts(s))}</td>
             <td><span class="status-pill ${statusClass(s.status)}">${statusLabel(s.status)}</span></td>
         </tr>
     `).join("");
 }
 
 function renderDashboardStats() {
-    const expected = shipments.reduce((sum, s) => sum + safeNumber(s.totalEuro), 0);
-    const collected = shipments.reduce((sum, s) => sum + safeNumber(s.actualPaid), 0);
+    const expected = sumDashboardAmounts(s => getDashboardShipmentAmounts(s));
+    // actualPaid محفوظ حالياً كقيمة مكافئة لليورو، لذلك نحوله بنفس أسعار الموظف.
+    const collected = sumDashboardAmounts(s => getDashboardShipmentAmounts(s, s.actualPaid));
     const pending = shipments.filter(s => s.status === "pending_receiver").length;
 
     $("statShipments").textContent = shipments.length;
     $("statPending").textContent = pending;
-    $("statCollected").textContent = money(collected);
-    $("statExpected").textContent = money(expected);
+    $("statCollected").innerHTML = dashboardCurrencyHTML(collected);
+    $("statExpected").innerHTML = dashboardCurrencyHTML(expected);
 }
 
 /* =========================================================
@@ -2760,7 +2815,7 @@ function setupPricing() {
         }
 
         settings.eurUsd = usdRaw === "" ? null : Number(usdRaw);
-        settings.eurSyp = sypRaw === "" ? null : Number(sypRaw);
+        settings.usdSyp = sypRaw === "" ? null : Number(sypRaw);
 
         saveSettings();
 
@@ -2776,7 +2831,17 @@ function setupPricing() {
     $("europeBaseRate").value = settings.europeBaseRate ?? EURO_BASE_RATE;
     $("foodFee").value = settings.foodFee ?? 35000;
     $("eurUsdRate").value = settings.eurUsd ?? "";
-    $("eurSypRate").value = settings.eurSyp ?? "";
+    $("eurSypRate").value = settings.usdSyp ?? "";
+
+    // الإبقاء على المعرّف الحالي للحقل لتجنب تعديل HTML، مع تحديث عنوانه للموظف.
+    const usdSypInput = $("eurSypRate");
+    const usdSypLabel = usdSypInput?.closest("label");
+    if (usdSypLabel) {
+        const labelText = Array.from(usdSypLabel.childNodes).find(node => node.nodeType === Node.TEXT_NODE && node.textContent.trim());
+        if (labelText) labelText.textContent = " 1 دولار كم ليرة سورية ";
+        usdSypInput.placeholder = "سعر الدولار بالليرة السورية";
+        usdSypInput.setAttribute("aria-label", "سعر صرف الدولار مقابل الليرة السورية");
+    }
 
     fillGulfPricingInputs();
 
