@@ -813,6 +813,7 @@ function findEuropeExtra(country, weight) {
     return matching ? safeNumber(matching.extra) : null;
 }
 
+
 function calculateShipment(shipmentType, country, paymentLocation, items) {
     const weight = getWeight(items);
     const foodWeight = getFoodWeight(items);
@@ -840,7 +841,10 @@ function calculateShipment(shipmentType, country, paymentLocation, items) {
         if (extra === null) {
             pricingError = "لا توجد شريحة وزن مسجلة لهذه الدولة في جدول الشحن الداخلي الأوروبي.";
         } else {
-            shippingEuro = (baseRate * weight) + extra;
+            // زيادة جدول الشرائح: مرة لكل 20 كغ أو جزء منها
+            const extraUnits = weight > 0 ? Math.ceil(weight / 20) : 0;
+
+            shippingEuro = (baseRate * weight) + (extra * extraUnits);
         }
     }
 
@@ -857,6 +861,7 @@ function calculateShipment(shipmentType, country, paymentLocation, items) {
         pricingError
     };
 }
+
 
 function calculatePreview() {
     if (!$("itemsContainer")) return null;
