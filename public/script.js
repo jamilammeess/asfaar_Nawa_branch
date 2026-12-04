@@ -802,16 +802,49 @@ function getSyriaRate(country, paymentLocation) {
         : Number(rate.syria);
 }
 
+
 function findEuropeExtra(country, weight) {
     const tiers = settings.europeTiers[country] || [];
 
-    const matching = tiers.find(tier =>
-        weight >= safeNumber(tier.min) &&
-        (tier.max === null || tier.max === "" || weight <= safeNumber(tier.max))
+    if (!tiers.length || weight <= 0) return null;
+
+    const fullTiers = Math.floor(weight / 20);
+    const remainder = weight % 20;
+
+    const twentyTier = tiers.find(tier =>
+        safeNumber(tier.min) <= 20 &&
+        (
+            tier.max === null ||
+            tier.max === "" ||
+            safeNumber(tier.max) >= 20
+        )
     );
 
-    return matching ? safeNumber(matching.extra) : null;
+    if (fullTiers > 0 && !twentyTier) return null;
+
+    let totalExtra = fullTiers * (
+        twentyTier ? safeNumber(twentyTier.extra) : 0
+    );
+
+    if (remainder > 0) {
+       const matchingTier = tiers.find(tier =>
+    remainder >= safeNumber(tier.min) &&
+    (
+        tier.max === null ||
+        tier.max === "" ||
+        remainder < safeNumber(tier.max)
+    )
+);
+
+        if (!matchingTier) return null;
+
+        totalExtra += safeNumber(matchingTier.extra);
+    }
+
+    return totalExtra;
 }
+
+
 
 
 function calculateShipment(shipmentType, country, paymentLocation, items) {
@@ -841,10 +874,7 @@ function calculateShipment(shipmentType, country, paymentLocation, items) {
         if (extra === null) {
             pricingError = "لا توجد شريحة وزن مسجلة لهذه الدولة في جدول الشحن الداخلي الأوروبي.";
         } else {
-            // زيادة جدول الشرائح: مرة لكل 20 كغ أو جزء منها
-            const extraUnits = weight > 0 ? Math.ceil(weight / 20) : 0;
-
-            shippingEuro = (baseRate * weight) + (extra * extraUnits);
+            shippingEuro = (baseRate * weight) + extra;
         }
     }
 
