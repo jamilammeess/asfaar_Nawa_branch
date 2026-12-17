@@ -2836,12 +2836,12 @@ const logoHTML = logoUrl
 
                 <div class="box">
                     اسم المستلم:
-                    <b>${safeText(s.receiver?.name || "—")}</b>
+                    <b>${safeText(s.recipientContact?.name || "—")}</b>
                 </div>
 
                 <div class="box">
                     هاتف المستلم:
-                    <b>${safeText(s.receiver?.phone || "—")}</b>
+                    <b>${safeText(s.recipientContact?.phone || "—")}</b>
                 </div>
 
                 <div class="box">
