@@ -2216,6 +2216,7 @@ async function copyReceiverLink() {
 ========================================================= */
 
 
+
 function printActiveShipment() {
     const s = shipments.find(item => item.id === activeShipmentId);
     if (!s) return;
@@ -2227,17 +2228,19 @@ function printActiveShipment() {
         return;
     }
 
-    // حماية النصوص
+    // =====================================================
+    // حماية النصوص والروابط
+    // =====================================================
+
     const safeText = value => escapeHTML(String(value ?? ""));
 
-    // التحقق من روابط الصور والروابط الخارجية
     const safeUrl = value => {
         const url = String(value || "").trim();
 
         if (!url) return "";
 
         try {
-            const parsed = new URL(url, window.location.href);
+            const parsed = new URL(url, document.baseURI);
 
             if (!["http:", "https:"].includes(parsed.protocol)) {
                 return "";
@@ -2249,7 +2252,10 @@ function printActiveShipment() {
         }
     };
 
+    // =====================================================
     // تنسيق المبالغ
+    // =====================================================
+
     const formatAmount = (value, currency) => {
         const amount = Number(value);
 
@@ -2263,49 +2269,114 @@ function printActiveShipment() {
         })} ${currency}`;
     };
 
+    // =====================================================
     // الشعار
-    const logoUrl = safeUrl(new URL(INVOICE_SETTINGS.logo, document.baseURI).href);
+    // =====================================================
 
-    const logoHTML = logoUrl
-        ? `
-            <img
-                src="${safeText(logoUrl)}"
-                class="invoice-logo"
-                alt="شعار أسفار"
-            >
-        `
-        : "";
+   // =====================================================
+// الشعار
+// =====================================================
 
+const logoPath = String(INVOICE_SETTINGS.logo || "").trim();
+
+let logoUrl = "";
+
+if (logoPath) {
+    try {
+        logoUrl = new URL(
+            logoPath,
+            window.location.origin + window.location.pathname
+        ).href;
+    } catch (error) {
+        console.error("خطأ في مسار شعار الفاتورة:", error);
+    }
+}
+
+const logoHTML = logoUrl
+    ? `
+        <img
+            src="${safeText(logoUrl)}"
+            class="invoice-logo"
+            alt="شعار أسفار"
+        >
+    `
+    : "";
+
+    // =====================================================
     // تحديد نوع الشحنة
+    // =====================================================
+
     const isGulf = s.shipmentCategory === "gulf";
 
-    // تفاصيل الأغراض - الخليج
+    // =====================================================
+    // تفاصيل أغراض شحن الخليج
+    // =====================================================
+
     const gulfItemRows = (s.gulfItems || []).map(item => `
         <tr>
             <td>${safeText(getGulfItemName(item.type))}</td>
-            <td>${safeText(item.quantity)} ${safeText(getGulfUnit(item.type))}</td>
+            <td>
+                ${safeText(item.quantity)}
+                ${safeText(getGulfUnit(item.type))}
+            </td>
             <td>${safeText(item.note || "—")}</td>
         </tr>
     `).join("");
 
-    // تفاصيل الأغراض - أوروبا وسوريا
+    // =====================================================
+    // تفاصيل أغراض أوروبا وسوريا
+    // =====================================================
+
     const standardItemRows = (s.items || []).map(item => `
         <tr>
             <td>${safeText(item.name)}</td>
             <td>${safeText(item.weight)} كغ</td>
-            <td>${safeText(item.category === "food" ? "غذائيات" : "أغراض أخرى")}</td>
+            <td>
+                ${safeText(
+                    item.category === "food"
+                        ? "غذائيات"
+                        : "أغراض أخرى"
+                )}
+            </td>
         </tr>
     `).join("");
 
-    // جدول الأغراض الموحد
-    const itemRows = isGulf ? gulfItemRows : standardItemRows;
+    // =====================================================
+    // اختيار جدول الأغراض حسب نوع الشحنة
+    // =====================================================
 
-    // لا نطبع بيانات الاستلام التي سيُدخلها المستلم عبر صفحة receiver.html.
+    const itemRows = isGulf
+        ? gulfItemRows
+        : standardItemRows;
 
+    // =====================================================
+    // ملاحظات الشحنة
+    // متوافقة مع shipmentNotes و gulfShipmentNotes
+    // بعد حفظهما في s.notes
+    // =====================================================
+
+    const shipmentNotes = String(s.notes || "").trim();
+
+    const notesHTML = shipmentNotes
+        ? `
+            <section class="invoice-notes">
+
+                <h2>ملاحظات الشحنة</h2>
+
+                <div class="invoice-notes-content">${safeText(shipmentNotes)}</div>
+
+            </section>
+        `
+        : "";
+
+    // =====================================================
     // حساب العملات
+    // =====================================================
+
     const converted = convertEuro(s.totalEuro);
 
-    let priceEuro = safeNumber(s.totalEuro);
+    const priceEuro = safeNumber(s.totalEuro);
+
     let priceUsd;
     let priceSyp;
 
@@ -2322,9 +2393,13 @@ function printActiveShipment() {
         priceSyp = converted.syp;
     }
 
+    // =====================================================
     // عرض الأسعار
+    // =====================================================
+
     const currencyHTML = `
         <section class="currency-prices">
+
             <div class="currency-box">
                 <span>الإجمالي باليورو</span>
                 <strong>${formatAmount(priceEuro, "€")}</strong>
@@ -2337,25 +2412,36 @@ function printActiveShipment() {
 
             <div class="currency-box">
                 <span>الإجمالي بالليرة السورية</span>
+
                 <strong>
-                    ${priceSyp !== null && Number.isFinite(Number(priceSyp))
-                        ? `${Math.round(Number(priceSyp)).toLocaleString("en-US")} ل.س`
-                        : "غير متوفر"}
+                    ${
+                        priceSyp !== null &&
+                        Number.isFinite(Number(priceSyp))
+                            ? `${Math.round(Number(priceSyp)).toLocaleString("en-US")} ل.س`
+                            : "غير متوفر"
+                    }
                 </strong>
             </div>
+
         </section>
     `;
 
+    // =====================================================
     // حسابات التواصل الاجتماعي
+    // =====================================================
+
     const socialAccounts = Array.isArray(INVOICE_SETTINGS.socialAccounts)
         ? INVOICE_SETTINGS.socialAccounts
         : [];
 
     const socialHTML = socialAccounts
-        .filter(account => account && account.name && (account.url || account.qr))
+        .filter(account =>
+            account &&
+            account.name &&
+            (account.url || account.qr)
+        )
         .map(account => {
             const accountUrl = safeUrl(account.url);
-            const accountSup = safeUrl(account.supTitle);
             const customQr = safeUrl(account.qr);
 
             const qrUrl = customQr
@@ -2368,26 +2454,61 @@ function printActiveShipment() {
 
             return `
                 <div class="social-item">
+
                     <img
                         src="${safeText(qrUrl)}"
                         alt="QR ${safeText(account.name)}"
                         class="social-qr"
                     >
-                    <div class="social-name">${safeText(account.name)}</div>
-                     <div class="social-sup">${safeText(account.supTitle)}</div>
+
+                    <div class="social-name">
+                        ${safeText(account.name)}
+                    </div>
+
+                    <div class="social-sup">
+                        ${safeText(account.supTitle)}
+                    </div>
+
                 </div>
             `;
-        }).join("");
+        })
+        .join("");
+
+    // =====================================================
+    // التاريخ
+    // =====================================================
+
+    const shipmentDate = s.createdAt
+        ? new Date(s.createdAt)
+        : null;
+
+    const formattedDate = shipmentDate &&
+        !Number.isNaN(shipmentDate.getTime())
+            ? shipmentDate.toLocaleString("ar")
+            : "—";
+
+    // =====================================================
+    // إنشاء الفاتورة
+    // =====================================================
 
     printWindow.document.write(`
         <!DOCTYPE html>
+
         <html lang="ar" dir="rtl">
+
         <head>
+
             <meta charset="UTF-8">
-            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+            <meta
+                name="viewport"
+                content="width=device-width, initial-scale=1.0"
+            >
+
             <title>فاتورة ${safeText(s.shipmentNumber)}</title>
 
             <style>
+
                 * {
                     box-sizing: border-box;
                 }
@@ -2399,6 +2520,8 @@ function printActiveShipment() {
                     margin: 0;
                     background: #fff;
                 }
+
+                /* رأس الفاتورة */
 
                 .invoice-header {
                     display: flex;
@@ -2440,11 +2563,15 @@ function printActiveShipment() {
                     margin: 0;
                 }
 
+                /* العناوين */
+
                 h2 {
                     font-size: 17px;
                     color: #0B2D5C;
                     margin-top: 22px;
                 }
+
+                /* بيانات الشحنة */
 
                 .meta {
                     display: grid;
@@ -2457,7 +2584,10 @@ function printActiveShipment() {
                     border: 1px solid #ddd;
                     padding: 10px;
                     border-radius: 6px;
+                    overflow-wrap: anywhere;
                 }
+
+                /* جدول الأغراض */
 
                 table {
                     width: 100%;
@@ -2476,12 +2606,45 @@ function printActiveShipment() {
                     color: #0B2D5C;
                 }
 
+                /* ملاحظات الشحنة */
+
+                .invoice-notes {
+                    margin-top: 22px;
+                    margin-bottom: 20px;
+                    page-break-inside: avoid;
+                    break-inside: avoid;
+                }
+
+                .invoice-notes h2 {
+                    margin: 0 0 10px;
+                    font-size: 17px;
+                    color: #0B2D5C;
+                }
+
+                .invoice-notes-content {
+                    border: 1px solid #D8E1EC;
+                    border-right: 4px solid #F5C542;
+                    border-radius: 6px;
+                    padding: 13px 15px;
+                    color: #172B46;
+                    background: #F8FAFD;
+                    white-space: pre-wrap;
+                    overflow-wrap: anywhere;
+                    word-break: break-word;
+                    line-height: 1.8;
+                    min-height: 45px;
+                    font-size: 13px;
+                }
+
+                /* أسعار العملات */
+
                 .currency-prices {
                     display: grid;
                     grid-template-columns: repeat(3, 1fr);
                     gap: 10px;
                     margin-top: 22px;
                     page-break-inside: avoid;
+                    break-inside: avoid;
                 }
 
                 .currency-box {
@@ -2507,12 +2670,15 @@ function printActiveShipment() {
                     direction: ltr;
                 }
 
+                /* التواصل الاجتماعي */
+
                 .invoice-social {
                     border-top: 2px solid #EAF1F9;
                     margin-top: 35px;
                     padding-top: 18px;
                     text-align: center;
                     page-break-inside: avoid;
+                    break-inside: avoid;
                 }
 
                 .invoice-social h3 {
@@ -2532,6 +2698,7 @@ function printActiveShipment() {
                     width: 110px;
                     text-align: center;
                     page-break-inside: avoid;
+                    break-inside: avoid;
                 }
 
                 .social-qr {
@@ -2548,6 +2715,15 @@ function printActiveShipment() {
                     color: #0B2D5C;
                 }
 
+                .social-sup {
+                    font-size: 11px;
+                    color: #68788C;
+                    white-space: pre-line;
+                    margin-top: 4px;
+                }
+
+                /* التذييل */
+
                 .foot {
                     margin-top: 25px;
                     padding-top: 12px;
@@ -2557,44 +2733,87 @@ function printActiveShipment() {
                     font-size: 12px;
                 }
 
+                /* الطباعة */
+
                 @media print {
+
                     body {
                         padding: 15px;
                     }
 
-                    .invoice-social,
-                    .social-item,
                     .invoice-header,
-                    .currency-prices {
+                    .invoice-notes,
+                    .currency-prices,
+                    .invoice-social,
+                    .social-item {
                         break-inside: avoid;
+                        page-break-inside: avoid;
                     }
+
+                    .invoice-notes-content,
+                    .currency-box {
+                        -webkit-print-color-adjust: exact;
+                        print-color-adjust: exact;
+                    }
+
                 }
 
+                /* الشاشات الصغيرة */
+
                 @media (max-width: 600px) {
+
+                    body {
+                        padding: 15px;
+                    }
+
                     .currency-prices {
                         grid-template-columns: 1fr;
                     }
+
+                    .meta {
+                        grid-template-columns: 1fr;
+                    }
+
+                    .invoice-header {
+                        gap: 10px;
+                    }
+
+                    .invoice-logo {
+                        max-width: 110px;
+                    }
+
                 }
+
             </style>
+
         </head>
 
         <body>
 
             <!-- رأس الفاتورة والشعار -->
+
             <header class="invoice-header">
+
                 <div class="logo-area">
                     ${logoHTML}
                 </div>
 
                 <div class="company-area">
+
                     <h1>${safeText(INVOICE_SETTINGS.companyName)}</h1>
+
                     <p>ASFAAR SHIPPING</p>
+
                 </div>
+
             </header>
 
             <h2>ملصق / فاتورة شحنة</h2>
 
+            <!-- بيانات الشحنة -->
+
             <div class="meta">
+
                 <div class="box">
                     رقم الشحنة:
                     <b>${safeText(s.shipmentNumber)}</b>
@@ -2615,15 +2834,14 @@ function printActiveShipment() {
                     <b>${safeText(s.sender?.phone)}</b>
                 </div>
 
-                <!-- بيانات المستلم الجديدة -->
                 <div class="box">
                     اسم المستلم:
-                    <b>${safeText(s.recipientContact?.name || s.receiver?.name || "—")}</b>
+                    <b>${safeText(s.receiver?.name || "—")}</b>
                 </div>
 
                 <div class="box">
                     هاتف المستلم:
-                    <b>${safeText(s.recipientContact?.phone || s.receiver?.phone || "—")}</b>
+                    <b>${safeText(s.receiver?.phone || "—")}</b>
                 </div>
 
                 <div class="box">
@@ -2638,13 +2856,17 @@ function printActiveShipment() {
 
                 <div class="box">
                     التاريخ:
-                    <b>${safeText(new Date(s.createdAt).toLocaleString("ar"))}</b>
+                    <b>${safeText(formattedDate)}</b>
                 </div>
+
             </div>
+
+            <!-- جدول الأغراض -->
 
             <h2>الأغراض</h2>
 
             <table>
+
                 <thead>
                     <tr>
                         <th>الغرض</th>
@@ -2654,6 +2876,7 @@ function printActiveShipment() {
                 </thead>
 
                 <tbody>
+
                     ${itemRows || `
                         <tr>
                             <td colspan="3" style="text-align:center">
@@ -2661,15 +2884,27 @@ function printActiveShipment() {
                             </td>
                         </tr>
                     `}
+
                 </tbody>
+
             </table>
+
+            <!-- الوزن الإجمالي -->
 
             <p>
                 الوزن الإجمالي:
                 <b>${safeNumber(s.totalWeight).toFixed(2)} كغ</b>
             </p>
 
+            <!-- ملاحظات الشحنة -->
+
+            ${notesHTML}
+
+            <!-- أسعار العملات -->
+
             ${currencyHTML}
+
+            <!-- رسوم التغليف لشحنات أوروبا وسوريا -->
 
             ${!isGulf ? `
                 <p>
@@ -2679,32 +2914,43 @@ function printActiveShipment() {
             ` : ""}
 
             <!-- حسابات التواصل الاجتماعي -->
+
             ${socialHTML ? `
+
                 <section class="invoice-social">
+
                     <h3>تابعونا على منصات التواصل الاجتماعي</h3>
 
                     <div class="social-list">
                         ${socialHTML}
                     </div>
+
                 </section>
+
             ` : ""}
+
+            <!-- التذييل -->
 
             <div class="foot">
                 ${safeText(INVOICE_SETTINGS.footerMessage)}
             </div>
 
             <script>
+
                 window.onload = function() {
                     window.print();
                 };
-            <\/script>
+
+            </script>
 
         </body>
+
         </html>
     `);
 
     printWindow.document.close();
 }
+
 
 
 /* =========================================================
