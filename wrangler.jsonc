@@ -1,7 +1,6 @@
-
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "asfar-for-traniste",
+  "name": "asfaar-nawa-branch",
   "compatibility_date": "2026-11-29",
   "assets": {
     "directory": "./public",
