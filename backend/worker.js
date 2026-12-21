@@ -1729,10 +1729,16 @@ async function savePricing(request, env) {
             }
             statements.push(db.prepare(`
                 INSERT INTO pricing_europe_tiers
-                    (id, country, min_weight, max_weight, extra_price, created_at, updated_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
-            `).bind(tier.id && isValidString(tier.id) ? tier.id : generateId(),
-                country.trim(), min, max, extra, nowISO(), nowISO()));
+                    (id, country, min_weight, max_weight, extra_price, created_at)
+                VALUES (?, ?, ?, ?, ?, ?)
+            `).bind(
+                tier.id && isValidString(tier.id) ? tier.id : generateId(),
+                country.trim(),
+                min,
+                max,
+                extra,
+                nowISO()
+            ));
         }
     }
 
