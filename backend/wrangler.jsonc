@@ -1,0 +1,14 @@
+{
+  "$schema": "https://schema.cloudflare.com/wrangler/config-schema.json",
+  "name": "asfaar-nawa-api",
+  "main": "worker.js",
+  "compatibility_date": "2026-11-29",
+  "d1_databases": [
+    {
+      "binding": "asfaar_nawa_db",
+      "database_name": "asfaar-nawa-db",
+      "database_id": "b2d03ec8-7658-4e2d-817e-e37d0071ee2b",
+      "migrations_dir": "migrations"
+    }
+  ]
+}

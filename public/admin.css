@@ -1,0 +1,533 @@
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: #F4F7FB;
+    color: #172B46;
+    font-family: "Cairo", Tahoma, Arial, sans-serif;
+}
+
+.admin-shell {
+    width: min(1120px, calc(100% - 32px));
+    margin: 32px auto;
+}
+
+.admin-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    background: #0B2D5C;
+    color: #fff;
+    padding: 22px 26px;
+    border-radius: 18px;
+    box-shadow: 0 12px 35px rgba(11, 45, 92, .12);
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.brand-mark {
+    width: 48px;
+    height: 48px;
+    display: grid;
+    place-items: center;
+    background: #F5C542;
+    color: #0B2D5C;
+    border-radius: 13px;
+    font-size: 27px;
+    font-weight: 900;
+}
+
+.brand h1 {
+    font-size: 21px;
+    margin: 0;
+}
+
+.brand p {
+    font-size: 11px;
+    letter-spacing: 1px;
+    margin: 2px 0 0;
+    color: #d7e3f4;
+}
+
+.back-link {
+    color: #0B2D5C;
+    background: #F5C542;
+    text-decoration: none;
+    padding: 10px 16px;
+    border-radius: 9px;
+    font-weight: 800;
+    font-size: 13px;
+}
+
+.admin-intro {
+    margin: 28px 4px 18px;
+}
+
+.admin-intro h2 {
+    margin: 0 0 5px;
+    font-size: 25px;
+}
+
+.admin-intro p,
+.panel-heading p {
+    margin: 0;
+    color: #718096;
+    font-size: 13px;
+}
+
+.admin-tabs {
+    display: flex;
+    gap: 8px;
+    border-bottom: 1px solid #dfe6ef;
+    margin-bottom: 18px;
+}
+
+.tab-button {
+    border: 0;
+    background: transparent;
+    padding: 14px 20px;
+    color: #64748b;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    border-bottom: 3px solid transparent;
+}
+
+.tab-button.active {
+    color: #0B2D5C;
+    border-color: #F5C542;
+}
+
+.tab-panel {
+    display: none;
+    background: #fff;
+    border: 1px solid #e7ecf3;
+    border-radius: 16px;
+    padding: 24px;
+    box-shadow: 0 12px 35px rgba(11, 45, 92, .05);
+}
+
+.tab-panel.active {
+    display: block;
+}
+
+.panel-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 20px;
+}
+
+.panel-heading h2 {
+    margin: 0 0 4px;
+    font-size: 20px;
+}
+
+.notice {
+    padding: 13px 16px;
+    background: #FFF8E2;
+    border: 1px solid #f5e6b7;
+    border-radius: 10px;
+    color: #70591c;
+    font-size: 13px;
+    line-height: 1.8;
+    margin-bottom: 18px;
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    font-weight: 700;
+    font-size: 13px;
+}
+
+.field input {
+    width: 100%;
+    border: 1px solid #dce4ee;
+    border-radius: 10px;
+    padding: 12px;
+    background: #fbfdff;
+    color: #172b46;
+    font: 600 15px "Cairo", sans-serif;
+    outline: none;
+    min-width: 0;
+}
+
+.field input:focus,
+.table-input:focus {
+    border-color: #174B87;
+    box-shadow: 0 0 0 3px rgba(23, 75, 135, .09);
+}
+
+.field small {
+    color: #8995a7;
+    font-size: 11px;
+    font-weight: 500;
+}
+
+/* PRICING SECTIONS */
+
+.pricing-section {
+    margin-top: 26px;
+    padding: 20px;
+    border: 1px solid #e7ecf3;
+    border-radius: 14px;
+    background: #fff;
+}
+
+.section-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.section-title h3 {
+    margin: 0 0 4px;
+    color: #0B2D5C;
+    font-size: 18px;
+}
+
+.section-title p {
+    margin: 0;
+    color: #718096;
+    font-size: 12px;
+}
+
+.pricing-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.oil-weight-box {
+    max-width: 420px;
+    margin-bottom: 18px;
+}
+
+.add-country-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.add-country-row .field {
+    flex: 1;
+    max-width: 360px;
+}
+
+.country-sections {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.europe-country-card {
+    border: 1px solid #e3eaf3;
+    border-radius: 12px;
+    padding: 15px;
+    background: #fbfdff;
+}
+
+.country-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.country-card-header h4 {
+    margin: 0;
+    color: #0B2D5C;
+    font-size: 15px;
+}
+
+.table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    border: 1px solid #e5ebf2;
+    border-radius: 10px;
+}
+
+.pricing-table {
+    width: 100%;
+    min-width: 650px;
+    border-collapse: collapse;
+    background: #fff;
+    font-size: 12px;
+}
+
+.pricing-table th {
+    background: #edf3fa;
+    color: #0B2D5C;
+    padding: 12px 10px;
+    text-align: center;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.pricing-table td {
+    border-top: 1px solid #e9eef4;
+    padding: 10px;
+    text-align: center;
+    vertical-align: middle;
+}
+
+.table-input {
+    width: 100%;
+    min-width: 85px;
+    max-width: 140px;
+    padding: 9px;
+    border: 1px solid #dce4ee;
+    border-radius: 8px;
+    background: #fbfdff;
+    color: #172b46;
+    font: 600 13px "Cairo", sans-serif;
+    text-align: center;
+    outline: none;
+}
+
+.table-actions {
+    display: flex;
+    justify-content: flex-start;
+    margin-top: 12px;
+}
+
+.category-name {
+    font-weight: 800;
+    color: #0B2D5C;
+    white-space: nowrap;
+}
+
+.unit-cell {
+    color: #718096;
+    white-space: nowrap;
+    font-weight: 600;
+}
+
+.empty-state {
+    color: #8793a5;
+    text-align: center;
+    padding: 20px;
+    font-size: 13px;
+}
+
+.pricing-save-bar {
+    margin-top: 25px;
+    padding: 20px;
+    background: #f2f6fb;
+    border: 1px solid #dfe8f3;
+    border-radius: 12px;
+}
+
+.pricing-save-bar>div:first-child strong {
+    color: #0B2D5C;
+    font-size: 15px;
+}
+
+.pricing-save-bar>div:first-child p {
+    color: #718096;
+    font-size: 12px;
+    margin: 4px 0 0;
+}
+
+.small-note {
+    color: #718096;
+    font-size: 12px;
+    line-height: 1.9;
+    margin-top: 16px;
+}
+
+/* BUTTONS */
+
+.btn {
+    border: 0;
+    border-radius: 9px;
+    padding: 10px 17px;
+    font: 700 13px "Cairo", sans-serif;
+    cursor: pointer;
+    transition: .15s;
+}
+
+.btn:hover {
+    filter: brightness(.96);
+}
+
+.btn:disabled {
+    opacity: .55;
+    cursor: wait;
+}
+
+.btn-primary {
+    background: #0B2D5C;
+    color: #fff;
+}
+
+.btn-secondary {
+    background: #EAF1F9;
+    color: #0B2D5C;
+}
+
+.btn-danger {
+    background: #fff0f0;
+    color: #bd3d3d;
+    border: 1px solid #f3d5d5;
+}
+
+.btn-small {
+    padding: 7px 12px;
+    font-size: 11px;
+    white-space: nowrap;
+}
+
+.actions {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    margin-top: 17px;
+    flex-wrap: wrap;
+}
+
+.status {
+    font-size: 13px;
+    color: #16865B;
+}
+
+.error-text {
+    color: #C34848;
+}
+
+/* PROFIT SHARES */
+
+.shares-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 15px;
+}
+
+.total-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 22px;
+    padding: 15px;
+    background: #f4f7fb;
+    border-radius: 10px;
+    font-weight: 700;
+}
+
+.total-row strong {
+    font-size: 20px;
+    color: #16865B;
+}
+
+.total-row strong.invalid {
+    color: #C34848;
+}
+
+/* FOOTER AND TOAST */
+
+footer {
+    text-align: center;
+    color: #8a96a8;
+    font-size: 12px;
+    padding: 24px;
+}
+
+.toast {
+    position: fixed;
+    bottom: 22px;
+    left: 22px;
+    background: #0B2D5C;
+    color: white;
+    padding: 13px 18px;
+    border-radius: 10px;
+    opacity: 0;
+    transform: translateY(10px);
+    pointer-events: none;
+    transition: .2s;
+    max-width: min(480px, calc(100% - 44px));
+    font-size: 13px;
+    z-index: 1000;
+}
+
+.toast.show {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.toast.error {
+    background: #9f3030;
+}
+
+/* RESPONSIVE */
+
+@media(max-width:700px) {
+    .admin-shell {
+        margin: 14px auto;
+        width: calc(100% - 20px);
+    }
+
+    .admin-header,
+    .panel-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .admin-header {
+        padding: 18px;
+    }
+
+    .shares-grid,
+    .pricing-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .tab-button {
+        padding: 12px 9px;
+        font-size: 12px;
+    }
+
+    .tab-panel {
+        padding: 16px;
+    }
+
+    .pricing-section {
+        padding: 13px;
+    }
+
+    .brand h1 {
+        font-size: 18px;
+    }
+
+    .add-country-row {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .add-country-row .field {
+        max-width: none;
+    }
+
+    .pricing-save-bar .actions {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .pricing-save-bar .btn {
+        width: 100%;
+    }
+}

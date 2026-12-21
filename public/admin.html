@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0B2D5C">
+    <title>إدارة فرع نوى | أسفار</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="admin.css">
+    <script src="admin.js" defer></script>
+</head>
+
+<body>
+    <main class="admin-shell">
+
+        <header class="admin-header">
+            <div class="brand">
+                <div class="brand-mark">A</div>
+                <div>
+                    <h1>إدارة فرع نوى</h1>
+                    <p>ASFAAR SHIPPING · NAWA BRANCH</p>
+                </div>
+            </div>
+            <a href="index.html" class="back-link">العودة إلى واجهة الموظفين</a>
+        </header>
+
+        <section class="admin-intro">
+            <h2>لوحة الإدارة</h2>
+            <p>إدارة الأسعار المركزية ونسب توزيع صافي الأرباح.</p>
+        </section>
+
+        <nav class="admin-tabs" aria-label="أقسام الإدارة">
+            <button class="tab-button active" data-tab="pricing">التسعير والتحكم بالأسعار</button>
+            <button class="tab-button" data-tab="shares">إدارة النسب</button>
+        </nav>
+
+        <!-- PRICING -->
+        <section class="tab-panel active" id="tab-pricing">
+
+            <div class="panel-heading">
+                <div>
+                    <h2>إعدادات التسعير</h2>
+                    <p>تعديل الأسعار مركزياً لجميع موظفي فرع نوى.</p>
+                </div>
+                <button class="btn btn-secondary" id="reloadPricing">إعادة تحميل الأسعار</button>
+            </div>
+
+            <div class="notice">
+                جميع التعديلات هنا تبقى محلية في الصفحة حتى تضغط على زر حفظ الأسعار مركزياً.
+                لا تغادر الصفحة قبل الحفظ إذا أجريت تعديلات.
+            </div>
+
+            <!-- GENERAL -->
+            <section class="pricing-section">
+                <div class="section-title">
+                    <div>
+                        <h3>الإعدادات العامة</h3>
+                        <p>الأسعار الأساسية ورسوم التغليف وأسعار الصرف.</p>
+                    </div>
+                </div>
+
+                <div class="pricing-grid">
+                    <label class="field">
+                        <span>سعر الكيلو الأساسي لأوروبا</span>
+                        <input id="europeBaseRate" type="number" min="0" step="0.01">
+                        <small>باليورو لكل كيلوغرام</small>
+                    </label>
+
+                    <label class="field">
+                        <span>رسوم تغليف المواد الغذائية</span>
+                        <input id="foodFee" type="number" min="0" step="1">
+                        <small>بالليرة السورية</small>
+                    </label>
+
+                    <label class="field">
+                        <span>سعر صرف اليورو مقابل الدولار</span>
+                        <input id="eurUsd" type="number" min="0" step="0.0001" placeholder="غير محدد">
+                    </label>
+
+                    <label class="field">
+                        <span>سعر صرف الدولار مقابل الليرة</span>
+                        <input id="usdSyp" type="number" min="0" step="0.01" placeholder="غير محدد">
+                    </label>
+                </div>
+            </section>
+
+            <!-- EUROPE -->
+            <section class="pricing-section">
+                <div class="section-title">
+                    <div>
+                        <h3>تسعير أوروبا</h3>
+                        <p>إدارة الدول وشرائح الوزن والسعر الإضافي لكل شريحة.</p>
+                    </div>
+                </div>
+
+                <div class="add-country-row">
+                    <label class="field">
+                        <span>إضافة دولة أوروبية</span>
+                        <input id="newEuropeCountry" type="text" placeholder="اسم الدولة">
+                    </label>
+                    <button class="btn btn-secondary" id="addEuropeCountry">إضافة الدولة</button>
+                </div>
+
+                <div id="europeCountries" class="country-sections">
+                    <p class="empty-state">جارٍ تحميل أسعار أوروبا...</p>
+                </div>
+            </section>
+
+            <!-- GULF -->
+            <section class="pricing-section">
+                <div class="section-title">
+                    <div>
+                        <h3>تسعير الخليج</h3>
+                        <p>تعديل أسعار المواد حسب الدولة.</p>
+                    </div>
+                </div>
+
+                <div class="pricing-grid oil-weight-box">
+                    <label class="field">
+                        <span>وزن تنكة الزيت</span>
+                        <input id="oilWeight" type="number" min="0.01" step="0.01">
+                        <small>بالكيلوغرام</small>
+                    </label>
+                </div>
+
+                <div class="table-wrap">
+                    <table class="pricing-table">
+                        <thead>
+                            <tr>
+                                <th>نوع المادة</th>
+                                <th>الإمارات</th>
+                                <th>الكويت</th>
+                                <th>السعودية</th>
+                                <th>قطر</th>
+                                <th>العملة / الوحدة</th>
+                            </tr>
+                        </thead>
+                        <tbody id="gulfTableBody">
+                            <tr>
+                                <td colspan="6">جارٍ تحميل أسعار الخليج...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <p class="small-note">
+                    أسعار الصابون بالدرهم الإماراتي لكل قطعة، وأسعار بقية المواد بالدولار.
+                    الزيت يُسعّر للتنكة، وبقية المواد للكيلوغرام.
+                </p>
+            </section>
+
+            <!-- SYRIA -->
+            <section class="pricing-section">
+                <div class="section-title">
+                    <div>
+                        <h3>تسعير سوريا</h3>
+                        <p>تحديد سعر أوروبا وسعر سوريا لكل دولة.</p>
+                    </div>
+                </div>
+
+                <div class="add-country-row">
+                    <label class="field">
+                        <span>اسم الدولة</span>
+                        <input id="newSyriaCountry" type="text" placeholder="اسم الدولة">
+                    </label>
+                    <button class="btn btn-secondary" id="addSyriaCountry">إضافة الدولة</button>
+                </div>
+
+                <div class="table-wrap">
+                    <table class="pricing-table">
+                        <thead>
+                            <tr>
+                                <th>الدولة</th>
+                                <th>سعر أوروبا</th>
+                                <th>سعر سوريا</th>
+                                <th>الإجراء</th>
+                            </tr>
+                        </thead>
+                        <tbody id="syriaTableBody">
+                            <tr>
+                                <td colspan="4">جارٍ تحميل أسعار سوريا...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <div class="pricing-save-bar">
+                <div>
+                    <strong>حفظ جميع إعدادات التسعير</strong>
+                    <p>سيتم إرسال الإعدادات العامة وأوروبا والخليج وسوريا معاً.</p>
+                </div>
+                <div class="actions">
+                    <button class="btn btn-primary" id="savePricing">حفظ الأسعار مركزياً</button>
+                    <span id="pricingStatus" class="status"></span>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- PROFIT SHARES -->
+        <section class="tab-panel" id="tab-shares">
+
+            <div class="panel-heading">
+                <div>
+                    <h2>نسب توزيع صافي الأرباح</h2>
+                    <p>يجب أن يساوي مجموع نسب الفرع والمطور ومالك المؤسسة 100% تماماً.</p>
+                </div>
+                <button class="btn btn-secondary" id="reloadShares">إعادة تحميل النسب</button>
+            </div>
+
+            <div id="sharesNotice" class="notice">جارٍ تحميل حالة النسب...</div>
+
+            <div class="shares-grid">
+                <label class="field">
+                    <span>نسبة الفرع (%)</span>
+                    <input id="branchPercent" type="number" min="0" max="100" step="0.01" placeholder="أدخل النسبة">
+                </label>
+
+                <label class="field">
+                    <span>نسبة المطور (%)</span>
+                    <input id="developerPercent" type="number" min="0" max="100" step="0.01" placeholder="أدخل النسبة">
+                </label>
+
+                <label class="field">
+                    <span>نسبة مالك المؤسسة (%)</span>
+                    <input id="ownerPercent" type="number" min="0" max="100" step="0.01" placeholder="أدخل النسبة">
+                </label>
+            </div>
+
+            <div class="total-row">
+                <span>مجموع النسب</span>
+                <strong id="sharesTotal">0.00%</strong>
+            </div>
+
+            <div class="actions">
+                <button class="btn btn-primary" id="saveShares">حفظ نسب التوزيع</button>
+                <span id="sharesStatus" class="status"></span>
+            </div>
+
+            <p class="small-note">
+                لا توجد نسب افتراضية. عند عدم ضبطها يعرض الخادم الحالة «غير مضبوطة».
+            </p>
+
+        </section>
+
+        <footer>أسفار للشحن الدولي · فرع نوى</footer>
+
+    </main>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+
+</html>

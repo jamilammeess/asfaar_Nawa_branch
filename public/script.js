@@ -6,9 +6,8 @@
    Shipment records are never loaded from or saved to localStorage.
 ========================================================= */
 
-const SETTINGS_KEY = "asfaar_settings_v1";
 const RECEIVER_LINKS_KEY = "asfaar_receiver_links_v1";
-const API_BASE_URL = "https://asfaar-api.jamillameess.workers.dev";
+const API_BASE_URL = "https://asfaar-nawa-api.jamillameess.workers.dev";
 const API_PAGE_SIZE = 100;
 const EURO_BASE_RATE = 7.60;
 const SYRIA_MIN_WEIGHT = 10;
@@ -195,6 +194,7 @@ let toastTimer = null;
 let receiverLinks = {};
 let knownRemoteShipmentIds = new Set();
 let backendAvailable = false;
+let centralPricingLoaded = false;
 let shipmentsLoading = false;
 let shipmentsLoaded = false;
 
@@ -224,92 +224,19 @@ function clone(value) {
 }
 
 function loadData() {
+    // أسعار النظام لا تُقرأ من localStorage؛ المصدر المركزي هو قاعدة بيانات فرع نوى.
+    shipments = [];
+    settings = clone(DEFAULT_SETTINGS);
+
     try {
-        // الشحنات لا تُقرأ من التخزين المحلي؛ المصدر الوحيد هو API / قاعدة D1.
-        shipments = [];
-
-        try {
-            receiverLinks = JSON.parse(localStorage.getItem(RECEIVER_LINKS_KEY) || "{}");
-            if (!receiverLinks || typeof receiverLinks !== "object" || Array.isArray(receiverLinks)) receiverLinks = {};
-        } catch {
-            receiverLinks = {};
-        }
-
-        const storedSettings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}");
-
-        settings = {
-            ...clone(DEFAULT_SETTINGS),
-            ...storedSettings
-        };
-
-        settings.syriaRates ||= {};
-        settings.europeTiers ||= {};
-
-        settings.gulfPricing = {
-            ...clone(DEFAULT_GULF_PRICING),
-            ...(storedSettings.gulfPricing || {})
-        };
-
-        settings.gulfPricing.oil = {
-            ...DEFAULT_GULF_PRICING.oil,
-            ...(storedSettings.gulfPricing?.oil || {})
-        };
-
-        settings.gulfPricing.food = {
-            ...DEFAULT_GULF_PRICING.food,
-            ...(storedSettings.gulfPricing?.food || {})
-        };
-
-        settings.gulfPricing.clothes = {
-            ...DEFAULT_GULF_PRICING.clothes,
-            ...(storedSettings.gulfPricing?.clothes || {})
-        };
-
-        settings.gulfPricing.soap = {
-            ...DEFAULT_GULF_PRICING.soap,
-            ...(storedSettings.gulfPricing?.soap || {})
-        };
-
-        settings.gulfPricing.honey = {
-            ...DEFAULT_GULF_PRICING.honey,
-            ...(storedSettings.gulfPricing?.honey || {})
-        };
-
-        settings.gulfPricing.ghee = {
-            ...DEFAULT_GULF_PRICING.ghee,
-            ...(storedSettings.gulfPricing?.ghee || {})
-        };
-
-        // تطبيق أسعار العسل والسمن المتفق عليها عند عدم وجود سعر محفوظ سابقاً.
-        for (const country of GULF_COUNTRIES) {
-            if (settings.gulfPricing.honey[country] === null || settings.gulfPricing.honey[country] === undefined) {
-                settings.gulfPricing.honey[country] = DEFAULT_GULF_PRICING.honey[country];
-            }
-
-            if (settings.gulfPricing.ghee[country] === null || settings.gulfPricing.ghee[country] === undefined) {
-                settings.gulfPricing.ghee[country] = DEFAULT_GULF_PRICING.ghee[country];
-            }
-        }
-
-
-    } catch (error) {
-        console.error("Storage read error:", error);
-        shipments = [];
-        settings = clone(DEFAULT_SETTINGS);
-        showToast("تعذر قراءة البيانات المحلية.");
+        receiverLinks = JSON.parse(localStorage.getItem(RECEIVER_LINKS_KEY) || "{}");
+        if (!receiverLinks || typeof receiverLinks !== "object" || Array.isArray(receiverLinks)) receiverLinks = {};
+    } catch {
+        receiverLinks = {};
     }
 }
 
 
-
-function saveSettings() {
-    try {
-        localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
-    } catch (error) {
-        console.error(error);
-        showToast("تعذر حفظ الإعدادات.");
-    }
-}
 
 /* =========================================================
    DIRECT CLOUDFLARE WORKER / D1 ACCESS
@@ -352,6 +279,39 @@ async function apiRequest(path, options = {}) {
     }
 
     return result?.data ?? result;
+}
+
+async function loadCentralPricing() {
+    try {
+        const response = await apiRequest("/api/pricing");
+        if (!response || !response.settings || typeof response.settings !== "object") {
+            throw new Error("استجابة الأسعار المركزية غير مكتملة.");
+        }
+
+        // نعتمد بيانات D1 كما هي، ولا نستخدم التخزين المحلي كمصدر للأسعار.
+        settings = {
+            ...clone(DEFAULT_SETTINGS),
+            ...response.settings,
+            syriaRates: response.settings.syriaRates || {},
+            europeTiers: response.settings.europeTiers || {},
+            gulfPricing: {
+                oilWeight: response.settings.gulfPricing?.oilWeight ?? DEFAULT_GULF_PRICING.oilWeight,
+                oil: { ...response.settings.gulfPricing?.oil },
+                food: { ...response.settings.gulfPricing?.food },
+                clothes: { ...response.settings.gulfPricing?.clothes },
+                soap: { ...response.settings.gulfPricing?.soap },
+                honey: { ...response.settings.gulfPricing?.honey },
+                ghee: { ...response.settings.gulfPricing?.ghee }
+            }
+        };
+        centralPricingLoaded = true;
+        return true;
+    } catch (error) {
+        centralPricingLoaded = false;
+        console.error("Central pricing load failed:", error);
+        showToast(`تعذر تحميل أسعار فرع نوى من الخادم: ${error.message}`);
+        return false;
+    }
 }
 
 function normalizeRemoteShipment(record) {
@@ -616,10 +576,10 @@ function gulfCurrencySummary(usd) {
 async function startApplication() {
     loadData();
     setToday();
+    await loadCentralPricing();
     setupNavigation();
     setupForm();
     setupGulfForm();
-    setupPricing();
     setupActions();
     setupReceiverDirectoryActions();
 
@@ -667,7 +627,6 @@ const PAGE_INFO = {
     shipments: ["سجل الشحنات", "البحث ومراجعة الشحنات المسجلة"],
     receivers: ["سجل المستلمين", "بيانات المستلمين وأغراض كل شحنة"],
     finance: ["التقارير المالية", "المبالغ المحسوبة والمحصلة والفروقات"],
-    pricing: ["جداول التسعير", "إدارة تعرفة الدول وقواعد احتساب الشحن"]
 };
 
 function openPage(pageName) {
@@ -697,7 +656,6 @@ function openPage(pageName) {
     }
     if (pageName === "receivers") loadReceiverDirectory();
     if (pageName === "finance") renderFinance();
-    if (pageName === "pricing") renderPricingTables();
 }
 
 function setupNavigation() {
@@ -1214,6 +1172,10 @@ function buildReceiverWhatsAppMessage(shipment) {
 
 async function saveNewShipment(event) {
     event.preventDefault();
+    if (!centralPricingLoaded) {
+        showToast("لا يمكن تسجيل الشحنة قبل تحميل الأسعار المركزية من خادم فرع نوى.");
+        return;
+    }
     const form = $("shipmentForm");
     const submitButton = event.submitter || form.querySelector('[type="submit"]');
     if (submitButton?.disabled) return;
@@ -1649,6 +1611,10 @@ function addGulfItemRow(item = {}) {
 
 async function saveGulfShipment(event) {
     event.preventDefault();
+    if (!centralPricingLoaded) {
+        showToast("لا يمكن تسجيل الشحنة قبل تحميل الأسعار المركزية من خادم فرع نوى.");
+        return;
+    }
     const form = $("gulfShipmentForm");
     const submitButton = event.submitter || form.querySelector('[type="submit"]');
     if (submitButton?.disabled) return;
@@ -2989,332 +2955,6 @@ function renderFinance() {
 }
 
 /* =========================================================
-   PRICING SETTINGS
-========================================================= */
-
-function populateCountrySelects() {
-    const options = COUNTRIES.map(country =>
-        `<option value="${escapeHTML(country)}">${escapeHTML(country)}</option>`
-    ).join("");
-
-    $("syriaRateCountry").innerHTML = options;
-    $("europeRateCountry").innerHTML = options;
-}
-
-function setupPricing() {
-    populateCountrySelects();
-
-    $("saveSyriaRateButton").addEventListener("click", () => {
-        const country = $("syriaRateCountry").value;
-
-        const europeRaw = $("syriaEuropeRate").value.trim();
-        const syriaRaw = $("syriaLocalRate").value.trim();
-
-        if (
-            europeRaw === "" ||
-            syriaRaw === "" ||
-            !Number.isFinite(Number(europeRaw)) ||
-            !Number.isFinite(Number(syriaRaw)) ||
-            Number(europeRaw) < 0 ||
-            Number(syriaRaw) <= 0
-        ) {
-            showToast("سعر أوروبا يمكن أن يكون صفراً، أما سعر سوريا فيجب أن يكون أكبر من صفر.");
-            return;
-        }
-
-        settings.syriaRates[country] = {
-            europe: Number(europeRaw),
-            syria: Number(syriaRaw)
-        };
-
-        saveSettings();
-        renderPricingTables();
-        calculatePreview();
-
-        showToast(`تم حفظ أسعار ${country}.`);
-    });
-
-    $("saveEuropeTierButton").addEventListener("click", () => {
-        const country = $("europeRateCountry").value;
-        const min = safeNumber($("tierMin").value);
-        const maxRaw = $("tierMax").value.trim();
-        const max = maxRaw === "" ? null : safeNumber(maxRaw);
-        const extra = safeNumber($("tierExtra").value);
-
-        if (min <= 0 || extra < 0 || (max !== null && max < min)) {
-            showToast("تحقق من حدود الوزن وقيمة الزيادة.");
-            return;
-        }
-
-        settings.europeTiers[country] ||= [];
-
-        settings.europeTiers[country].push({
-            min,
-            max,
-            extra
-        });
-
-        settings.europeTiers[country].sort((a, b) => a.min - b.min);
-
-        saveSettings();
-        renderPricingTables();
-        calculatePreview();
-
-        $("tierMin").value = "";
-        $("tierMax").value = "";
-        $("tierExtra").value = "";
-
-        showToast("تمت إضافة شريحة الوزن.");
-    });
-
-    $("saveFoodFeeButton").addEventListener("click", () => {
-        const fee = safeNumber($("foodFee").value);
-
-        if (fee < 0) {
-            showToast("أدخل رسماً صحيحاً.");
-            return;
-        }
-
-        settings.foodFee = fee;
-
-        saveSettings();
-        calculatePreview();
-
-        showToast("تم حفظ رسم تغليف الغذائيات.");
-    });
-
-    $("saveExchangeButton").addEventListener("click", () => {
-        const usdRaw = $("eurUsdRate").value.trim();
-        const sypRaw = $("eurSypRate").value.trim();
-
-        if (
-            (usdRaw !== "" && (!Number.isFinite(Number(usdRaw)) || Number(usdRaw) <= 0)) ||
-            (sypRaw !== "" && (!Number.isFinite(Number(sypRaw)) || Number(sypRaw) <= 0))
-        ) {
-            showToast("أدخل أسعار صرف صحيحة وأكبر من صفر.");
-            return;
-        }
-
-        settings.eurUsd = usdRaw === "" ? null : Number(usdRaw);
-        settings.usdSyp = sypRaw === "" ? null : Number(sypRaw);
-
-        saveSettings();
-
-        calculatePreview();
-        calculateGulfPreview();
-        renderAll();
-
-        showToast("تم حفظ أسعار الصرف وتحديث التحويلات.");
-    });
-
-    $("saveGulfPricingButton").addEventListener("click", saveGulfPricing);
-
-    $("europeBaseRate").value = settings.europeBaseRate ?? EURO_BASE_RATE;
-    $("foodFee").value = settings.foodFee ?? 35000;
-    $("eurUsdRate").value = settings.eurUsd ?? "";
-    $("eurSypRate").value = settings.usdSyp ?? "";
-
-    // الإبقاء على المعرّف الحالي للحقل لتجنب تعديل HTML، مع تحديث عنوانه للموظف.
-    const usdSypInput = $("eurSypRate");
-    const usdSypLabel = usdSypInput?.closest("label");
-    if (usdSypLabel) {
-        const labelText = Array.from(usdSypLabel.childNodes).find(node => node.nodeType === Node.TEXT_NODE && node.textContent.trim());
-        if (labelText) labelText.textContent = " 1 دولار كم ليرة سورية ";
-        usdSypInput.placeholder = "سعر الدولار بالليرة السورية";
-        usdSypInput.setAttribute("aria-label", "سعر صرف الدولار مقابل الليرة السورية");
-    }
-
-    fillGulfPricingInputs();
-
-    renderPricingTables();
-}
-
-function fillGulfPricingInputs() {
-    const p = settings.gulfPricing;
-    const setValue = (id, value) => {
-        const element = $(id);
-        if (element) element.value = value ?? "";
-    };
-
-    setValue("gulfOilWeight", p.oilWeight ?? 17);
-
-    setValue("gulfOilUae", p.oil?.["الإمارات"]);
-    setValue("gulfOilKuwait", p.oil?.["الكويت"]);
-    setValue("gulfOilSaudi", p.oil?.["السعودية"]);
-    setValue("gulfOilQatar", p.oil?.["قطر"]);
-
-    setValue("gulfFoodUae", p.food?.["الإمارات"]);
-    setValue("gulfFoodKuwait", p.food?.["الكويت"]);
-    setValue("gulfFoodSaudi", p.food?.["السعودية"]);
-    setValue("gulfFoodQatar", p.food?.["قطر"]);
-
-    setValue("gulfClothesUae", p.clothes?.["الإمارات"]);
-    setValue("gulfClothesKuwait", p.clothes?.["الكويت"]);
-    setValue("gulfClothesSaudi", p.clothes?.["السعودية"]);
-    setValue("gulfClothesQatar", p.clothes?.["قطر"]);
-
-    setValue("gulfSoapUae", p.soap?.["الإمارات"]);
-    setValue("gulfSoapKuwait", p.soap?.["الكويت"]);
-    setValue("gulfSoapSaudi", p.soap?.["السعودية"]);
-    setValue("gulfSoapQatar", p.soap?.["قطر"]);
-
-    setValue("gulfHoneyUae", p.honey?.["الإمارات"]);
-    setValue("gulfHoneyKuwait", p.honey?.["الكويت"]);
-    setValue("gulfHoneySaudi", p.honey?.["السعودية"]);
-    setValue("gulfHoneyQatar", p.honey?.["قطر"]);
-
-    setValue("gulfGheeUae", p.ghee?.["الإمارات"]);
-    setValue("gulfGheeKuwait", p.ghee?.["الكويت"]);
-    setValue("gulfGheeSaudi", p.ghee?.["السعودية"]);
-    setValue("gulfGheeQatar", p.ghee?.["قطر"]);
-}
-
-function readOptionalPrice(id, fallbackValue = null) {
-    const element = $(id);
-    if (!element) return fallbackValue;
-
-    const value = String(element.value ?? "").trim();
-    if (value === "") return null;
-
-    const number = Number(value);
-    return Number.isFinite(number) && number > 0 ? number : null;
-}
-
-function saveGulfPricing() {
-    const oilWeight = safeNumber($("gulfOilWeight").value);
-
-    if (oilWeight <= 0) {
-        showToast("وزن تنكة الزيت يجب أن يكون أكبر من صفر.");
-        return;
-    }
-
-    const p = {
-        oilWeight,
-
-        oil: {
-            "الإمارات": readOptionalPrice("gulfOilUae", settings.gulfPricing.oil?.["الإمارات"]),
-            "الكويت": readOptionalPrice("gulfOilKuwait", settings.gulfPricing.oil?.["الكويت"]),
-            "السعودية": readOptionalPrice("gulfOilSaudi", settings.gulfPricing.oil?.["السعودية"]),
-            "قطر": readOptionalPrice("gulfOilQatar", settings.gulfPricing.oil?.["قطر"])
-        },
-
-        food: {
-            "الإمارات": readOptionalPrice("gulfFoodUae", settings.gulfPricing.food?.["الإمارات"]),
-            "الكويت": readOptionalPrice("gulfFoodKuwait", settings.gulfPricing.food?.["الكويت"]),
-            "السعودية": readOptionalPrice("gulfFoodSaudi", settings.gulfPricing.food?.["السعودية"]),
-            "قطر": readOptionalPrice("gulfFoodQatar", settings.gulfPricing.food?.["قطر"])
-        },
-
-        clothes: {
-            "الإمارات": readOptionalPrice("gulfClothesUae", settings.gulfPricing.clothes?.["الإمارات"]),
-            "الكويت": readOptionalPrice("gulfClothesKuwait", settings.gulfPricing.clothes?.["الكويت"]),
-            "السعودية": readOptionalPrice("gulfClothesSaudi", settings.gulfPricing.clothes?.["السعودية"]),
-            "قطر": readOptionalPrice("gulfClothesQatar", settings.gulfPricing.clothes?.["قطر"])
-        },
-
-        soap: {
-            "الإمارات": readOptionalPrice("gulfSoapUae", settings.gulfPricing.soap?.["الإمارات"]),
-            "الكويت": readOptionalPrice("gulfSoapKuwait", settings.gulfPricing.soap?.["الكويت"]),
-            "السعودية": readOptionalPrice("gulfSoapSaudi", settings.gulfPricing.soap?.["السعودية"]),
-            "قطر": readOptionalPrice("gulfSoapQatar", settings.gulfPricing.soap?.["قطر"])
-        },
-
-        honey: {
-            "الإمارات": readOptionalPrice("gulfHoneyUae", settings.gulfPricing.honey?.["الإمارات"]),
-            "الكويت": readOptionalPrice("gulfHoneyKuwait", settings.gulfPricing.honey?.["الكويت"]),
-            "السعودية": readOptionalPrice("gulfHoneySaudi", settings.gulfPricing.honey?.["السعودية"]),
-            "قطر": readOptionalPrice("gulfHoneyQatar", settings.gulfPricing.honey?.["قطر"])
-        },
-
-        ghee: {
-            "الإمارات": readOptionalPrice("gulfGheeUae", settings.gulfPricing.ghee?.["الإمارات"]),
-            "الكويت": readOptionalPrice("gulfGheeKuwait", settings.gulfPricing.ghee?.["الكويت"]),
-            "السعودية": readOptionalPrice("gulfGheeSaudi", settings.gulfPricing.ghee?.["السعودية"]),
-            "قطر": readOptionalPrice("gulfGheeQatar", settings.gulfPricing.ghee?.["قطر"])
-        }
-    };
-
-    settings.gulfPricing = p;
-
-    saveSettings();
-    calculateGulfPreview();
-
-    showToast("تم حفظ أسعار شحن الخليج.");
-}
-
-function renderPricingTables() {
-    const syriaBody = $("syriaRatesTable");
-    const syriaEntries = Object.entries(settings.syriaRates || {});
-
-    syriaBody.innerHTML = syriaEntries.length
-        ? syriaEntries.map(([country, rate]) => `
-            <tr>
-                <td>${escapeHTML(country)}</td>
-                <td>${safeNumber(rate.europe).toFixed(2)} €</td>
-                <td>${safeNumber(rate.syria).toFixed(2)} €</td>
-                <td><button class="table-action" data-delete-syria="${escapeHTML(country)}">حذف</button></td>
-            </tr>
-        `).join("")
-        : `<tr><td colspan="4" class="empty-cell">لم تُدخل أسعار هذا الجدول بعد.</td></tr>`;
-
-    syriaBody.querySelectorAll("[data-delete-syria]").forEach(button => {
-        button.addEventListener("click", () => {
-            const country = button.dataset.deleteSyria;
-
-            if (!confirm(`هل تريد حذف أسعار ${country}؟`)) return;
-
-            delete settings.syriaRates[country];
-
-            saveSettings();
-            renderPricingTables();
-            calculatePreview();
-
-            showToast("تم حذف السعر.");
-        });
-    });
-
-    const europeBody = $("europeTiersTable");
-
-    const tiers = Object.entries(settings.europeTiers || {})
-        .flatMap(([country, list]) =>
-            list.map((tier, index) => ({ country, index, ...tier }))
-        );
-
-    europeBody.innerHTML = tiers.length
-        ? tiers.map(tier => `
-            <tr>
-                <td>${escapeHTML(tier.country)}</td>
-                <td>${tier.min} كغ</td>
-                <td>${tier.max === null ? "مفتوح" : `${tier.max} كغ`}</td>
-                <td>${safeNumber(tier.extra).toFixed(2)} €</td>
-                <td>
-                    <button class="table-action"
-                        data-delete-tier="${escapeHTML(tier.country)}"
-                        data-tier-index="${tier.index}">حذف</button>
-                </td>
-            </tr>
-        `).join("")
-        : `<tr><td colspan="5" class="empty-cell">لا توجد شرائح مسجلة.</td></tr>`;
-
-    europeBody.querySelectorAll("[data-delete-tier]").forEach(button => {
-        button.addEventListener("click", () => {
-            const country = button.dataset.deleteTier;
-            const index = Number(button.dataset.tierIndex);
-
-            if (!confirm("هل تريد حذف شريحة الوزن هذه؟")) return;
-
-            settings.europeTiers[country].splice(index, 1);
-
-            saveSettings();
-            renderPricingTables();
-            calculatePreview();
-
-            showToast("تم حذف شريحة الوزن.");
-        });
-    });
-}
-
-/* =========================================================
    CSV EXPORT
 ========================================================= */
 
@@ -3512,22 +3152,6 @@ function setupActions() {
         if (activeShipmentId) deleteShipment(activeShipmentId);
     });
 
-    $("europeBaseRate").addEventListener("change", () => {
-        const value = safeNumber($("europeBaseRate").value);
-
-        if (value <= 0) {
-            showToast("سعر الكيلو يجب أن يكون أكبر من صفر.");
-            $("europeBaseRate").value = settings.europeBaseRate;
-            return;
-        }
-
-        settings.europeBaseRate = value;
-
-        saveSettings();
-        calculatePreview();
-
-        showToast("تم تحديث سعر الكيلو الأوروبي.");
-    });
 }
 
 /* =========================================================
