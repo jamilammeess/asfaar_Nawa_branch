@@ -761,13 +761,14 @@ function getSyriaRate(country, paymentLocation) {
 }
 
 
+
 function findEuropeExtra(country, weight) {
     const tiers = settings.europeTiers[country] || [];
 
     if (!tiers.length || weight <= 0) return null;
 
     const fullTiers = Math.floor(weight / 20);
-    const remainder = weight % 20;
+    const remainder = Number((weight % 20).toFixed(4));
 
     const twentyTier = tiers.find(tier =>
         safeNumber(tier.min) <= 20 &&
@@ -785,14 +786,14 @@ function findEuropeExtra(country, weight) {
     );
 
     if (remainder > 0) {
-       const matchingTier = tiers.find(tier =>
-    remainder >= safeNumber(tier.min) &&
-    (
-        tier.max === null ||
-        tier.max === "" ||
-        remainder < safeNumber(tier.max)
-    )
-);
+        const matchingTier = tiers.find(tier =>
+            remainder >= safeNumber(tier.min) &&
+            (
+                tier.max === null ||
+                tier.max === "" ||
+                remainder <= safeNumber(tier.max)
+            )
+        );
 
         if (!matchingTier) return null;
 
@@ -801,6 +802,7 @@ function findEuropeExtra(country, weight) {
 
     return totalExtra;
 }
+
 
 
 
