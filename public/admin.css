@@ -1,17 +1,17 @@
 * {
-    box-sizing: border-box;
+    box-sizing: border-box
 }
 
 body {
     margin: 0;
     background: #F4F7FB;
     color: #172B46;
-    font-family: "Cairo", Tahoma, Arial, sans-serif;
+    font-family: "Cairo", Tahoma, Arial, sans-serif
 }
 
 .admin-shell {
     width: min(1120px, calc(100% - 32px));
-    margin: 32px auto;
+    margin: 32px auto
 }
 
 .admin-header {
@@ -23,13 +23,13 @@ body {
     color: #fff;
     padding: 22px 26px;
     border-radius: 18px;
-    box-shadow: 0 12px 35px rgba(11, 45, 92, .12);
+    box-shadow: 0 12px 35px rgba(11, 45, 92, .12)
 }
 
 .brand {
     display: flex;
     align-items: center;
-    gap: 14px;
+    gap: 14px
 }
 
 .brand-mark {
@@ -41,19 +41,19 @@ body {
     color: #0B2D5C;
     border-radius: 13px;
     font-size: 27px;
-    font-weight: 900;
+    font-weight: 900
 }
 
 .brand h1 {
     font-size: 21px;
-    margin: 0;
+    margin: 0
 }
 
 .brand p {
     font-size: 11px;
     letter-spacing: 1px;
     margin: 2px 0 0;
-    color: #d7e3f4;
+    color: #d7e3f4
 }
 
 .back-link {
@@ -63,30 +63,30 @@ body {
     padding: 10px 16px;
     border-radius: 9px;
     font-weight: 800;
-    font-size: 13px;
+    font-size: 13px
 }
 
 .admin-intro {
-    margin: 28px 4px 18px;
+    margin: 28px 4px 18px
 }
 
 .admin-intro h2 {
     margin: 0 0 5px;
-    font-size: 25px;
+    font-size: 25px
 }
 
 .admin-intro p,
 .panel-heading p {
     margin: 0;
     color: #718096;
-    font-size: 13px;
+    font-size: 13px
 }
 
 .admin-tabs {
     display: flex;
     gap: 8px;
     border-bottom: 1px solid #dfe6ef;
-    margin-bottom: 18px;
+    margin-bottom: 18px
 }
 
 .tab-button {
@@ -94,16 +94,15 @@ body {
     background: transparent;
     padding: 14px 20px;
     color: #64748b;
-    font-family: inherit;
+    font-family: "Cairo", Tahoma, Arial, sans-serif;
     font-size: 14px;
     font-weight: 700;
-    cursor: pointer;
-    border-bottom: 3px solid transparent;
+    border-bottom: 3px solid transparent
 }
 
 .tab-button.active {
     color: #0B2D5C;
-    border-color: #F5C542;
+    border-color: #F5C542
 }
 
 .tab-panel {
@@ -112,11 +111,11 @@ body {
     border: 1px solid #e7ecf3;
     border-radius: 16px;
     padding: 24px;
-    box-shadow: 0 12px 35px rgba(11, 45, 92, .05);
+    box-shadow: 0 12px 35px rgba(11, 45, 92, .05)
 }
 
 .tab-panel.active {
-    display: block;
+    display: block
 }
 
 .panel-heading {
@@ -124,12 +123,12 @@ body {
     justify-content: space-between;
     align-items: center;
     gap: 14px;
-    margin-bottom: 20px;
+    margin-bottom: 20px
 }
 
 .panel-heading h2 {
     margin: 0 0 4px;
-    font-size: 20px;
+    font-size: 20px
 }
 
 .notice {
@@ -140,7 +139,7 @@ body {
     color: #70591c;
     font-size: 13px;
     line-height: 1.8;
-    margin-bottom: 18px;
+    margin-bottom: 18px
 }
 
 .field {
@@ -148,9 +147,10 @@ body {
     flex-direction: column;
     gap: 7px;
     font-weight: 700;
-    font-size: 13px;
+    font-size: 13px
 }
 
+.field textarea,
 .field input {
     width: 100%;
     border: 1px solid #dce4ee;
@@ -158,239 +158,47 @@ body {
     padding: 12px;
     background: #fbfdff;
     color: #172b46;
-    font: 600 15px "Cairo", sans-serif;
-    outline: none;
-    min-width: 0;
+    font: 13px Consolas, monospace;
+    outline: none
 }
 
-.field input:focus,
-.table-input:focus {
+.field input {
+    font: 600 15px "Cairo", sans-serif
+}
+
+.field textarea:focus,
+.field input:focus {
     border-color: #174B87;
-    box-shadow: 0 0 0 3px rgba(23, 75, 135, .09);
+    box-shadow: 0 0 0 3px rgba(23, 75, 135, .09)
 }
 
-.field small {
-    color: #8995a7;
-    font-size: 11px;
-    font-weight: 500;
+.field textarea {
+    resize: vertical;
+    min-height: 360px;
+    line-height: 1.65
 }
-
-/* PRICING SECTIONS */
-
-.pricing-section {
-    margin-top: 26px;
-    padding: 20px;
-    border: 1px solid #e7ecf3;
-    border-radius: 14px;
-    background: #fff;
-}
-
-.section-title {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 20px;
-}
-
-.section-title h3 {
-    margin: 0 0 4px;
-    color: #0B2D5C;
-    font-size: 18px;
-}
-
-.section-title p {
-    margin: 0;
-    color: #718096;
-    font-size: 12px;
-}
-
-.pricing-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
-}
-
-.oil-weight-box {
-    max-width: 420px;
-    margin-bottom: 18px;
-}
-
-.add-country-row {
-    display: flex;
-    align-items: flex-end;
-    gap: 12px;
-    margin-bottom: 18px;
-}
-
-.add-country-row .field {
-    flex: 1;
-    max-width: 360px;
-}
-
-.country-sections {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-}
-
-.europe-country-card {
-    border: 1px solid #e3eaf3;
-    border-radius: 12px;
-    padding: 15px;
-    background: #fbfdff;
-}
-
-.country-card-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 12px;
-}
-
-.country-card-header h4 {
-    margin: 0;
-    color: #0B2D5C;
-    font-size: 15px;
-}
-
-.table-wrap {
-    width: 100%;
-    overflow-x: auto;
-    border: 1px solid #e5ebf2;
-    border-radius: 10px;
-}
-
-.pricing-table {
-    width: 100%;
-    min-width: 650px;
-    border-collapse: collapse;
-    background: #fff;
-    font-size: 12px;
-}
-
-.pricing-table th {
-    background: #edf3fa;
-    color: #0B2D5C;
-    padding: 12px 10px;
-    text-align: center;
-    font-weight: 800;
-    white-space: nowrap;
-}
-
-.pricing-table td {
-    border-top: 1px solid #e9eef4;
-    padding: 10px;
-    text-align: center;
-    vertical-align: middle;
-}
-
-.table-input {
-    width: 100%;
-    min-width: 85px;
-    max-width: 140px;
-    padding: 9px;
-    border: 1px solid #dce4ee;
-    border-radius: 8px;
-    background: #fbfdff;
-    color: #172b46;
-    font: 600 13px "Cairo", sans-serif;
-    text-align: center;
-    outline: none;
-}
-
-.table-actions {
-    display: flex;
-    justify-content: flex-start;
-    margin-top: 12px;
-}
-
-.category-name {
-    font-weight: 800;
-    color: #0B2D5C;
-    white-space: nowrap;
-}
-
-.unit-cell {
-    color: #718096;
-    white-space: nowrap;
-    font-weight: 600;
-}
-
-.empty-state {
-    color: #8793a5;
-    text-align: center;
-    padding: 20px;
-    font-size: 13px;
-}
-
-.pricing-save-bar {
-    margin-top: 25px;
-    padding: 20px;
-    background: #f2f6fb;
-    border: 1px solid #dfe8f3;
-    border-radius: 12px;
-}
-
-.pricing-save-bar>div:first-child strong {
-    color: #0B2D5C;
-    font-size: 15px;
-}
-
-.pricing-save-bar>div:first-child p {
-    color: #718096;
-    font-size: 12px;
-    margin: 4px 0 0;
-}
-
-.small-note {
-    color: #718096;
-    font-size: 12px;
-    line-height: 1.9;
-    margin-top: 16px;
-}
-
-/* BUTTONS */
 
 .btn {
     border: 0;
     border-radius: 9px;
     padding: 10px 17px;
     font: 700 13px "Cairo", sans-serif;
-    cursor: pointer;
-    transition: .15s;
-}
-
-.btn:hover {
-    filter: brightness(.96);
+    cursor: pointer
 }
 
 .btn:disabled {
     opacity: .55;
-    cursor: wait;
+    cursor: wait
 }
 
 .btn-primary {
     background: #0B2D5C;
-    color: #fff;
+    color: #fff
 }
 
 .btn-secondary {
     background: #EAF1F9;
-    color: #0B2D5C;
-}
-
-.btn-danger {
-    background: #fff0f0;
-    color: #bd3d3d;
-    border: 1px solid #f3d5d5;
-}
-
-.btn-small {
-    padding: 7px 12px;
-    font-size: 11px;
-    white-space: nowrap;
+    color: #0B2D5C
 }
 
 .actions {
@@ -398,24 +206,22 @@ body {
     align-items: center;
     gap: 15px;
     margin-top: 17px;
-    flex-wrap: wrap;
+    flex-wrap: wrap
 }
 
 .status {
     font-size: 13px;
-    color: #16865B;
+    color: #16865B
 }
 
 .error-text {
-    color: #C34848;
+    color: #C34848
 }
-
-/* PROFIT SHARES */
 
 .shares-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 15px;
+    gap: 15px
 }
 
 .total-row {
@@ -426,25 +232,37 @@ body {
     padding: 15px;
     background: #f4f7fb;
     border-radius: 10px;
-    font-weight: 700;
+    font-weight: 700
 }
 
 .total-row strong {
     font-size: 20px;
-    color: #16865B;
+    color: #16865B
 }
 
 .total-row strong.invalid {
-    color: #C34848;
+    color: #C34848
 }
 
-/* FOOTER AND TOAST */
+.small-note,
+.help {
+    color: #718096;
+    font-size: 12px;
+    line-height: 1.9;
+    margin-top: 16px
+}
+
+.help summary {
+    cursor: pointer;
+    color: #0B2D5C;
+    font-weight: 700
+}
 
 footer {
     text-align: center;
     color: #8a96a8;
     font-size: 12px;
-    padding: 24px;
+    padding: 24px
 }
 
 .toast {
@@ -460,74 +278,672 @@ footer {
     pointer-events: none;
     transition: .2s;
     max-width: min(480px, calc(100% - 44px));
-    font-size: 13px;
-    z-index: 1000;
+    font-size: 13px
 }
 
 .toast.show {
     opacity: 1;
-    transform: translateY(0);
+    transform: translateY(0)
 }
 
 .toast.error {
-    background: #9f3030;
+    background: #9f3030
 }
-
-/* RESPONSIVE */
 
 @media(max-width:700px) {
     .admin-shell {
         margin: 14px auto;
-        width: calc(100% - 20px);
+        width: calc(100% - 20px)
     }
 
     .admin-header,
     .panel-heading {
         align-items: flex-start;
-        flex-direction: column;
+        flex-direction: column
     }
 
     .admin-header {
-        padding: 18px;
+        padding: 18px
     }
 
-    .shares-grid,
-    .pricing-grid {
-        grid-template-columns: 1fr;
+    .shares-grid {
+        grid-template-columns: 1fr
     }
 
     .tab-button {
         padding: 12px 9px;
-        font-size: 12px;
+        font-size: 12px
     }
 
     .tab-panel {
-        padding: 16px;
-    }
-
-    .pricing-section {
-        padding: 13px;
+        padding: 16px
     }
 
     .brand h1 {
-        font-size: 18px;
+        font-size: 18px
+    }
+}
+
+
+/* Monthly finance */
+.finance-toolbar {
+    display: flex;
+    align-items: end;
+    gap: 18px;
+    flex-wrap: wrap;
+    margin: 8px 0 18px
+}
+
+.finance-toolbar .field {
+    min-width: 210px
+}
+
+.finance-toolbar input {
+    font-family: "Cairo", sans-serif
+}
+
+.cycle-status {
+    padding: 11px 15px;
+    border-radius: 9px;
+    background: #eaf5ef;
+    color: #18734d;
+    font-size: 13px;
+    font-weight: 800
+}
+
+.cycle-status.closed {
+    background: #edf1f7;
+    color: #42536b
+}
+
+.finance-cards {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin: 18px 0
+}
+
+.finance-card {
+    padding: 15px;
+    border: 1px solid #e5ebf3;
+    border-radius: 12px;
+    background: #fbfdff;
+    min-width: 0
+}
+
+.finance-card span {
+    display: block;
+    color: #718096;
+    font-size: 12px;
+    font-weight: 700;
+    margin-bottom: 8px
+}
+
+.finance-card strong {
+    display: block;
+    color: #18395f;
+    font-size: 17px;
+    overflow-wrap: anywhere
+}
+
+.finance-card.finance-profit {
+    background: #eff8f2;
+    border-color: #cce8d6
+}
+
+.finance-card.finance-profit strong {
+    color: #16865b
+}
+
+.finance-expenses-box,
+.finance-distribution {
+    margin-top: 22px;
+    padding: 18px;
+    border: 1px solid #e5ebf3;
+    border-radius: 13px
+}
+
+.finance-expenses-box h3,
+.finance-distribution h3,
+.finance-table-heading h3 {
+    margin: 0 0 5px;
+    font-size: 16px
+}
+
+.finance-expenses-box p,
+.finance-distribution p {
+    margin: 0 0 14px;
+    color: #718096;
+    font-size: 12px
+}
+
+.finance-expenses-row {
+    display: grid;
+    grid-template-columns: 180px minmax(180px, 1fr) auto;
+    align-items: end;
+    gap: 12px
+}
+
+.finance-table-wrap {
+    margin-top: 22px;
+    overflow-x: auto;
+    border: 1px solid #e5ebf3;
+    border-radius: 12px
+}
+
+.finance-table-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 15px 16px
+}
+
+.finance-table-heading span {
+    font-size: 12px;
+    color: #718096
+}
+
+.finance-table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 1120px;
+    font-size: 12px
+}
+
+.finance-table th,
+.finance-table td {
+    padding: 11px 9px;
+    text-align: right;
+    border-top: 1px solid #e9eef5;
+    white-space: nowrap
+}
+
+.finance-table th {
+    background: #f4f7fb;
+    color: #52647a;
+    font-weight: 800
+}
+
+.finance-table td small {
+    display: block;
+    color: #8390a1;
+    font-size: 10px
+}
+
+.finance-row-input {
+    width: 94px;
+    padding: 8px;
+    border: 1px solid #d8e1ec;
+    border-radius: 7px;
+    font: 600 12px Consolas, monospace;
+    direction: ltr
+}
+
+.btn-small {
+    padding: 6px 10px;
+    font-size: 11px
+}
+
+.positive-money {
+    color: #16865b;
+    font-weight: 800
+}
+
+.negative-money {
+    color: #b33b3b;
+    font-weight: 800
+}
+
+.cancelled-row {
+    opacity: .55
+}
+
+.empty-finance {
+    text-align: center;
+    padding: 24px;
+    color: #8190a3;
+    font-size: 13px
+}
+
+.finance-shares-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px
+}
+
+.finance-share-card {
+    padding: 15px;
+    border-radius: 10px;
+    background: #f5f8fc;
+    border: 1px solid #e6edf5
+}
+
+.finance-share-card span,
+.finance-share-card strong,
+.finance-share-card b {
+    display: block
+}
+
+.finance-share-card span {
+    color: #6d7c90;
+    font-size: 12px
+}
+
+.finance-share-card strong {
+    font-size: 17px;
+    color: #0b2d5c;
+    margin: 5px 0
+}
+
+.finance-share-card b {
+    color: #16865b;
+    font-size: 15px
+}
+
+.finance-footer-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    flex-wrap: wrap;
+    margin-top: 20px
+}
+
+.finance-footer-actions .status {
+    margin: 0
+}
+
+.finance-footer-actions button:disabled {
+    opacity: .6
+}
+
+@media(max-width:850px) {
+    .finance-cards {
+        grid-template-columns: repeat(2, minmax(0, 1fr))
     }
 
-    .add-country-row {
+    .finance-expenses-row {
+        grid-template-columns: 1fr
+    }
+
+    .finance-shares-grid {
+        grid-template-columns: 1fr
+    }
+}
+
+@media(max-width:480px) {
+    .finance-cards {
+        grid-template-columns: 1fr
+    }
+
+    .finance-toolbar .field {
+        width: 100%
+    }
+
+    .finance-footer-actions {
+        align-items: stretch;
+        flex-direction: column
+    }
+}
+
+.finance-heading-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap
+}
+
+.finance-token-field {
+    min-width: 240px
+}
+
+.finance-toolbar #activateFinanceToken {
+    height: 42px
+}
+
+.finance-toolbar .cycle-status {
+    max-width: 100%
+}
+
+@media print {
+    body {
+        background: #fff
+    }
+
+    .admin-header,
+    .admin-intro,
+    .admin-tabs,
+    #tab-pricing,
+    #tab-shares,
+    #reloadFinance,
+    #printFinance,
+    .finance-toolbar,
+    .finance-expenses-box .finance-expenses-row,
+    .finance-footer-actions button,
+    .small-note,
+    .toast {
+        display: none !important
+    }
+
+    .admin-shell {
+        width: 100%;
+        margin: 0
+    }
+
+    .tab-panel {
+        display: none !important
+    }
+
+    #tab-finance {
+        display: block !important;
+        border: 0;
+        box-shadow: none;
+        padding: 0
+    }
+
+    .finance-table-wrap {
+        overflow: visible
+    }
+
+    .finance-table {
+        min-width: 0;
+        font-size: 9px
+    }
+
+    .finance-table th,
+    .finance-table td {
+        padding: 5px 3px
+    }
+
+    .finance-row-input {
+        border: 0;
+        width: 60px
+    }
+
+    .finance-footer-actions {
+        display: block
+    }
+}
+
+/* Previous monthly cycles */
+.finance-history {
+    margin-top: 28px;
+}
+
+.finance-history .finance-table-heading {
+    padding: 0 0 12px;
+    gap: 14px;
+}
+
+.finance-history .finance-table-heading p {
+    margin: 3px 0 0;
+    color: #718096;
+    font-size: 12px;
+}
+
+.finance-history-table {
+    min-width: 1050px;
+}
+
+.history-status {
+    display: inline-block;
+    padding: 4px 9px;
+    border-radius: 7px;
+    font-size: 11px;
+    font-weight: 800;
+}
+
+.history-status.is-closed {
+    background: #edf1f7;
+    color: #42536b;
+}
+
+.history-status.is-open {
+    background: #eaf5ef;
+    color: #18734d;
+}
+
+#financeHistoryStatus {
+    display: block;
+    margin-top: 10px;
+}
+
+@media print {
+    .finance-history .finance-table {
+        min-width: 0;
+        font-size: 8px;
+    }
+
+    .finance-history .finance-table th,
+    .finance-history .finance-table td {
+        padding: 4px 2px;
+    }
+
+    #reloadFinanceHistory,
+    #financeHistoryStatus,
+    .finance-history td button {
+        display: none !important;
+    }
+}
+
+/* Graphical pricing editor */
+.pricing-heading-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.pricing-section {
+    margin-top: 22px;
+    padding: 18px;
+    border: 1px solid #e5ebf3;
+    border-radius: 14px;
+    background: #fff;
+}
+
+.pricing-section-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+}
+
+.pricing-section-heading h3 {
+    margin: 0 0 4px;
+    color: #0B2D5C;
+    font-size: 17px;
+}
+
+.pricing-section-heading p {
+    margin: 0;
+    color: #718096;
+    font-size: 12px;
+}
+
+.pricing-general-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 13px;
+}
+
+.pricing-general-grid .field input,
+.pricing-add-row .field input {
+    direction: ltr;
+    text-align: left;
+}
+
+.pricing-add-row {
+    display: flex;
+    align-items: end;
+    gap: 10px;
+    margin: 12px 0 15px;
+}
+
+.pricing-add-row .field {
+    width: min(320px, 100%);
+}
+
+.pricing-table-wrap {
+    overflow-x: auto;
+    border: 1px solid #e5ebf3;
+    border-radius: 10px;
+}
+
+.pricing-table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 560px;
+    font-size: 12px;
+}
+
+.pricing-table th,
+.pricing-table td {
+    padding: 10px;
+    text-align: right;
+    border-bottom: 1px solid #edf1f6;
+}
+
+.pricing-table th {
+    background: #f4f7fb;
+    color: #52647a;
+    font-weight: 800;
+}
+
+.pricing-table td input {
+    width: 100%;
+    min-width: 100px;
+    padding: 9px;
+    border: 1px solid #d8e1ec;
+    border-radius: 7px;
+    direction: ltr;
+    text-align: left;
+    font: 600 13px "Cairo", sans-serif;
+}
+
+.pricing-table td:first-child strong {
+    color: #18395f;
+}
+
+.pricing-empty {
+    text-align: center;
+    color: #8190a3;
+    padding: 20px !important;
+}
+
+.europe-tiers-editor {
+    display: grid;
+    gap: 13px;
+}
+
+.europe-country-card,
+.gulf-category-card {
+    border: 1px solid #e5ebf3;
+    border-radius: 11px;
+    padding: 13px;
+    background: #fbfdff;
+}
+
+.europe-country-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.europe-country-heading h4,
+.gulf-category-card h4 {
+    margin: 0;
+    color: #0B2D5C;
+    font-size: 15px;
+}
+
+.europe-country-heading div {
+    display: flex;
+    gap: 7px;
+    flex-wrap: wrap;
+}
+
+.pricing-oil-weight {
+    max-width: 260px;
+    margin-bottom: 15px;
+}
+
+.gulf-pricing-editor {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.gulf-country-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.gulf-country-grid .field {
+    min-width: 0;
+}
+
+.gulf-country-grid .field input {
+    font-family: "Cairo", sans-serif;
+}
+
+.pricing-save-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin-top: 20px;
+    padding: 15px;
+    border: 1px solid #e5ebf3;
+    border-radius: 12px;
+    background: #f7f9fc;
+}
+
+.pricing-save-bar .status {
+    margin: 0;
+}
+
+#pricingJson {
+    min-height: 220px;
+}
+
+@media(max-width:850px) {
+    .pricing-general-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .gulf-pricing-editor {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media(max-width:560px) {
+
+    .pricing-general-grid,
+    .gulf-country-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .pricing-add-row,
+    .pricing-save-bar {
         align-items: stretch;
         flex-direction: column;
     }
 
-    .add-country-row .field {
-        max-width: none;
+    .pricing-add-row .field {
+        width: 100%;
     }
 
-    .pricing-save-bar .actions {
+    .pricing-heading-actions {
+        width: 100%;
+    }
+
+    .pricing-heading-actions button {
+        flex: 1;
+    }
+
+    .europe-country-heading {
         align-items: flex-start;
         flex-direction: column;
-    }
-
-    .pricing-save-bar .btn {
-        width: 100%;
     }
 }

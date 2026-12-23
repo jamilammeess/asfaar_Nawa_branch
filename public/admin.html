@@ -16,7 +16,6 @@
 
 <body>
     <main class="admin-shell">
-
         <header class="admin-header">
             <div class="brand">
                 <div class="brand-mark">A</div>
@@ -27,231 +26,263 @@
             </div>
             <a href="index.html" class="back-link">العودة إلى واجهة الموظفين</a>
         </header>
-
         <section class="admin-intro">
             <h2>لوحة الإدارة</h2>
             <p>إدارة الأسعار المركزية ونسب توزيع صافي الأرباح.</p>
         </section>
-
         <nav class="admin-tabs" aria-label="أقسام الإدارة">
             <button class="tab-button active" data-tab="pricing">التسعير والتحكم بالأسعار</button>
             <button class="tab-button" data-tab="shares">إدارة النسب</button>
+            <button class="tab-button" data-tab="finance">الدورات المالية</button>
         </nav>
-
-        <!-- PRICING -->
         <section class="tab-panel active" id="tab-pricing">
-
             <div class="panel-heading">
                 <div>
                     <h2>إعدادات التسعير</h2>
-                    <p>تعديل الأسعار مركزياً لجميع موظفي فرع نوى.</p>
+                    <p>تحكم بالأسعار من حقول وجداول رسومية، ثم احفظها مركزياً في قاعدة بيانات فرع نوى.</p>
                 </div>
-                <button class="btn btn-secondary" id="reloadPricing">إعادة تحميل الأسعار</button>
+                <div class="pricing-heading-actions">
+                    <button class="btn btn-secondary" id="reloadPricing" type="button">إعادة تحميل الأسعار</button>
+                    <button class="btn btn-primary" id="savePricing" type="button">حفظ جميع الأسعار</button>
+                </div>
             </div>
 
-            <div class="notice">
-                جميع التعديلات هنا تبقى محلية في الصفحة حتى تضغط على زر حفظ الأسعار مركزياً.
-                لا تغادر الصفحة قبل الحفظ إذا أجريت تعديلات.
-            </div>
+            <div class="notice">عدّل القيم المطلوبة مباشرة. الجداول قابلة لإضافة الدول وشرائح الوزن، والأسعار الفارغة في
+                جدول الخليج تبقى غير معرّفة.</div>
 
-            <!-- GENERAL -->
             <section class="pricing-section">
-                <div class="section-title">
+                <div class="pricing-section-heading">
                     <div>
-                        <h3>الإعدادات العامة</h3>
-                        <p>الأسعار الأساسية ورسوم التغليف وأسعار الصرف.</p>
+                        <h3>الأسعار العامة والعملات</h3>
+                        <p>القيم الأساسية المستخدمة في حسابات التسعير.</p>
                     </div>
                 </div>
-
-                <div class="pricing-grid">
-                    <label class="field">
-                        <span>سعر الكيلو الأساسي لأوروبا</span>
-                        <input id="europeBaseRate" type="number" min="0" step="0.01">
-                        <small>باليورو لكل كيلوغرام</small>
-                    </label>
-
-                    <label class="field">
-                        <span>رسوم تغليف المواد الغذائية</span>
-                        <input id="foodFee" type="number" min="0" step="1">
-                        <small>بالليرة السورية</small>
-                    </label>
-
-                    <label class="field">
-                        <span>سعر صرف اليورو مقابل الدولار</span>
-                        <input id="eurUsd" type="number" min="0" step="0.0001" placeholder="غير محدد">
-                    </label>
-
-                    <label class="field">
-                        <span>سعر صرف الدولار مقابل الليرة</span>
-                        <input id="usdSyp" type="number" min="0" step="0.01" placeholder="غير محدد">
-                    </label>
+                <div class="pricing-general-grid">
+                    <label class="field"><span>سعر أوروبا الأساسي (€)</span><input id="pricingEuropeBaseRate"
+                            type="number" min="0" step="0.01"></label>
+                    <label class="field"><span>رسم تغليف الغذائيات (ل.س)</span><input id="pricingFoodFee" type="number"
+                            min="0" step="1"></label>
+                    <label class="field"><span>سعر صرف اليورو مقابل الدولار</span><input id="pricingEurUsd"
+                            type="number" min="0" step="0.0001" placeholder="اتركه فارغاً إذا غير محدد"></label>
+                    <label class="field"><span>سعر صرف الدولار مقابل الليرة</span><input id="pricingUsdSyp"
+                            type="number" min="0" step="0.01" placeholder="اتركه فارغاً إذا غير محدد"></label>
                 </div>
             </section>
 
-            <!-- EUROPE -->
             <section class="pricing-section">
-                <div class="section-title">
+                <div class="pricing-section-heading">
                     <div>
-                        <h3>تسعير أوروبا</h3>
-                        <p>إدارة الدول وشرائح الوزن والسعر الإضافي لكل شريحة.</p>
+                        <h3>أسعار سوريا</h3>
+                        <p>سعر أوروبا وسعر سوريا لكل دولة مدرجة.</p>
                     </div>
                 </div>
-
-                <div class="add-country-row">
-                    <label class="field">
-                        <span>إضافة دولة أوروبية</span>
-                        <input id="newEuropeCountry" type="text" placeholder="اسم الدولة">
-                    </label>
-                    <button class="btn btn-secondary" id="addEuropeCountry">إضافة الدولة</button>
+                <div class="pricing-add-row">
+                    <label class="field"><span>إضافة دولة</span><input id="newSyriaCountry" type="text"
+                            placeholder="اسم الدولة"></label>
+                    <button class="btn btn-secondary" id="addSyriaCountry" type="button">إضافة الدولة</button>
                 </div>
-
-                <div id="europeCountries" class="country-sections">
-                    <p class="empty-state">جارٍ تحميل أسعار أوروبا...</p>
-                </div>
-            </section>
-
-            <!-- GULF -->
-            <section class="pricing-section">
-                <div class="section-title">
-                    <div>
-                        <h3>تسعير الخليج</h3>
-                        <p>تعديل أسعار المواد حسب الدولة.</p>
-                    </div>
-                </div>
-
-                <div class="pricing-grid oil-weight-box">
-                    <label class="field">
-                        <span>وزن تنكة الزيت</span>
-                        <input id="oilWeight" type="number" min="0.01" step="0.01">
-                        <small>بالكيلوغرام</small>
-                    </label>
-                </div>
-
-                <div class="table-wrap">
-                    <table class="pricing-table">
-                        <thead>
-                            <tr>
-                                <th>نوع المادة</th>
-                                <th>الإمارات</th>
-                                <th>الكويت</th>
-                                <th>السعودية</th>
-                                <th>قطر</th>
-                                <th>العملة / الوحدة</th>
-                            </tr>
-                        </thead>
-                        <tbody id="gulfTableBody">
-                            <tr>
-                                <td colspan="6">جارٍ تحميل أسعار الخليج...</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-
-                <p class="small-note">
-                    أسعار الصابون بالدرهم الإماراتي لكل قطعة، وأسعار بقية المواد بالدولار.
-                    الزيت يُسعّر للتنكة، وبقية المواد للكيلوغرام.
-                </p>
-            </section>
-
-            <!-- SYRIA -->
-            <section class="pricing-section">
-                <div class="section-title">
-                    <div>
-                        <h3>تسعير سوريا</h3>
-                        <p>تحديد سعر أوروبا وسعر سوريا لكل دولة.</p>
-                    </div>
-                </div>
-
-                <div class="add-country-row">
-                    <label class="field">
-                        <span>اسم الدولة</span>
-                        <input id="newSyriaCountry" type="text" placeholder="اسم الدولة">
-                    </label>
-                    <button class="btn btn-secondary" id="addSyriaCountry">إضافة الدولة</button>
-                </div>
-
-                <div class="table-wrap">
+                <div class="pricing-table-wrap">
                     <table class="pricing-table">
                         <thead>
                             <tr>
                                 <th>الدولة</th>
                                 <th>سعر أوروبا</th>
                                 <th>سعر سوريا</th>
-                                <th>الإجراء</th>
+                                <th>إجراء</th>
                             </tr>
                         </thead>
-                        <tbody id="syriaTableBody">
+                        <tbody id="syriaRatesBody">
                             <tr>
-                                <td colspan="4">جارٍ تحميل أسعار سوريا...</td>
+                                <td colspan="4" class="pricing-empty">جارٍ تحميل الأسعار...</td>
                             </tr>
                         </tbody>
                     </table>
                 </div>
             </section>
 
+            <section class="pricing-section">
+                <div class="pricing-section-heading">
+                    <div>
+                        <h3>شرائح أسعار أوروبا</h3>
+                        <p>أضف لكل دولة حدود الوزن والزيادة السعرية الخاصة بها.</p>
+                    </div>
+                </div>
+                <div class="pricing-add-row">
+                    <label class="field"><span>إضافة دولة إلى تسعير أوروبا</span><input id="newEuropeCountry"
+                            type="text" placeholder="اسم الدولة"></label>
+                    <button class="btn btn-secondary" id="addEuropeCountry" type="button">إضافة الدولة</button>
+                </div>
+                <div id="europeTiersEditor" class="europe-tiers-editor">
+                    <div class="pricing-empty">جارٍ تحميل شرائح أوروبا...</div>
+                </div>
+            </section>
+
+            <section class="pricing-section">
+                <div class="pricing-section-heading">
+                    <div>
+                        <h3>أسعار الخليج</h3>
+                        <p>أدخل السعر لكل صنف ودولة. الخانات الفارغة تعني أن السعر غير محدد.</p>
+                    </div>
+                </div>
+                <div class="pricing-oil-weight">
+                    <label class="field"><span>وزن تنكة الزيت (كغ)</span><input id="gulfOilWeight" type="number"
+                            min="0.01" step="0.01"></label>
+                </div>
+                <div id="gulfPricingEditor" class="gulf-pricing-editor">
+                    <div class="pricing-empty">جارٍ تحميل أسعار الخليج...</div>
+                </div>
+            </section>
+
             <div class="pricing-save-bar">
-                <div>
-                    <strong>حفظ جميع إعدادات التسعير</strong>
-                    <p>سيتم إرسال الإعدادات العامة وأوروبا والخليج وسوريا معاً.</p>
-                </div>
-                <div class="actions">
-                    <button class="btn btn-primary" id="savePricing">حفظ الأسعار مركزياً</button>
-                    <span id="pricingStatus" class="status"></span>
-                </div>
+                <span id="pricingStatus" class="status">جارٍ تحميل الأسعار...</span>
+                <button class="btn btn-primary" id="savePricingBottom" type="button">حفظ جميع الأسعار</button>
             </div>
-
+            <details class="help">
+                <summary>عرض بيانات التسعير بصيغة JSON (للمراجعة فقط)</summary>
+                <label class="field"><span>نسخة JSON الحالية</span><textarea id="pricingJson" spellcheck="false"
+                        rows="16" dir="ltr" readonly></textarea></label>
+            </details>
         </section>
-
-        <!-- PROFIT SHARES -->
         <section class="tab-panel" id="tab-shares">
-
             <div class="panel-heading">
                 <div>
                     <h2>نسب توزيع صافي الأرباح</h2>
                     <p>يجب أن يساوي مجموع نسب الفرع والمطور ومالك المؤسسة 100% تماماً.</p>
-                </div>
-                <button class="btn btn-secondary" id="reloadShares">إعادة تحميل النسب</button>
+                </div><button class="btn btn-secondary" id="reloadShares">إعادة تحميل النسب</button>
             </div>
-
             <div id="sharesNotice" class="notice">جارٍ تحميل حالة النسب...</div>
-
             <div class="shares-grid">
-                <label class="field">
-                    <span>نسبة الفرع (%)</span>
-                    <input id="branchPercent" type="number" min="0" max="100" step="0.01" placeholder="أدخل النسبة">
-                </label>
-
-                <label class="field">
-                    <span>نسبة المطور (%)</span>
-                    <input id="developerPercent" type="number" min="0" max="100" step="0.01" placeholder="أدخل النسبة">
-                </label>
-
-                <label class="field">
-                    <span>نسبة مالك المؤسسة (%)</span>
-                    <input id="ownerPercent" type="number" min="0" max="100" step="0.01" placeholder="أدخل النسبة">
-                </label>
+                <label class="field"><span>نسبة الفرع (%)</span><input id="branchPercent" type="number" min="0"
+                        max="100" step="0.01" placeholder="أدخل النسبة"></label>
+                <label class="field"><span>نسبة المطور (%)</span><input id="developerPercent" type="number" min="0"
+                        max="100" step="0.01" placeholder="أدخل النسبة"></label>
+                <label class="field"><span>نسبة مالك المؤسسة (%)</span><input id="ownerPercent" type="number" min="0"
+                        max="100" step="0.01" placeholder="أدخل النسبة"></label>
             </div>
-
-            <div class="total-row">
-                <span>مجموع النسب</span>
-                <strong id="sharesTotal">0.00%</strong>
-            </div>
-
-            <div class="actions">
-                <button class="btn btn-primary" id="saveShares">حفظ نسب التوزيع</button>
-                <span id="sharesStatus" class="status"></span>
-            </div>
-
-            <p class="small-note">
-                لا توجد نسب افتراضية. عند عدم ضبطها يعرض الخادم الحالة «غير مضبوطة».
-            </p>
-
+            <div class="total-row"><span>مجموع النسب</span><strong id="sharesTotal">0.00%</strong></div>
+            <div class="actions"><button class="btn btn-primary" id="saveShares">حفظ نسب التوزيع</button><span
+                    id="sharesStatus" class="status"></span></div>
+            <p class="small-note">لا توجد نسب افتراضية. عند عدم ضبطها يعرض الخادم الحالة «غير مضبوطة» دون إنشاء قيم
+                تلقائية.</p>
         </section>
 
+        <section class="tab-panel" id="tab-finance">
+            <div class="panel-heading">
+                <div>
+                    <h2>المحاسبة والدورات المالية الشهرية</h2>
+                    <p>تُصنّف الشحنات حسب تاريخ تسجيلها من اليوم الأول حتى آخر يوم في الشهر.</p>
+                </div>
+                <div class="finance-heading-actions">
+                    <button class="btn btn-secondary" id="printFinance">طباعة التقرير</button>
+                    <button class="btn btn-secondary" id="reloadFinance">تحديث التقرير</button>
+                </div>
+            </div>
+            <div class="finance-toolbar">
+                <label class="field"><span>الشهر المالي</span><input id="financeMonth" type="month"></label>
+                <label class="field finance-token-field"><span>مفتاح حماية المحاسبة</span><input id="financeAdminToken"
+                        type="password" autocomplete="off" placeholder="أدخل مفتاح الإدارة"></label>
+                <button class="btn btn-primary" id="activateFinanceToken">تفعيل الوصول</button>
+                <div id="financeCycleStatus" class="cycle-status">أدخل مفتاح الإدارة لتحميل الحسابات.</div>
+            </div>
+            <div class="notice">كل المبالغ المحاسبية في هذا التقرير باليورو. الإيراد المحصل يُؤخذ من المدفوع فعلياً في
+                الشحنة، وتبقى المبالغ غير المحصلة ظاهرة كمستحقات ولا تدخل في الربح النقدي.</div>
+            <div class="finance-cards" id="financeSummary">
+                <div class="finance-card"><span>عدد الشحنات</span><strong>—</strong></div>
+                <div class="finance-card"><span>قيمة المبيعات</span><strong>—</strong></div>
+                <div class="finance-card"><span>المبالغ المحصلة</span><strong>—</strong></div>
+                <div class="finance-card"><span>المبالغ المستحقة</span><strong>—</strong></div>
+                <div class="finance-card"><span>رأس المال</span><strong>—</strong></div>
+                <div class="finance-card"><span>المصاريف</span><strong>—</strong></div>
+                <div class="finance-card finance-profit"><span>صافي الربح النقدي</span><strong>—</strong></div>
+            </div>
+            <div class="finance-expenses-box">
+                <h3>مصاريف عامة للدورة</h3>
+                <p>مثل مصاريف تشغيل أو نقل لا تخص شحنة واحدة.</p>
+                <div class="finance-expenses-row">
+                    <label class="field"><span>المصاريف العامة (€)</span><input id="generalExpensesEur" type="number"
+                            min="0" step="0.01" value="0"></label>
+                    <label class="field"><span>ملاحظات الدورة</span><input id="financeNotes" type="text"
+                            maxlength="2000" placeholder="ملاحظات اختيارية"></label>
+                    <button class="btn btn-primary" id="saveCycleExpenses">حفظ مصاريف الدورة</button>
+                </div>
+            </div>
+            <div class="finance-table-wrap">
+                <div class="finance-table-heading">
+                    <h3>تفاصيل الشحنات ورأس المال</h3><span id="financeShipmentsCount">0 شحنة</span>
+                </div>
+                <table class="finance-table">
+                    <thead>
+                        <tr>
+                            <th>تاريخ التسجيل</th>
+                            <th>رقم الشحنة</th>
+                            <th>الحالة</th>
+                            <th>قيمة البيع</th>
+                            <th>المحصل</th>
+                            <th>المستحق</th>
+                            <th>رأس المال (€)</th>
+                            <th>مصاريف الشحنة (€)</th>
+                            <th>صافي الشحنة</th>
+                            <th>إجراء</th>
+                        </tr>
+                    </thead>
+                    <tbody id="financeShipmentsBody">
+                        <tr>
+                            <td colspan="10" class="empty-finance">اختر الشهر لتحميل الشحنات.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="finance-distribution">
+                <h3>توزيع صافي الأرباح</h3>
+                <p id="financeDistributionNote">يُحسب التوزيع من صافي الربح الموجب فقط وبحسب النسب المضبوطة في تبويب
+                    إدارة النسب.</p>
+                <div id="financeShares" class="finance-shares-grid">
+                    <div class="empty-finance">بانتظار تحميل الحسابات.</div>
+                </div>
+            </div>
+            <div class="finance-footer-actions">
+                <p id="financeStatus" class="status">—</p>
+                <button class="btn btn-primary" id="closeFinanceCycle">إغلاق الدورة واعتماد التوزيع</button>
+            </div>
+            <p class="small-note">بعد إغلاق الدورة تُحفظ لقطة مالية ونسب التوزيع، ويُمنع تعديل مصاريفها أو بياناتها من
+                هذه الواجهة.</p>
+
+            <div class="finance-history">
+                <div class="finance-table-heading">
+                    <div>
+                        <h3>سجل الدورات المالية السابقة</h3>
+                        <p>يعرض الدورات التي تم فتحها أو حفظها سابقاً، ويمكن الرجوع إلى تفاصيل أي شهر.</p>
+                    </div>
+                    <button class="btn btn-secondary" id="reloadFinanceHistory" type="button">تحديث السجل</button>
+                </div>
+                <div class="finance-table-wrap">
+                    <table class="finance-table finance-history-table">
+                        <thead>
+                            <tr>
+                                <th>الشهر</th>
+                                <th>الحالة</th>
+                                <th>الشحنات</th>
+                                <th>المبيعات</th>
+                                <th>المحصل</th>
+                                <th>المستحق</th>
+                                <th>رأس المال</th>
+                                <th>المصاريف</th>
+                                <th>صافي الربح</th>
+                                <th>التفاصيل</th>
+                            </tr>
+                        </thead>
+                        <tbody id="financeHistoryBody">
+                            <tr>
+                                <td colspan="10" class="empty-finance">فعّل الوصول إلى المحاسبة لعرض سجل الدورات.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p id="financeHistoryStatus" class="status" aria-live="polite"></p>
+            </div>
+        </section>
         <footer>أسفار للشحن الدولي · فرع نوى</footer>
-
     </main>
-
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
 </body>
 
