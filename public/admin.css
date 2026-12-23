@@ -947,3 +947,377 @@ footer {
         flex-direction: column;
     }
 }
+/* ==========================================
+   ASFAAR NAWA - Mobile Admin Improvements
+   Mobile only - Preserve desktop design
+========================================== */
+
+@media (max-width: 700px) {
+
+    html,
+    body {
+        width: 100%;
+        max-width: 100%;
+        overflow-x: hidden;
+    }
+
+    body {
+        font-size: 14px;
+    }
+
+    .admin-shell {
+        width: calc(100% - 20px);
+        max-width: 100%;
+        margin: 10px auto 20px;
+    }
+
+    /* Header */
+    .admin-header {
+        width: 100%;
+        padding: 15px;
+        border-radius: 13px;
+        gap: 14px;
+    }
+
+    .brand {
+        width: 100%;
+        gap: 10px;
+        min-width: 0;
+    }
+
+    .brand-mark {
+        width: 42px;
+        height: 42px;
+        min-width: 42px;
+        font-size: 23px;
+    }
+
+    .brand h1 {
+        font-size: 16px;
+        line-height: 1.6;
+    }
+
+    .brand p {
+        font-size: 10px;
+        letter-spacing: .5px;
+    }
+
+    .back-link {
+        width: 100%;
+        text-align: center;
+        padding: 11px;
+    }
+
+    /* Introduction */
+    .admin-intro {
+        margin: 20px 3px 15px;
+    }
+
+    .admin-intro h2 {
+        font-size: 21px;
+    }
+
+    .admin-intro p {
+        line-height: 1.8;
+    }
+
+    /* Tabs */
+    .admin-tabs {
+        width: 100%;
+        overflow-x: auto;
+        overflow-y: hidden;
+        white-space: nowrap;
+        gap: 5px;
+        padding-bottom: 3px;
+        scrollbar-width: thin;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .tab-button {
+        flex: 0 0 auto;
+        padding: 12px 13px;
+        font-size: 12px;
+    }
+
+    /* Panels */
+    .tab-panel {
+        width: 100%;
+        min-width: 0;
+        padding: 13px;
+        border-radius: 12px;
+    }
+
+    .panel-heading {
+        width: 100%;
+        gap: 10px;
+        margin-bottom: 15px;
+    }
+
+    .panel-heading h2 {
+        font-size: 18px;
+        line-height: 1.6;
+    }
+
+    .notice {
+        padding: 11px;
+        font-size: 12px;
+    }
+
+    /* Inputs */
+    .field {
+        width: 100%;
+        min-width: 0;
+        font-size: 12px;
+    }
+
+    .field input,
+    .field textarea {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        font-size: 14px;
+        padding: 12px;
+    }
+
+    .field textarea {
+        min-height: 240px;
+    }
+
+    /* Buttons */
+    .btn {
+        min-height: 42px;
+        padding: 10px 14px;
+        font-size: 13px;
+    }
+
+    .actions {
+        width: 100%;
+        gap: 9px;
+    }
+
+    .actions .btn {
+        flex: 1 1 auto;
+    }
+
+    /* Profit shares */
+    .shares-grid,
+    .finance-shares-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 10px;
+    }
+
+    .total-row {
+        gap: 10px;
+        padding: 12px;
+        font-size: 13px;
+    }
+
+    .total-row strong {
+        font-size: 17px;
+    }
+
+    /* Monthly finance */
+    .finance-toolbar {
+        align-items: stretch;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .finance-toolbar .field,
+    .finance-token-field {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .finance-toolbar #activateFinanceToken {
+        width: 100%;
+    }
+
+    .finance-cards {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 9px;
+    }
+
+    .finance-card {
+        padding: 11px;
+    }
+
+    .finance-card span {
+        font-size: 11px;
+        line-height: 1.7;
+    }
+
+    .finance-card strong {
+        font-size: 15px;
+    }
+
+    .finance-expenses-box,
+    .finance-distribution {
+        padding: 13px;
+        margin-top: 15px;
+    }
+
+    .finance-expenses-row {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+    }
+
+    /* Tables: scroll inside table only */
+    .finance-table-wrap,
+    .pricing-table-wrap {
+        width: 100%;
+        max-width: 100%;
+        overflow-x: auto;
+        overflow-y: hidden;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior-x: contain;
+    }
+
+    .finance-table,
+    .finance-history-table {
+        min-width: 1050px;
+    }
+
+    .pricing-table {
+        min-width: 560px;
+    }
+
+    .finance-table th,
+    .finance-table td,
+    .pricing-table th,
+    .pricing-table td {
+        padding: 10px 8px;
+    }
+
+    .finance-row-input {
+        min-height: 38px;
+        font-size: 13px;
+    }
+
+    /* Previous cycles */
+    .finance-history {
+        width: 100%;
+        max-width: 100%;
+        margin-top: 22px;
+    }
+
+    .finance-history .finance-table-heading {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    /* Pricing editor */
+    .pricing-section {
+        padding: 12px;
+        margin-top: 15px;
+    }
+
+    .pricing-section-heading {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 9px;
+    }
+
+    .pricing-general-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .pricing-add-row {
+        align-items: stretch;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .pricing-add-row .field {
+        width: 100%;
+    }
+
+    .europe-country-card,
+    .gulf-category-card {
+        padding: 11px;
+    }
+
+    .europe-country-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .europe-country-heading div {
+        width: 100%;
+    }
+
+    .europe-country-heading button {
+        flex: 1;
+    }
+
+    .gulf-pricing-editor,
+    .gulf-country-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .pricing-save-bar {
+        align-items: stretch;
+        flex-direction: column;
+        padding: 12px;
+    }
+
+    .pricing-save-bar button {
+        width: 100%;
+    }
+
+    .pricing-heading-actions {
+        width: 100%;
+    }
+
+    .pricing-heading-actions button {
+        flex: 1;
+    }
+
+    /* Footer actions */
+    .finance-footer-actions {
+        align-items: stretch;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .finance-footer-actions button {
+        width: 100%;
+    }
+
+    /* Toast */
+    .toast {
+        left: 10px;
+        right: 10px;
+        bottom: 12px;
+        width: auto;
+        max-width: none;
+        text-align: center;
+        z-index: 9999;
+    }
+}
+
+/* Very small phones */
+@media (max-width: 380px) {
+
+    .admin-shell {
+        width: calc(100% - 14px);
+    }
+
+    .tab-panel {
+        padding: 10px;
+    }
+
+    .finance-cards {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .brand h1 {
+        font-size: 15px;
+    }
+
+    .btn {
+        font-size: 12px;
+        padding: 9px 11px;
+    }
+}
