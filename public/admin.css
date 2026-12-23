@@ -1321,3 +1321,32 @@ footer {
         padding: 9px 11px;
     }
 }
+/* Mobile horizontal scrolling - Europe internal pricing table */
+.pricing-table-wrap {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: auto !important;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-x;
+}
+
+.pricing-table-wrap .pricing-table {
+    min-width: 650px;
+    width: 100%;
+    white-space: nowrap;
+}
+
+.pricing-table-wrap::-webkit-scrollbar {
+    height: 7px;
+}
+
+.pricing-table-wrap::-webkit-scrollbar-thumb {
+    background: #aab5c5;
+    border-radius: 10px;
+}
+
+.pricing-table-wrap::-webkit-scrollbar-track {
+    background: #eef1f5;
+}
