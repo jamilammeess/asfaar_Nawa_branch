@@ -28,11 +28,10 @@
         </header>
         <section class="admin-intro">
             <h2>لوحة الإدارة</h2>
-            <p>إدارة الأسعار المركزية ونسب توزيع صافي الأرباح.</p>
+            <p>إدارة الأسعار والمحاسبة المنفصلة لمدفوعات المكتب وشحنات أوروبا ضد الدفع.</p>
         </section>
         <nav class="admin-tabs" aria-label="أقسام الإدارة">
             <button class="tab-button active" data-tab="pricing">التسعير والتحكم بالأسعار</button>
-            <button class="tab-button" data-tab="shares">إدارة النسب</button>
             <button class="tab-button" data-tab="finance">الدورات المالية</button>
         </nav>
         <section class="tab-panel active" id="tab-pricing">
@@ -143,117 +142,184 @@
                         rows="16" dir="ltr" readonly></textarea></label>
             </details>
         </section>
-        <section class="tab-panel" id="tab-shares">
-            <div class="panel-heading">
-                <div>
-                    <h2>نسب توزيع صافي الأرباح</h2>
-                    <p>يجب أن يساوي مجموع نسب الفرع والمطور ومالك المؤسسة 100% تماماً.</p>
-                </div><button class="btn btn-secondary" id="reloadShares">إعادة تحميل النسب</button>
-            </div>
-            <div id="sharesNotice" class="notice">جارٍ تحميل حالة النسب...</div>
-            <div class="shares-grid">
-                <label class="field"><span>نسبة الفرع (%)</span><input id="branchPercent" type="number" min="0"
-                        max="100" step="0.01" placeholder="أدخل النسبة"></label>
-                <label class="field"><span>نسبة المطور (%)</span><input id="developerPercent" type="number" min="0"
-                        max="100" step="0.01" placeholder="أدخل النسبة"></label>
-                <label class="field"><span>نسبة مالك المؤسسة (%)</span><input id="ownerPercent" type="number" min="0"
-                        max="100" step="0.01" placeholder="أدخل النسبة"></label>
-            </div>
-            <div class="total-row"><span>مجموع النسب</span><strong id="sharesTotal">0.00%</strong></div>
-            <div class="actions"><button class="btn btn-primary" id="saveShares">حفظ نسب التوزيع</button><span
-                    id="sharesStatus" class="status"></span></div>
-            <p class="small-note">لا توجد نسب افتراضية. عند عدم ضبطها يعرض الخادم الحالة «غير مضبوطة» دون إنشاء قيم
-                تلقائية.</p>
-        </section>
-
         <section class="tab-panel" id="tab-finance">
             <div class="panel-heading">
                 <div>
                     <h2>المحاسبة والدورات المالية الشهرية</h2>
-                    <p>تُصنّف الشحنات حسب تاريخ تسجيلها من اليوم الأول حتى آخر يوم في الشهر.</p>
+                    <p>تقرير مستقل للدفع في المكتب وتقرير مستقل لشحنات أوروبا COD، مع فصل التحصيل عن تحويل مستحقات فرع
+                        نوى.</p>
                 </div>
                 <div class="finance-heading-actions">
-                    <button class="btn btn-secondary" id="printFinance">طباعة التقرير</button>
-                    <button class="btn btn-secondary" id="reloadFinance">تحديث التقرير</button>
+                    <button class="btn btn-secondary" id="printFinance" type="button">طباعة التقرير</button>
+                    <button class="btn btn-secondary" id="reloadFinance" type="button">تحديث التقرير</button>
                 </div>
             </div>
             <div class="finance-toolbar">
                 <label class="field"><span>الشهر المالي</span><input id="financeMonth" type="month"></label>
                 <label class="field finance-token-field"><span>مفتاح حماية المحاسبة</span><input id="financeAdminToken"
                         type="password" autocomplete="off" placeholder="أدخل مفتاح الإدارة"></label>
-                <button class="btn btn-primary" id="activateFinanceToken">تفعيل الوصول</button>
+                <button class="btn btn-primary" id="activateFinanceToken" type="button">تفعيل الوصول</button>
                 <div id="financeCycleStatus" class="cycle-status">أدخل مفتاح الإدارة لتحميل الحسابات.</div>
+                <button class="btn btn-reopen-cycle" id="reopenFinanceCycle" type="button" hidden>إعادة فتح
+                    الدورة</button>
             </div>
-            <div class="notice">كل المبالغ المحاسبية في هذا التقرير باليورو. الإيراد المحصل يُؤخذ من المدفوع فعلياً في
-                الشحنة، وتبقى المبالغ غير المحصلة ظاهرة كمستحقات ولا تدخل في الربح النقدي.</div>
-            <div class="finance-cards" id="financeSummary">
-                <div class="finance-card"><span>عدد الشحنات</span><strong>—</strong></div>
-                <div class="finance-card"><span>قيمة المبيعات</span><strong>—</strong></div>
-                <div class="finance-card"><span>المبالغ المحصلة</span><strong>—</strong></div>
-                <div class="finance-card"><span>المبالغ المستحقة</span><strong>—</strong></div>
-                <div class="finance-card"><span>رأس المال</span><strong>—</strong></div>
-                <div class="finance-card"><span>المصاريف</span><strong>—</strong></div>
-                <div class="finance-card finance-profit"><span>صافي الربح النقدي</span><strong>—</strong></div>
+            <div class="notice finance-policy-notice">
+                نسب التوزيع ثابتة: الفرع 50%، المطور 15%، المركز 35%. لا يتم توزيع أي خسارة. شحنات COD تُسجّل إيراداتها
+                في دورة إنشائها؛ والتحصيل اللاحق تسوية فقط لا تعيد فتح دورة مغلقة ولا تكرر الإيراد أو الربح.
             </div>
-            <div class="finance-expenses-box">
-                <h3>مصاريف عامة للدورة</h3>
-                <p>مثل مصاريف تشغيل أو نقل لا تخص شحنة واحدة.</p>
-                <div class="finance-expenses-row">
-                    <label class="field"><span>المصاريف العامة (€)</span><input id="generalExpensesEur" type="number"
-                            min="0" step="0.01" value="0"></label>
-                    <label class="field"><span>ملاحظات الدورة</span><input id="financeNotes" type="text"
-                            maxlength="2000" placeholder="ملاحظات اختيارية"></label>
-                    <button class="btn btn-primary" id="saveCycleExpenses">حفظ مصاريف الدورة</button>
+            <div id="legacyFinanceNotice" class="notice legacy-finance-notice" hidden>
+                هذه دورة مغلقة من النظام السابق قبل فصل المحاسبة. تم الحفاظ على إجمالياتها ولقطتها الأصلية كما هي، ولا
+                يمكن تقسيمها بأثر رجعي دون تغيير بيانات تاريخية.
+            </div>
+
+            <section class="finance-segment" id="officeFinanceSegment">
+                <div class="finance-segment-heading">
+                    <div>
+                        <h3>أولاً: الشحنات المدفوعة في المكتب</h3>
+                        <p>يُحتسب الإيراد من المبلغ المدفوع فعلياً في الشحنة.</p>
+                    </div>
+                    <span class="finance-segment-tag office-tag">OFFICE</span>
                 </div>
-            </div>
-            <div class="finance-table-wrap">
+                <div class="finance-cards" id="officeSummary"></div>
+                <div class="finance-expenses-box">
+                    <h4>المصاريف العامة – المكتب</h4>
+                    <div class="finance-expenses-row">
+                        <label class="field"><span>المصاريف العامة (€)</span><input id="officeGeneralExpenses"
+                                type="number" min="0" step="0.01" value="0"></label>
+                        <label class="field"><span>ملاحظات</span><input id="officeFinanceNotes" type="text"
+                                maxlength="2000"></label>
+                        <button class="btn btn-primary" id="saveOfficeExpenses" type="button">حفظ مصاريف المكتب</button>
+                    </div>
+                </div>
+                <div class="finance-table-wrap">
+                    <div class="finance-table-heading">
+                        <h4>تفاصيل شحنات المكتب</h4><span id="officeShipmentsCount">0 شحنة</span>
+                    </div>
+                    <table class="finance-table">
+                        <thead>
+                            <tr>
+                                <th>التاريخ</th>
+                                <th>رقم الشحنة</th>
+                                <th>الحالة</th>
+                                <th>قيمة البيع</th>
+                                <th>المحصل</th>
+                                <th>المستحق</th>
+                                <th>رأس المال (€)</th>
+                                <th>المصاريف (€)</th>
+                                <th>صافي الشحنة</th>
+                                <th>إجراء</th>
+                            </tr>
+                        </thead>
+                        <tbody id="officeShipmentsBody">
+                            <tr>
+                                <td colspan="10" class="empty-finance">فعّل الوصول لتحميل التقرير.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="finance-distribution">
+                    <h4>توزيع أرباح المكتب</h4>
+                    <div id="officeShares" class="finance-shares-grid"></div>
+                </div>
+            </section>
+
+            <section class="finance-segment cod-finance-segment" id="codFinanceSegment">
+                <div class="finance-segment-heading">
+                    <div>
+                        <h3>ثانياً: شحنات أوروبا ضد الدفع (COD)</h3>
+                        <p>يُثبت الإيراد في دورة إنشاء الشحنة، ويُسجل تحصيل الإدارة المركزية وتحويل حصة الفرع كلٌ على
+                            حدة.</p>
+                    </div>
+                    <span class="finance-segment-tag cod-tag">EUROPE COD</span>
+                </div>
+                <div class="finance-cards" id="codSummary"></div>
+                <div class="finance-expenses-box">
+                    <h4>المصاريف العامة – COD</h4>
+                    <div class="finance-expenses-row">
+                        <label class="field"><span>المصاريف العامة (€)</span><input id="codGeneralExpenses"
+                                type="number" min="0" step="0.01" value="0"></label>
+                        <label class="field"><span>ملاحظات</span><input id="codFinanceNotes" type="text"
+                                maxlength="2000"></label>
+                        <button class="btn btn-primary" id="saveCodExpenses" type="button">حفظ مصاريف COD</button>
+                    </div>
+                </div>
+                <div class="finance-table-wrap">
+                    <div class="finance-table-heading">
+                        <h4>تفاصيل شحنات COD وحالات التسوية</h4><span id="codShipmentsCount">0 شحنة</span>
+                    </div>
+                    <table class="finance-table cod-finance-table">
+                        <thead>
+                            <tr>
+                                <th>التاريخ</th>
+                                <th>رقم الشحنة</th>
+                                <th>قيمة البيع</th>
+                                <th>المبلغ المحصل</th>
+                                <th>المتبقي</th>
+                                <th>رأس المال (€)</th>
+                                <th>المصاريف (€)</th>
+                                <th>صافي الشحنة</th>
+                                <th>حالة التحصيل</th>
+                                <th>حالة تحويل حصة نوى</th>
+                                <th>الإجراءات</th>
+                            </tr>
+                        </thead>
+                        <tbody id="codShipmentsBody">
+                            <tr>
+                                <td colspan="11" class="empty-finance">فعّل الوصول لتحميل التقرير.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="finance-distribution">
+                    <h4>توزيع أرباح COD</h4>
+                    <div id="codShares" class="finance-shares-grid"></div>
+                </div>
+            </section>
+
+            <section class="finance-late-settlements">
                 <div class="finance-table-heading">
-                    <h3>تفاصيل الشحنات ورأس المال</h3><span id="financeShipmentsCount">0 شحنة</span>
+                    <div>
+                        <h3>تسويات COD من دورات سابقة</h3>
+                        <p>تظهر هنا التحصيلات التي تمت هذا الشهر لشحنات أُنشئت في شهر سابق. لا تدخل مرة ثانية في
+                            الإيرادات أو الأرباح أو التوزيع.</p>
+                    </div>
                 </div>
-                <table class="finance-table">
-                    <thead>
-                        <tr>
-                            <th>تاريخ التسجيل</th>
-                            <th>رقم الشحنة</th>
-                            <th>الحالة</th>
-                            <th>قيمة البيع</th>
-                            <th>المحصل</th>
-                            <th>المستحق</th>
-                            <th>رأس المال (€)</th>
-                            <th>مصاريف الشحنة (€)</th>
-                            <th>صافي الشحنة</th>
-                            <th>إجراء</th>
-                        </tr>
-                    </thead>
-                    <tbody id="financeShipmentsBody">
-                        <tr>
-                            <td colspan="10" class="empty-finance">اختر الشهر لتحميل الشحنات.</td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
-            <div class="finance-distribution">
-                <h3>توزيع صافي الأرباح</h3>
-                <p id="financeDistributionNote">يُحسب التوزيع من صافي الربح الموجب فقط وبحسب النسب المضبوطة في تبويب
-                    إدارة النسب.</p>
-                <div id="financeShares" class="finance-shares-grid">
-                    <div class="empty-finance">بانتظار تحميل الحسابات.</div>
+                <div class="finance-table-wrap">
+                    <table class="finance-table">
+                        <thead>
+                            <tr>
+                                <th>رقم الشحنة</th>
+                                <th>الدورة الأصلية</th>
+                                <th>تاريخ التحصيل</th>
+                                <th>المبلغ المحصل</th>
+                                <th>حالة تحويل مستحقات نوى</th>
+                                <th>المبلغ المحول / الإجراء</th>
+                            </tr>
+                        </thead>
+                        <tbody id="lateCodSettlementsBody">
+                            <tr>
+                                <td colspan="6" class="empty-finance">لا توجد تسويات سابقة في هذا الشهر.</td>
+                            </tr>
+                        </tbody>
+                    </table>
                 </div>
-            </div>
+            </section>
+
             <div class="finance-footer-actions">
                 <p id="financeStatus" class="status">—</p>
-                <button class="btn btn-primary" id="closeFinanceCycle">إغلاق الدورة واعتماد التوزيع</button>
+                <button class="btn btn-primary" id="closeFinanceCycle" type="button">إغلاق الدورة واعتماد
+                    التقريرين</button>
             </div>
-            <p class="small-note">بعد إغلاق الدورة تُحفظ لقطة مالية ونسب التوزيع، ويُمنع تعديل مصاريفها أو بياناتها من
-                هذه الواجهة.</p>
+            <p class="small-note">إغلاق الدورة يحفظ لقطة مستقلة لكل نوع دفع ونسب التوزيع الثابتة. بعد الإغلاق لا يمكن
+                تعديل رأس المال أو المصاريف أو الأرباح، لكن يمكن تسجيل تحصيل COD المتأخر وتحويل حصة الفرع دون تغيير
+                الدورة الأصلية.</p>
 
             <div class="finance-history">
                 <div class="finance-table-heading">
                     <div>
                         <h3>سجل الدورات المالية السابقة</h3>
-                        <p>يعرض الدورات التي تم فتحها أو حفظها سابقاً، ويمكن الرجوع إلى تفاصيل أي شهر.</p>
-                    </div>
-                    <button class="btn btn-secondary" id="reloadFinanceHistory" type="button">تحديث السجل</button>
+                        <p>يعرض إجماليات الدورات السابقة، ويمكن الرجوع إلى تفاصيل الشهر.</p>
+                    </div><button class="btn btn-secondary" id="reloadFinanceHistory" type="button">تحديث السجل</button>
                 </div>
                 <div class="finance-table-wrap">
                     <table class="finance-table finance-history-table">
@@ -273,7 +339,7 @@
                         </thead>
                         <tbody id="financeHistoryBody">
                             <tr>
-                                <td colspan="10" class="empty-finance">فعّل الوصول إلى المحاسبة لعرض سجل الدورات.</td>
+                                <td colspan="10" class="empty-finance">فعّل الوصول لعرض سجل الدورات.</td>
                             </tr>
                         </tbody>
                     </table>

@@ -1969,6 +1969,62 @@ function shipmentTypeLabel(s) {
   return s.shipmentCategory === "gulf" ? "الخليج" : "أوروبا / سوريا";
 }
 
+// طريقة الدفع تشغيلية وتُقرأ من بيانات الشحنة نفسها؛ شحنات الخليج دفعها في المكتب حصراً.
+function getShipmentPaymentMethod(shipment) {
+  if (shipment?.shipmentCategory === "gulf") return "office";
+  const method = String(
+    shipment?.paymentMethod ?? shipment?.payment_method ?? "office",
+  ).trim().toLowerCase();
+  return method === "cod" ? "cod" : "office";
+}
+
+function shipmentPaymentBadgeHTML(shipment) {
+  return getShipmentPaymentMethod(shipment) === "cod"
+    ? '<span class="payment-due-badge">ضد الدفع COD</span>'
+    : '<span class="office-payment-label">مدفوع في المكتب</span>';
+}
+
+function receiverPaymentMethodHTML(shipment, receiver) {
+  if (getShipmentPaymentMethod(shipment) !== "cod") {
+    return '<span class="office-payment-label">مدفوع في المكتب</span>';
+  }
+
+  const rawAmount = receiverValue(receiver, "paymentValue", "payment_value");
+  const hasAmount = rawAmount !== "" && rawAmount !== null && rawAmount !== undefined;
+  const amount = hasAmount
+    ? `<small class="receiver-cod-amount">مبلغ التحصيل: ${money(rawAmount)}</small>`
+    : '<small class="receiver-cod-amount">مبلغ التحصيل غير مسجل</small>';
+
+  return `<span class="payment-due-badge">ضد الدفع COD</span>${amount}`;
+}
+
+function dashboardDayKey(shipment) {
+  const date = new Date(shipment?.createdAt || 0);
+  if (Number.isNaN(date.getTime())) return "unknown-date";
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+function dashboardDayLabel(shipment) {
+  const date = new Date(shipment?.createdAt || 0);
+  if (Number.isNaN(date.getTime())) return "تاريخ غير محدد";
+
+  const today = new Date();
+  const yesterday = new Date();
+  today.setHours(0, 0, 0, 0);
+  yesterday.setDate(yesterday.getDate() - 1);
+  yesterday.setHours(0, 0, 0, 0);
+  const day = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+
+  if (day.getTime() === today.getTime()) return "اليوم";
+  if (day.getTime() === yesterday.getTime()) return "أمس";
+  return date.toLocaleDateString("ar", {
+    weekday: "long",
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
+}
+
 /* =========================================================
    SHIPMENT LIST
 ========================================================= */
@@ -2007,7 +2063,7 @@ function renderShipmentsTable(filter = "") {
     .map(
       (s) => `
         <tr>
-            <td><span class="shipment-id">${escapeHTML(s.shipmentNumber)}</span></td>
+            <td><span class="shipment-id">${escapeHTML(s.shipmentNumber)}</span>${shipmentPaymentBadgeHTML(s)}</td>
             <td>${shipmentTypeLabel(s)}</td>
             <td>${escapeHTML(new Date(s.createdAt).toLocaleDateString("ar"))}</td>
             <td>${escapeHTML(s.sender?.name || "")}</td>
@@ -2154,20 +2210,31 @@ function renderDashboardTable() {
     return;
   }
 
-  body.innerHTML = recent
-    .map(
-      (s) => `
-        <tr>
-            <td><span class="shipment-id">${escapeHTML(s.shipmentNumber)}</span></td>
-            <td>${escapeHTML(s.sender?.name || "")}</td>
-            <td>${escapeHTML(s.country)}</td>
-            <td>${safeNumber(s.totalWeight).toFixed(2)} كغ</td>
-            <td>${dashboardCurrencyHTML(getDashboardShipmentAmounts(s))}</td>
-            <td><span class="status-pill ${statusClass(s.status)}">${statusLabel(s.status)}</span></td>
-        </tr>
-    `,
-    )
-    .join("");
+  let previousDay = null;
+  const rows = [];
+
+  recent.forEach((s) => {
+    const dayKey = dashboardDayKey(s);
+    if (dayKey !== previousDay) {
+      rows.push(
+        `<tr class="dashboard-day-group"><td colspan="6"><span>${escapeHTML(dashboardDayLabel(s))}</span></td></tr>`,
+      );
+      previousDay = dayKey;
+    }
+
+    rows.push(`
+      <tr>
+          <td><span class="shipment-id">${escapeHTML(s.shipmentNumber)}</span>${shipmentPaymentBadgeHTML(s)}</td>
+          <td>${escapeHTML(s.sender?.name || "")}</td>
+          <td>${escapeHTML(s.country)}</td>
+          <td>${safeNumber(s.totalWeight).toFixed(2)} كغ</td>
+          <td>${dashboardCurrencyHTML(getDashboardShipmentAmounts(s))}</td>
+          <td><span class="status-pill ${statusClass(s.status)}">${statusLabel(s.status)}</span></td>
+      </tr>
+    `);
+  });
+
+  body.innerHTML = rows.join("");
 }
 
 function renderDashboardStats() {
@@ -3547,7 +3614,7 @@ async function loadReceiverDirectory(force = false) {
 
   receiverDirectoryLoading = true;
   receiverDirectoryError = "";
-  body.innerHTML = `<tr><td colspan="7" class="empty-cell">جارٍ تحميل بيانات المستلمين من قاعدة البيانات...</td></tr>`;
+  body.innerHTML = `<tr><td colspan="8" class="empty-cell">جارٍ تحميل بيانات المستلمين من قاعدة البيانات...</td></tr>`;
   const progress = $("receiverDirectoryStatus");
   if (progress) progress.textContent = "يتم جلب بيانات المستلمين...";
 
@@ -3581,7 +3648,7 @@ async function loadReceiverDirectory(force = false) {
     renderReceiverDirectory();
   } catch (error) {
     receiverDirectoryError = error.message || "تعذر تحميل سجل المستلمين.";
-    body.innerHTML = `<tr><td colspan="7" class="empty-cell">${escapeHTML(receiverDirectoryError)}</td></tr>`;
+    body.innerHTML = `<tr><td colspan="8" class="empty-cell">${escapeHTML(receiverDirectoryError)}</td></tr>`;
     if (progress) progress.textContent = "تعذر تحديث سجل المستلمين.";
     showToast(receiverDirectoryError);
   } finally {
@@ -3623,7 +3690,7 @@ function renderReceiverDirectory() {
   const count = $("receiversCount");
   if (count) count.textContent = records.length.toLocaleString("ar");
   if (!records.length) {
-    body.innerHTML = `<tr><td colspan="7" class="empty-cell">${receiverDirectory.size ? "لا توجد نتائج مطابقة." : "لا توجد بيانات مستلمين مكتملة حتى الآن."}</td></tr>`;
+    body.innerHTML = `<tr><td colspan="8" class="empty-cell">${receiverDirectory.size ? "لا توجد نتائج مطابقة." : "لا توجد بيانات مستلمين مكتملة حتى الآن."}</td></tr>`;
     return;
   }
 
@@ -3649,10 +3716,11 @@ function renderReceiverDirectory() {
             <td>${escapeHTML(country)}</td>
             <td>${weight ? `${weight.toLocaleString("ar")} كغ` : "—"}</td>
             <td dir="ltr">${escapeHTML(phone)}</td>
+            <td>${receiverPaymentMethodHTML(shipment, r)}</td>
             <td><button type="button" class="btn btn-light btn-small receiver-goods-toggle" data-receiver-goods="${id}">عرض الأغراض</button></td>
             <td><button type="button" class="btn btn-light btn-small" data-receiver-details="${id}">التفاصيل</button></td>
         </tr>
-        <tr class="receiver-goods-row" id="receiver-goods-${id}" hidden><td colspan="7"><div class="receiver-goods-panel"><strong>أغراض ${escapeHTML(name)}</strong><p>${escapeHTML(goodsDescription(shipment))}</p></div></td></tr>`;
+        <tr class="receiver-goods-row" id="receiver-goods-${id}" hidden><td colspan="8"><div class="receiver-goods-panel"><strong>أغراض ${escapeHTML(name)}</strong><p>${escapeHTML(goodsDescription(shipment))}</p></div></td></tr>`;
     })
     .join("");
 }
@@ -3857,7 +3925,8 @@ function setupReceiverDirectoryActions() {
           `الرمز البريدي: ${receiverValue(r, "postCode", "post_code")}`,
           `الهاتف: ${receiverValue(r, "mobileNumber", "mobile_number")}`,
           `البريد: ${receiverValue(r, "email", "email")}`,
-          `الدفع عند الاستلام: ${receiverValue(r, "paymentValue", "payment_value")} EUR`,
+          `طريقة الدفع: ${getShipmentPaymentMethod(record.shipment) === "cod" ? "ضد الدفع COD" : "مدفوع في المكتب"}`,
+          ...(getShipmentPaymentMethod(record.shipment) === "cod" ? [`مبلغ التحصيل: ${receiverValue(r, "paymentValue", "payment_value")} EUR`] : []),
           `الأغراض: ${goodsDescription(record.shipment)}`,
         ].join("\n");
         window.alert(message);

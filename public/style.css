@@ -1373,3 +1373,33 @@ tbody tr:last-child td {
     background: #EEE5FA;
     color: #7041A6;
 }
+
+/* Group dashboard shipments by their local calendar day. */
+.dashboard-day-group td {
+    padding: 9px 12px;
+    background: #F1F5FA;
+    color: var(--blue);
+    font-size: 10px;
+    font-weight: 900;
+    border-bottom: 1px solid #E1E8F1
+}
+
+.dashboard-day-group td span {
+    display: inline-block;
+    padding-right: 8px;
+    border-right: 3px solid var(--yellow)
+}
+
+.receiver-cod-amount {
+    display: block;
+    margin-top: 4px;
+    color: #8A5A12;
+    font-size: 9px;
+    font-weight: 700;
+    white-space: nowrap
+}
+/* تم الشحن - اللون الزهري */
+.status-pill.sent {
+    background: #FCE4EC;
+    color: #C2185B;
+}

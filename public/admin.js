@@ -2,6 +2,9 @@
 
 const API_BASE_URL = "https://asfaar-nawa-api.jamillameess.workers.dev";
 const $ = id => document.getElementById(id);
+
+// نسب توزيع الأرباح الثابتة – تُعدّل من هذا المكان فقط
+const PROFIT_SHARES = Object.freeze({ branch: 50, developer: 15, center: 35 });
 let pricingSettings = null;
 let toastTimer = null;
 
@@ -13,7 +16,7 @@ async function apiRequest(path, options = {}) {
             headers: {
                 Accept: "application/json",
                 ...(options.body ? { "Content-Type": "application/json" } : {}),
-                ...(path.startsWith("/api/financial-cycles") && sessionStorage.getItem("asfaar_nawa_finance_token")
+                ...((path.startsWith("/api/financial-cycles") || path.startsWith("/api/financial-reports")) && sessionStorage.getItem("asfaar_nawa_finance_token")
                     ? { Authorization: `Bearer ${sessionStorage.getItem("asfaar_nawa_finance_token")}` }
                     : {}),
                 ...(options.headers || {})
@@ -271,281 +274,312 @@ function setupPricingEditor() {
     });
 }
 
-function updateSharesTotal() {
-    const values = ["branchPercent", "developerPercent", "ownerPercent"].map(id => Number($(id).value));
-    const valid = values.every((value, index) => $( ["branchPercent", "developerPercent", "ownerPercent"][index] ).value.trim() !== "" && Number.isFinite(value));
-    const total = valid ? values.reduce((sum, value) => sum + value, 0) : 0;
-    $("sharesTotal").textContent = `${total.toFixed(2)}%`;
-    $("sharesTotal").classList.toggle("invalid", valid && Math.round(total * 100) !== 10000);
-}
-
-async function loadShares() {
-    $("reloadShares").disabled = true;
-    setStatus("sharesStatus", "جارٍ تحميل النسب...");
-    try {
-        const data = await apiRequest("/api/profit-shares");
-        if (data.configured && data.shares) {
-            $("branchPercent").value = data.shares.branchPercent;
-            $("developerPercent").value = data.shares.developerPercent;
-            $("ownerPercent").value = data.shares.ownerPercent;
-            $("sharesNotice").textContent = "النسب مضبوطة ومحفوظة في قاعدة بيانات فرع نوى.";
-        } else {
-            $("branchPercent").value = ""; $("developerPercent").value = ""; $("ownerPercent").value = "";
-            $("sharesNotice").textContent = "النسب غير مضبوطة بعد. أدخل النسب الثلاث واحفظها بعد التأكد أن مجموعها 100%.";
-        }
-        updateSharesTotal();
-        setStatus("sharesStatus", "تم تحديث حالة النسب.");
-    } catch (error) { setStatus("sharesStatus", error.message, true); $("sharesNotice").textContent = "تعذر قراءة حالة النسب من الخادم."; showToast(error.message, true); }
-    finally { $("reloadShares").disabled = false; }
-}
-
-async function saveShares() {
-    const ids = ["branchPercent", "developerPercent", "ownerPercent"];
-    const raw = ids.map(id => $(id).value.trim());
-    if (raw.some(value => value === "")) { setStatus("sharesStatus", "أدخل النسب الثلاث قبل الحفظ.", true); return; }
-    const values = raw.map(Number);
-    if (values.some(value => !Number.isFinite(value) || value < 0 || value > 100 || Math.round(value * 100) !== value * 100)) { setStatus("sharesStatus", "كل نسبة يجب أن تكون بين 0 و100 وبحد أقصى منزلتين عشريتين.", true); return; }
-    const total = values.reduce((sum, value) => sum + value, 0);
-    if (Math.round(total * 100) !== 10000) { setStatus("sharesStatus", `مجموع النسب يجب أن يساوي 100%. المجموع الحالي ${total.toFixed(2)}%.`, true); return; }
-    $("saveShares").disabled = true;
-    try {
-        const result = await apiRequest("/api/profit-shares", { method: "PUT", body: JSON.stringify({ shares: { branchPercent: values[0], developerPercent: values[1], ownerPercent: values[2] } }) });
-        if (!result.configured) throw new Error("لم يؤكد الخادم حفظ النسب.");
-        setStatus("sharesStatus", "تم حفظ نسب التوزيع بنجاح.");
-        $("sharesNotice").textContent = "النسب مضبوطة ومحفوظة في قاعدة بيانات فرع نوى.";
-        showToast("تم حفظ نسب توزيع الأرباح.");
-        await loadShares();
-    } catch (error) { setStatus("sharesStatus", error.message, true); showToast(error.message, true); }
-    finally { $("saveShares").disabled = false; }
-}
-
 document.addEventListener("DOMContentLoaded", () => {
     setupTabs();
     $("reloadPricing").addEventListener("click", loadPricing);
     $("savePricing").addEventListener("click", savePricing);
     setupPricingEditor();
-    $("reloadShares").addEventListener("click", loadShares);
-    $("saveShares").addEventListener("click", saveShares);
-    ["branchPercent", "developerPercent", "ownerPercent"].forEach(id => $(id).addEventListener("input", updateSharesTotal));
-    loadPricing(); loadShares();
+    loadPricing();
     setupFinance();
 });
 
 
 /* =========================================================
-   MONTHLY FINANCIAL CYCLES
+   SPLIT MONTHLY FINANCE: OFFICE / EUROPE COD
 ========================================================= */
 let currentFinanceReport = null;
+const pendingCodTransfers = new Set();
 
 function financeMoney(value) {
     return `${Number(value || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
 }
-
 function financeEscape(value) {
     return String(value ?? "").replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
 }
-
 function currentMonthKey() {
     const now = new Date();
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
 }
-
 function financeStatusLabel(status) {
-    const labels = {
-        pending_receiver: "بانتظار المستلم", ready: "جاهزة", sent: "تم الإرسال",
-        arrived: "وصلت", delivery: "قيد التسليم", delivered: "تم التسليم", cancelled: "ملغاة"
-    };
+    const labels = { pending_receiver: "بانتظار المستلم", ready: "جاهزة", sent: "تم الإرسال", arrived: "وصلت", delivery: "قيد التسليم", delivered: "تم التسليم", cancelled: "ملغاة" };
     return labels[status] || status || "غير محدد";
 }
-
-async function loadFinanceCycle() {
-    const month = $("financeMonth").value;
-    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) {
-        setStatus("financeStatus", "اختر شهراً صحيحاً.", true);
-        return;
-    }
-    $("reloadFinance").disabled = true;
-    setStatus("financeStatus", "جارٍ تحميل الدورة والشحنات...");
-    try {
-        const report = await apiRequest(`/api/financial-cycles?month=${encodeURIComponent(month)}`);
-        currentFinanceReport = report;
-        renderFinanceCycle(report);
-        setStatus("financeStatus", "تم تحديث التقرير المالي.");
-        await loadFinanceHistory();
-    } catch (error) {
-        setStatus("financeStatus", error.message, true);
-        $("financeCycleStatus").textContent = "تعذر تحميل الدورة";
-        showToast(error.message, true);
-    } finally {
-        $("reloadFinance").disabled = false;
-    }
+function financeShareCards(shares) {
+    const names = { branch: "الفرع", developer: "المطور", owner: "المركز" };
+    return (shares || []).map(item => `<div class="finance-share-card"><span>${names[item.beneficiary] || financeEscape(item.beneficiary)}</span><strong>${Number(item.percent).toFixed(2)}%</strong><b>${financeMoney(item.amountEur)}</b></div>`).join("") || '<div class="empty-finance">لا توجد مبالغ قابلة للتوزيع.</div>';
 }
-
-async function loadFinanceHistory() {
-    const body = $("financeHistoryBody");
-    if (!sessionStorage.getItem("asfaar_nawa_finance_token")) {
-        body.innerHTML = '<tr><td colspan="10" class="empty-finance">أدخل مفتاح حماية المحاسبة أولاً.</td></tr>';
-        return;
-    }
-
-    $("reloadFinanceHistory").disabled = true;
-    setStatus("financeHistoryStatus", "جارٍ تحميل سجل الدورات...");
-    try {
-        const result = await apiRequest("/api/financial-cycles/history?limit=60");
-        const cycles = Array.isArray(result.cycles) ? result.cycles : [];
-        if (!cycles.length) {
-            body.innerHTML = '<tr><td colspan="10" class="empty-finance">لا توجد دورات سابقة مسجلة حتى الآن. اختر شهراً من الأعلى لبدء دورة مالية.</td></tr>';
-        } else {
-            body.innerHTML = cycles.map(item => {
-                const closed = item.status === "closed";
-                const statusLabel = closed ? "مغلقة ومعتمدة" : "مفتوحة";
-                const netClass = Number(item.netProfitEur) < 0 ? "negative-money" : "positive-money";
-                return `<tr>
-                    <td><strong>${financeEscape(item.month)}</strong></td>
-                    <td><span class="history-status ${closed ? "is-closed" : "is-open"}">${statusLabel}</span></td>
-                    <td>${Number(item.shipmentCount || 0)} <small>(${Number(item.cancelledShipmentCount || 0)} ملغاة)</small></td>
-                    <td>${financeMoney(item.salesTotalEur)}</td>
-                    <td>${financeMoney(item.collectedTotalEur)}</td>
-                    <td>${financeMoney(item.outstandingTotalEur)}</td>
-                    <td>${financeMoney(item.capitalTotalEur)}</td>
-                    <td>${financeMoney(item.expensesTotalEur)}</td>
-                    <td class="${netClass}">${financeMoney(item.netProfitEur)}</td>
-                    <td><button class="btn btn-secondary btn-small" type="button" data-view-finance-month="${financeEscape(item.month)}">عرض الشهر</button></td>
-                </tr>`;
-            }).join("");
-        }
-        setStatus("financeHistoryStatus", `تم تحميل ${cycles.length} دورة.`);
-    } catch (error) {
-        body.innerHTML = '<tr><td colspan="10" class="empty-finance">تعذر تحميل سجل الدورات.</td></tr>';
-        setStatus("financeHistoryStatus", error.message, true);
-    } finally {
-        $("reloadFinanceHistory").disabled = false;
-    }
-}
-
-function renderFinanceCycle(report) {
-    const cycle = report.cycle;
-    const summary = report.summary;
-    const closed = cycle.status === "closed";
-    $("financeCycleStatus").textContent = closed
-        ? `دورة مغلقة ومعتمدة · ${cycle.periodStart.slice(0, 10)} إلى ${cycle.periodEnd}`
-        : `دورة مفتوحة · ${cycle.periodStart.slice(0, 10)} إلى ${cycle.periodEnd}`;
-    $("financeCycleStatus").classList.toggle("closed", closed);
-    $("generalExpensesEur").value = Number(cycle.generalExpensesEur || 0).toFixed(2);
-    $("financeNotes").value = cycle.notes || "";
-    $("generalExpensesEur").disabled = closed;
-    $("financeNotes").disabled = closed;
-    $("saveCycleExpenses").disabled = closed;
-    $("closeFinanceCycle").disabled = closed;
-    $("closeFinanceCycle").textContent = closed ? "تم إغلاق الدورة واعتمادها" : "إغلاق الدورة واعتماد التوزيع";
-
+function financeSummaryCards(summary, type) {
     const cards = [
-        ["عدد الشحنات", `${summary.shipmentCount} (${summary.cancelledShipmentCount} ملغاة)`],
+        ["عدد الشحنات", `${summary.shipmentCount || 0} (${summary.cancelledShipmentCount || 0} ملغاة)`],
         ["قيمة المبيعات", financeMoney(summary.salesTotalEur)],
-        ["المبالغ المحصلة", financeMoney(summary.collectedTotalEur)],
+        [type === "cod" ? "المبالغ المحصلة مركزياً" : "المبالغ المحصلة في المكتب", financeMoney(summary.collectedTotalEur)],
         ["المبالغ المستحقة", financeMoney(summary.outstandingTotalEur)],
         ["رأس المال", financeMoney(summary.capitalTotalEur)],
         ["المصاريف", financeMoney(summary.expensesTotalEur)],
-        ["صافي الربح النقدي", financeMoney(summary.netProfitEur)]
+        ["صافي النتيجة", financeMoney(summary.netProfitEur)]
     ];
-    $("financeSummary").innerHTML = cards.map(([label, value], index) =>
-        `<div class="finance-card ${index === 6 ? "finance-profit" : ""}"><span>${label}</span><strong>${value}</strong></div>`
-    ).join("");
-
-    $("financeShipmentsCount").textContent = `${report.shipments.length} شحنة`;
-    if (!report.shipments.length) {
-        $("financeShipmentsBody").innerHTML = '<tr><td colspan="10" class="empty-finance">لا توجد شحنات مسجلة خلال هذا الشهر.</td></tr>';
-    } else {
-        $("financeShipmentsBody").innerHTML = report.shipments.map(item => {
-            const net = item.netProfitEur;
-            return `<tr class="${item.cancelled ? "cancelled-row" : ""}">
-                <td>${financeEscape((item.createdAt || "").slice(0, 10))}</td>
-                <td><strong>${financeEscape(item.shipmentNumber)}</strong><small>${financeEscape(item.country)}</small></td>
-                <td>${financeEscape(financeStatusLabel(item.status))}</td>
-                <td>${financeMoney(item.totalEur)}</td>
-                <td>${financeMoney(item.collectedEur)}</td>
-                <td>${financeMoney(item.outstandingEur)}</td>
-                <td><input class="finance-row-input" type="number" min="0" step="0.01" value="${Number(item.capitalEur).toFixed(2)}" data-capital="${financeEscape(item.id)}" ${closed || item.cancelled ? "disabled" : ""}></td>
-                <td><input class="finance-row-input" type="number" min="0" step="0.01" value="${Number(item.expensesEur).toFixed(2)}" data-expenses="${financeEscape(item.id)}" ${closed || item.cancelled ? "disabled" : ""}></td>
-                <td class="${net < 0 ? "negative-money" : "positive-money"}">${financeMoney(net)}</td>
-                <td><button class="btn btn-secondary btn-small" data-save-shipment-finance="${financeEscape(item.id)}" ${closed || item.cancelled ? "disabled" : ""}>حفظ</button></td>
-            </tr>`;
-        }).join("");
-    }
-
-    const shareNames = { branch: "الفرع", developer: "المطور", owner: "مالك المؤسسة" };
-    if (!report.shares?.length) {
-        $("financeShares").innerHTML = '<div class="empty-finance">لم يتم ضبط نسب التوزيع. انتقل إلى تبويب إدارة النسب واضبط مجموع 100%.</div>';
-    } else {
-        $("financeShares").innerHTML = report.shares.map(share =>
-            `<div class="finance-share-card"><span>${shareNames[share.beneficiary] || financeEscape(share.beneficiary)}</span><strong>${Number(share.percent).toFixed(2)}%</strong><b>${financeMoney(share.amountEur)}</b></div>`
-        ).join("");
-    }
-    $("financeDistributionNote").textContent = summary.netProfitEur > 0
-        ? `صافي الربح القابل للتوزيع ${financeMoney(summary.netProfitEur)}. ${closed ? "النسب أدناه محفوظة كلقطة اعتماد لهذه الدورة." : "المبالغ أدناه تقديرية حتى إغلاق الدورة."}`
-        : `لا يوجد ربح موجب قابل للتوزيع؛ نتيجة الدورة ${financeMoney(summary.netProfitEur)}. لن تُوزع نسب على رأس المال أو على خسارة.`;
+    return cards.map(([label, value], index) => `<div class="finance-card ${index === 6 ? "finance-profit" : ""}"><span>${label}</span><strong>${value}</strong></div>`).join("");
 }
-
-async function saveCycleExpenses() {
-    if (!currentFinanceReport) return;
-    const body = {
-        generalExpensesEur: Number($("generalExpensesEur").value),
-        notes: $("financeNotes").value
-    };
-    if (!Number.isFinite(body.generalExpensesEur) || body.generalExpensesEur < 0) {
-        setStatus("financeStatus", "أدخل مصاريف صحيحة لا تقل عن صفر.", true); return;
+function renderOfficeRows(items, closed) {
+    const body = $("officeShipmentsBody");
+    $("officeShipmentsCount").textContent = `${items.length} شحنة`;
+    if (!items.length) { body.innerHTML = '<tr><td colspan="10" class="empty-finance">لا توجد شحنات مدفوعة في المكتب خلال هذا الشهر.</td></tr>'; return; }
+    body.innerHTML = items.map(item => `<tr class="${item.cancelled ? "cancelled-row" : ""}">
+        <td>${financeEscape((item.createdAt || "").slice(0, 10))}</td>
+        <td><strong>${financeEscape(item.shipmentNumber)}</strong><small>${financeEscape(item.country)}</small></td>
+        <td>${financeStatusLabel(item.status)}</td><td>${financeMoney(item.totalEur)}</td><td>${financeMoney(item.collectedEur)}</td><td>${financeMoney(item.outstandingEur)}</td>
+        <td><input class="finance-row-input" type="number" min="0" step="0.01" value="${Number(item.capitalEur || 0).toFixed(2)}" data-capital="${financeEscape(item.id)}" ${closed || item.cancelled ? "disabled" : ""}></td>
+        <td><input class="finance-row-input" type="number" min="0" step="0.01" value="${Number(item.expensesEur || 0).toFixed(2)}" data-expenses="${financeEscape(item.id)}" ${closed || item.cancelled ? "disabled" : ""}></td>
+        <td class="${Number(item.netProfitEur) < 0 ? "negative-money" : "positive-money"}">${financeMoney(item.netProfitEur)}</td>
+        <td><button class="btn btn-secondary btn-small" data-save-office-shipment="${financeEscape(item.id)}" ${closed || item.cancelled ? "disabled" : ""}>حفظ</button></td>
+    </tr>`).join("");
+}
+function renderCodRows(items, closed) {
+    const body = $("codShipmentsBody");
+    $("codShipmentsCount").textContent = `${items.length} شحنة`;
+    if (!items.length) { body.innerHTML = '<tr><td colspan="11" class="empty-finance">لا توجد شحنات COD خلال هذا الشهر.</td></tr>'; return; }
+    body.innerHTML = items.map(item => {
+        const collected = item.collectionStatus === "collected";
+        const notRequired = item.collectionStatus === "not_required";
+        const transferred = item.transferStatus === "transferred";
+        const amountDefault = Number(item.expectedCodEur || item.totalEur || 0);
+        return `<tr class="${item.cancelled ? "cancelled-row" : ""}">
+            <td>${financeEscape((item.createdAt || "").slice(0, 10))}</td><td><strong>${financeEscape(item.shipmentNumber)}</strong><small>${financeEscape(item.country)}</small></td>
+            <td>${financeMoney(item.totalEur)}</td><td>${financeMoney(item.settlementAmountEur ?? item.collectedEur)}</td><td>${financeMoney(Math.max(0, Number(item.expectedCodEur ?? item.totalEur ?? 0) - Number(item.settlementAmountEur ?? item.collectedEur)))}</td>
+            <td><input class="finance-row-input" type="number" min="0" step="0.01" value="${Number(item.capitalEur || 0).toFixed(2)}" data-capital="${financeEscape(item.id)}" ${closed || item.cancelled ? "disabled" : ""}></td>
+            <td><input class="finance-row-input" type="number" min="0" step="0.01" value="${Number(item.expensesEur || 0).toFixed(2)}" data-expenses="${financeEscape(item.id)}" ${closed || item.cancelled ? "disabled" : ""}></td>
+            <td class="${Number(item.netProfitEur) < 0 ? "negative-money" : "positive-money"}">${financeMoney(item.netProfitEur)}</td>
+            <td><span class="settlement-state ${collected || notRequired ? "state-done" : "state-pending"}">${notRequired ? "لا يوجد مبلغ للتحصيل" : (collected ? "تم التحصيل" : "بانتظار التحصيل")}</span>${!collected && !notRequired ? `<input class="finance-row-input cod-collect-input" type="number" min="0.01" step="0.01" value="${amountDefault.toFixed(2)}" data-cod-amount="${financeEscape(item.id)}" aria-label="مبلغ التحصيل">` : ""}</td>
+            <td><span class="settlement-state ${transferred ? "state-done" : "state-pending"}">${transferred ? `تم التحويل · ${financeMoney(item.transferredAmountEur)}` : "لم يتم التحويل"}</span></td>
+            <td class="cod-actions"><button class="btn btn-secondary btn-small" data-save-cod-shipment="${financeEscape(item.id)}" ${closed || item.cancelled ? "disabled" : ""}>حفظ التكاليف</button>
+            ${!collected && !notRequired ? `<button class="btn btn-primary btn-small" data-record-cod-collection="${financeEscape(item.id)}" ${item.cancelled ? "disabled" : ""}>تأكيد التحصيل</button>` : ""}
+            ${collected && !transferred && closed ? `<button class="btn btn-primary btn-small" data-record-cod-transfer="${financeEscape(item.id)}">تأكيد تحويل حصة نوى</button>` : ""}</td>
+        </tr>`;
+    }).join("");
+}
+function renderLateSettlements(items) {
+    const body = $("lateCodSettlementsBody");
+    if (!items?.length) { body.innerHTML = '<tr><td colspan="6" class="empty-finance">لا توجد تسويات لشحنات من دورات سابقة خلال هذا الشهر.</td></tr>'; return; }
+    body.innerHTML = items.map(item => `<tr><td><strong>${financeEscape(item.shipmentNumber)}</strong><small>${financeEscape(item.country)}</small></td>
+        <td>${financeEscape((item.createdAt || "").slice(0, 7))}</td><td>${financeEscape((item.collectedAt || "").slice(0, 10))}</td><td>${financeMoney(item.amountEur)}</td>
+        <td><span class="settlement-state ${item.transferStatus === "transferred" ? "state-done" : "state-pending"}">${item.transferStatus === "transferred" ? "تم التحويل" : "بانتظار تحويل حصة نوى"}</span></td>
+        <td>${financeMoney(item.transferredAmountEur)}
+            ${item.transferStatus === "pending" ? `<button class="btn btn-primary btn-small late-cod-transfer-btn" type="button" data-record-late-cod-transfer="${financeEscape(item.shipmentId)}">تأكيد تحويل حصة نوى</button>` : ""}
+        </td></tr>`).join("");
+}
+function renderFinanceCycle(report) {
+    currentFinanceReport = report;
+    const closed = report.cycle.status === "closed";
+    $("financeCycleStatus").textContent = `${closed ? "دورة مغلقة ومعتمدة" : "دورة مفتوحة"} · ${report.cycle.periodStart.slice(0, 10)} إلى ${report.cycle.periodEnd}`;
+    $("financeCycleStatus").classList.toggle("closed", closed);
+    $("legacyFinanceNotice").hidden = !report.cycle.legacyClosed;
+    const unavailable = Boolean(report.cycle.legacyClosed);
+    const policy = document.querySelector(".finance-policy-notice");
+    if (policy) policy.textContent = `نسب التوزيع ثابتة: الفرع ${PROFIT_SHARES.branch}%، المطور ${PROFIT_SHARES.developer}%، المركز ${PROFIT_SHARES.center}%. لا يتم توزيع أي خسارة. شحنات COD تُسجّل إيراداتها في دورة إنشاء الشحنة؛ والتحصيل اللاحق تسوية فقط لا تعيد فتح دورة مغلقة ولا تكرر الإيراد أو الربح.`;
+    if (unavailable) {
+        $("officeSummary").innerHTML = '<div class="empty-finance">لا تتوفر لقطة تفصيلية للدفع المكتبي في هذه الدورة التاريخية.</div>';
+        $("codSummary").innerHTML = '<div class="empty-finance">لا تتوفر لقطة تفصيلية لشحنات COD في هذه الدورة التاريخية.</div>';
+        $("officeShares").innerHTML = '<div class="empty-finance">لا يمكن إعادة توزيع دورة مغلقة سابقة.</div>';
+        $("codShares").innerHTML = '<div class="empty-finance">لا يمكن إعادة توزيع دورة مغلقة سابقة.</div>';
+        $("officeShipmentsBody").innerHTML = '<tr><td colspan="10" class="empty-finance">التفصيل غير متاح للدورات القديمة المغلقة.</td></tr>';
+        $("codShipmentsBody").innerHTML = '<tr><td colspan="11" class="empty-finance">التفصيل غير متاح للدورات القديمة المغلقة.</td></tr>';
     }
-    $("saveCycleExpenses").disabled = true;
+    for (const [type, prefix] of [["office", "office"], ["cod", "cod"]]) {
+        const segment = report[type];
+        if (!unavailable) $(`${prefix}Summary`).innerHTML = financeSummaryCards(segment.summary, type);
+        $(`${prefix}GeneralExpenses`).value = Number(segment.generalExpensesEur || 0).toFixed(2);
+        $(`${prefix}FinanceNotes`).value = segment.notes || "";
+        $(`${prefix}GeneralExpenses`).disabled = closed || unavailable;
+        $(`${type === "office" ? "saveOfficeExpenses" : "saveCodExpenses"}`).disabled = closed || unavailable;
+        if (!unavailable) $(`${prefix}Shares`).innerHTML = financeShareCards(segment.summary.shares);
+    }
+    if (!unavailable) {
+        renderOfficeRows(report.office.shipments, closed);
+        renderCodRows(report.cod.shipments, closed);
+    }
+    renderLateSettlements(report.lateSettlements);
+    $("closeFinanceCycle").disabled = closed || unavailable;
+    $("closeFinanceCycle").textContent = closed ? "تم إغلاق الدورة واعتماد التقريرين" : "إغلاق الدورة واعتماد التقريرين";
+    const reopenButton = $("reopenFinanceCycle");
+    reopenButton.hidden = !closed || unavailable;
+    reopenButton.disabled = false;
+    reopenButton.textContent = "إعادة فتح الدورة";
+    if (unavailable) {
+        $("financeStatus").textContent = "هذه دورة تاريخية مغلقة قبل تطبيق الفصل المحاسبي؛ تفاصيلها الأصلية محفوظة دون تعديل.";
+    }
+}
+async function loadFinanceCycle() {
+    const month = $("financeMonth").value;
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) { setStatus("financeStatus", "اختر شهراً صحيحاً.", true); return; }
+    $("reloadFinance").disabled = true;
+    setStatus("financeStatus", "جارٍ تحميل تقريري المكتب وCOD...");
     try {
-        const report = await apiRequest(`/api/financial-cycles/${currentFinanceReport.cycle.month}`, {
-            method: "PUT", body: JSON.stringify(body)
-        });
-        currentFinanceReport = report;
+        const report = await apiRequest(`/api/financial-reports?month=${encodeURIComponent(month)}`);
         renderFinanceCycle(report);
-        setStatus("financeStatus", "تم حفظ مصاريف الدورة.");
-        showToast("تم حفظ مصاريف الدورة.");
+        setStatus("financeStatus", "تم تحديث التقريرين الماليين.");
         await loadFinanceHistory();
-    } catch (error) { setStatus("financeStatus", error.message, true); showToast(error.message, true); }
-    finally { $("saveCycleExpenses").disabled = currentFinanceReport?.cycle.status === "closed"; }
+    } catch (error) { setStatus("financeStatus", error.message, true); $("financeCycleStatus").textContent = "تعذر تحميل الدورة"; showToast(error.message, true); }
+    finally { $("reloadFinance").disabled = false; }
 }
-
+async function loadFinanceHistory() {
+    const body = $("financeHistoryBody");
+    if (!sessionStorage.getItem("asfaar_nawa_finance_token")) { body.innerHTML = '<tr><td colspan="10" class="empty-finance">أدخل مفتاح حماية المحاسبة أولاً.</td></tr>'; return; }
+    $("reloadFinanceHistory").disabled = true;
+    try {
+        const result = await apiRequest("/api/financial-cycles/history?limit=60");
+        const cycles = Array.isArray(result.cycles) ? result.cycles : [];
+        body.innerHTML = cycles.length ? cycles.map(item => `<tr><td><strong>${financeEscape(item.month)}</strong></td>
+            <td><span class="history-status ${item.status === "closed" ? "is-closed" : "is-open"}">${item.status === "closed" ? "مغلقة ومعتمدة" : "مفتوحة"}</span></td>
+            <td>${Number(item.shipmentCount || 0)} <small>(${Number(item.cancelledShipmentCount || 0)} ملغاة)</small></td>
+            <td>${financeMoney(item.salesTotalEur)}</td><td>${financeMoney(item.collectedTotalEur)}</td><td>${financeMoney(item.outstandingTotalEur)}</td>
+            <td>${financeMoney(item.capitalTotalEur)}</td><td>${financeMoney(item.expensesTotalEur)}</td><td>${financeMoney(item.netProfitEur)}</td>
+            <td><button class="btn btn-secondary btn-small" data-view-finance-month="${financeEscape(item.month)}">عرض الشهر</button></td></tr>`).join("") : '<tr><td colspan="10" class="empty-finance">لا توجد دورات سابقة.</td></tr>';
+        setStatus("financeHistoryStatus", `تم تحميل ${cycles.length} دورة.`);
+    } catch (error) { setStatus("financeHistoryStatus", error.message, true); }
+    finally { $("reloadFinanceHistory").disabled = false; }
+}
+async function saveSegmentExpenses(type) {
+    if (!currentFinanceReport) return;
+    const prefix = type === "office" ? "office" : "cod";
+    try {
+        const report = await apiRequest(`/api/financial-reports/${currentFinanceReport.cycle.month}/segments/${type}`, {
+            method: "PUT", body: JSON.stringify({ generalExpensesEur: Number($(`${prefix}GeneralExpenses`).value), notes: $(`${prefix}FinanceNotes`).value })
+        });
+        renderFinanceCycle(report); setStatus("financeStatus", `تم حفظ مصاريف ${type === "office" ? "المكتب" : "COD"}.`); showToast("تم حفظ المصاريف.");
+    } catch (error) { setStatus("financeStatus", error.message, true); showToast(error.message, true); }
+}
 async function saveShipmentFinance(shipmentId) {
     if (!currentFinanceReport) return;
-    const capitalInput = document.querySelector(`[data-capital="${CSS.escape(shipmentId)}"]`);
-    const expensesInput = document.querySelector(`[data-expenses="${CSS.escape(shipmentId)}"]`);
-    const capitalEur = Number(capitalInput?.value);
-    const expensesEur = Number(expensesInput?.value);
+    const month = currentFinanceReport.cycle.month;
+    const capital = document.querySelector(`[data-capital="${CSS.escape(shipmentId)}"]`);
+    const expenses = document.querySelector(`[data-expenses="${CSS.escape(shipmentId)}"]`);
+    const capitalEur = Number(capital?.value), expensesEur = Number(expenses?.value);
     if (![capitalEur, expensesEur].every(value => Number.isFinite(value) && value >= 0)) {
-        setStatus("financeStatus", "رأس المال والمصاريف يجب أن يكونا أرقاماً موجبة أو صفراً.", true); return;
+        setStatus("financeStatus", "رأس المال والمصاريف يجب أن يكونا أرقاماً موجبة أو صفراً.", true);
+        return;
+    }
+
+    try {
+        // استجابة PUT قد تكون نتيجة تحديث مختصرة وليست تقريراً كاملاً؛ لذلك لا نمررها إلى renderFinanceCycle.
+        await apiRequest(`/api/financial-reports/${month}/shipments/${encodeURIComponent(shipmentId)}`, {
+            method: "PUT",
+            body: JSON.stringify({ capitalEur, expensesEur })
+        });
+
+        // نعيد جلب التقرير الكامل بعد نجاح الحفظ حتى لا نحاول قراءة summary من استجابة ناقصة.
+        const report = await apiRequest(`/api/financial-reports?month=${encodeURIComponent(month)}`);
+        if (!report?.cycle || !report?.office?.summary || !report?.cod?.summary) {
+            throw new Error("تم إرسال التكاليف، لكن الخادم لم يُرجع التقرير المالي الكامل عند التحديث. أعد تحميل التقرير للتحقق من القيم.");
+        }
+
+        renderFinanceCycle(report);
+        setStatus("financeStatus", "تم حفظ تكاليف الشحنة وتحديث التقرير.");
+        showToast("تم حفظ التكاليف وتحديث التقرير.");
+    } catch (error) {
+        setStatus("financeStatus", error.message, true);
+        showToast(error.message, true);
+    }
+}
+async function recordCodCollection(shipmentId) {
+    const input = document.querySelector(`[data-cod-amount="${CSS.escape(shipmentId)}"]`);
+    const amountEur = Number(input?.value);
+    if (!Number.isFinite(amountEur) || amountEur <= 0) { showToast("أدخل مبلغ التحصيل الصحيح.", true); return; }
+    if (!confirm(`تأكيد تسجيل تحصيل ${financeMoney(amountEur)} لدى الإدارة المركزية؟ لا يمكن تكرار هذا القيد بعد اعتماده.`)) return;
+    try {
+        await apiRequest(`/api/financial-reports/cod/${encodeURIComponent(shipmentId)}/collection`, { method: "PUT", body: JSON.stringify({ amountEur }) });
+        showToast("تم تسجيل التحصيل لدى الإدارة المركزية."); await loadFinanceCycle();
+    } catch (error) { showToast(error.message, true); }
+}
+async function recordCodTransfer(shipmentId, isLateSettlement = false, triggerButton = null) {
+    if (!shipmentId || pendingCodTransfers.has(shipmentId)) return;
+    const promptText = isLateSettlement
+        ? "تأكيد أن الإدارة المركزية حوّلت حصة فرع نوى لهذه الشحنة السابقة؟ سيُسجل التحويل كتسوية فقط ولن تتغير الدورة الأصلية."
+        : "تأكيد أن الإدارة المركزية حوّلت حصة فرع نوى لهذه الشحنة؟";
+    if (!confirm(promptText)) return;
+
+    pendingCodTransfers.add(shipmentId);
+    if (triggerButton) {
+        triggerButton.disabled = true;
+        triggerButton.textContent = "جارٍ تسجيل التحويل...";
     }
     try {
-        const report = await apiRequest(`/api/financial-cycles/${currentFinanceReport.cycle.month}/shipments/${encodeURIComponent(shipmentId)}`, {
-            method: "PUT", body: JSON.stringify({ capitalEur, expensesEur })
-        });
-        currentFinanceReport = report;
-        renderFinanceCycle(report);
-        setStatus("financeStatus", "تم حفظ الحسابات المالية للشحنة.");
-        showToast("تم حفظ رأس المال ومصاريف الشحنة.");
-    } catch (error) { setStatus("financeStatus", error.message, true); showToast(error.message, true); }
+        const result = await apiRequest(`/api/financial-reports/cod/${encodeURIComponent(shipmentId)}/transfer`, { method: "PUT", body: JSON.stringify({}) });
+        showToast(`تم تسجيل تحويل حصة نوى: ${financeMoney(result.transferredAmountEur)}.`);
+        await loadFinanceCycle();
+    } catch (error) {
+        showToast(error.message, true);
+    } finally {
+        pendingCodTransfers.delete(shipmentId);
+        if (triggerButton?.isConnected) {
+            triggerButton.disabled = false;
+            triggerButton.textContent = "تأكيد تحويل حصة نوى";
+        }
+    }
 }
-
 async function closeFinanceCycle() {
     if (!currentFinanceReport || currentFinanceReport.cycle.status === "closed") return;
-    const summary = currentFinanceReport.summary;
-    const confirmed = confirm(`تأكيد إغلاق دورة ${currentFinanceReport.cycle.month}؟\nصافي الربح: ${financeMoney(summary.netProfitEur)}\nبعد الإغلاق لن يمكن تعديل حسابات الدورة من الواجهة.`);
-    if (!confirmed) return;
+    const zeroValueCod = (currentFinanceReport.cod.shipments || []).filter(item =>
+        Number(item.expectedCodEur || 0) <= 0
+    );
+    if (zeroValueCod.length) {
+        const message = `لا يمكن إغلاق الدورة حالياً: يوجد ${zeroValueCod.length} شحنة COD بقيمة تحصيل صفرية. نسخة Worker الحالية ترسل الحالة not_required بينما قيد D1 يسمح فقط بـ pending أو collected. يجب إصلاح توافق Worker قبل الإغلاق. لم يتم إجراء أي تغيير على الدورة.`;
+        setStatus("financeStatus", message, true);
+        showToast("تعذر الإغلاق بسبب تعارض حالة COD الصفرية مع قاعدة البيانات.", true);
+        return;
+    }
+    const totalProfit = Number(currentFinanceReport.office.summary.netProfitEur || 0) + Number(currentFinanceReport.cod.summary.netProfitEur || 0);
+    if (!confirm(`تأكيد إغلاق دورة ${currentFinanceReport.cycle.month}؟\nنتيجة المكتب: ${financeMoney(currentFinanceReport.office.summary.netProfitEur)}\nنتيجة COD: ${financeMoney(currentFinanceReport.cod.summary.netProfitEur)}\nالإجمالي: ${financeMoney(totalProfit)}\nلن يمكن تعديل الحسابات بعد الإغلاق.`)) return;
     $("closeFinanceCycle").disabled = true;
     try {
-        const report = await apiRequest(`/api/financial-cycles/${currentFinanceReport.cycle.month}/close`, {
-            method: "POST", body: JSON.stringify({})
-        });
-        currentFinanceReport = report;
-        renderFinanceCycle(report);
-        setStatus("financeStatus", "تم إغلاق الدورة وحفظ لقطة توزيع الأرباح.");
-        showToast("تم اعتماد الدورة المالية بنجاح.");
-        await loadFinanceHistory();
-    } catch (error) { setStatus("financeStatus", error.message, true); showToast(error.message, true); }
+        const report = await apiRequest(`/api/financial-reports/${currentFinanceReport.cycle.month}/close`, { method: "POST", body: JSON.stringify({}) });
+        renderFinanceCycle(report); showToast("تم إغلاق الدورة وحفظ التقريرين ونسب التوزيع."); setStatus("financeStatus", "تم اعتماد الدورة المالية."); await loadFinanceHistory();
+    } catch (error) { showToast(error.message, true); setStatus("financeStatus", error.message, true); }
     finally { $("closeFinanceCycle").disabled = currentFinanceReport?.cycle.status === "closed"; }
+}
+async function reopenFinanceCycle() {
+    if (!currentFinanceReport || currentFinanceReport.cycle.status !== "closed") return;
+    if (currentFinanceReport.cycle.legacyClosed) {
+        showToast("لا يمكن إعادة فتح دورة تاريخية من النظام السابق.", true);
+        return;
+    }
+
+    const month = currentFinanceReport.cycle.month;
+    const confirmed = confirm(
+        `تنبيه: أنت على وشك إعادة فتح دورة ${month}.\\n` +
+        "ستبقى اللقطات والسجلات القديمة محفوظة دون حذف، لكن التقرير بعد الفتح سيُعاد احتسابه من البيانات الحالية. " +
+        "يمكنك تعديل المصاريف والتكاليف ثم إغلاق الدورة مجدداً لاعتماد لقطة محدثة.\\n\\n" +
+        "هل تريد المتابعة؟"
+    );
+    if (!confirmed) return;
+
+    const button = $("reopenFinanceCycle");
+    button.disabled = true;
+    button.textContent = "جارٍ إعادة الفتح...";
+    setStatus("financeStatus", `جارٍ إعادة فتح دورة ${month}...`);
+
+    try {
+        const report = await apiRequest(`/api/financial-reports/${encodeURIComponent(month)}/reopen`, {
+            method: "POST",
+            body: JSON.stringify({})
+        });
+        if (!report?.cycle || report.cycle.status !== "draft" || !report?.office?.summary || !report?.cod?.summary) {
+            throw new Error("لم يُرجع الخادم تقريراً مفتوحاً كاملاً. أعد تحميل التقرير للتحقق من حالة الدورة.");
+        }
+
+        renderFinanceCycle(report);
+        setStatus("financeStatus", `تمت إعادة فتح دورة ${month}. اللقطات السابقة ما زالت محفوظة.`);
+        showToast(`تمت إعادة فتح دورة ${month} بنجاح.`);
+        await loadFinanceHistory();
+    } catch (error) {
+        setStatus("financeStatus", error.message, true);
+        showToast(error.message, true);
+    } finally {
+        button.disabled = false;
+        if (currentFinanceReport?.cycle.status === "closed") {
+            button.hidden = false;
+            button.textContent = "إعادة فتح الدورة";
+        }
+    }
 }
 
 function setupFinance() {
@@ -553,27 +587,37 @@ function setupFinance() {
     $("activateFinanceToken").addEventListener("click", () => {
         const token = $("financeAdminToken").value.trim();
         if (!token) { setStatus("financeStatus", "أدخل مفتاح حماية المحاسبة أولاً.", true); return; }
-        sessionStorage.setItem("asfaar_nawa_finance_token", token);
-        loadFinanceCycle();
+        sessionStorage.setItem("asfaar_nawa_finance_token", token); loadFinanceCycle();
     });
     $("printFinance").addEventListener("click", () => window.print());
     $("reloadFinance").addEventListener("click", loadFinanceCycle);
     $("reloadFinanceHistory").addEventListener("click", loadFinanceHistory);
+    $("financeMonth").addEventListener("change", loadFinanceCycle);
+    $("saveOfficeExpenses").addEventListener("click", () => saveSegmentExpenses("office"));
+    $("saveCodExpenses").addEventListener("click", () => saveSegmentExpenses("cod"));
+    $("closeFinanceCycle").addEventListener("click", closeFinanceCycle);
+    $("reopenFinanceCycle").addEventListener("click", reopenFinanceCycle);
     $("financeHistoryBody").addEventListener("click", event => {
         const button = event.target.closest("[data-view-finance-month]");
-        if (!button) return;
-        $("financeMonth").value = button.dataset.viewFinanceMonth;
-        loadFinanceCycle();
+        if (button) { $("financeMonth").value = button.dataset.viewFinanceMonth; loadFinanceCycle(); }
     });
-    $("financeMonth").addEventListener("change", loadFinanceCycle);
-    $("saveCycleExpenses").addEventListener("click", saveCycleExpenses);
-    $("closeFinanceCycle").addEventListener("click", closeFinanceCycle);
-    $("financeShipmentsBody").addEventListener("click", event => {
-        const button = event.target.closest("[data-save-shipment-finance]");
-        if (button) saveShipmentFinance(button.dataset.saveShipmentFinance);
+    $("officeShipmentsBody").addEventListener("click", event => {
+        const button = event.target.closest("[data-save-office-shipment]");
+        if (button) saveShipmentFinance(button.dataset.saveOfficeShipment);
+    });
+    $("codShipmentsBody").addEventListener("click", event => {
+        const save = event.target.closest("[data-save-cod-shipment]");
+        const collect = event.target.closest("[data-record-cod-collection]");
+        const transfer = event.target.closest("[data-record-cod-transfer]");
+        if (save) saveShipmentFinance(save.dataset.saveCodShipment);
+        if (collect) recordCodCollection(collect.dataset.recordCodCollection);
+        if (transfer) recordCodTransfer(transfer.dataset.recordCodTransfer);
+    });
+    $("lateCodSettlementsBody").addEventListener("click", event => {
+        const transfer = event.target.closest("[data-record-late-cod-transfer]");
+        if (transfer) recordCodTransfer(transfer.dataset.recordLateCodTransfer, true, transfer);
     });
     if (sessionStorage.getItem("asfaar_nawa_finance_token")) {
-        $("financeCycleStatus").textContent = "مفتاح الحماية محفوظ لهذه الجلسة؛ جارٍ تحميل الدورة.";
-        loadFinanceCycle();
+        $("financeCycleStatus").textContent = "مفتاح الحماية محفوظ لهذه الجلسة؛ جارٍ تحميل التقارير."; loadFinanceCycle();
     }
 }

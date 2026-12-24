@@ -1758,61 +1758,15 @@ async function savePricing(request, env) {
 ========================================================= */
 
 async function getProfitShares(env) {
-    const row = await env.asfaar_nawa_db.prepare(`
-        SELECT branch_share_bp, developer_share_bp, owner_share_bp, updated_at
-        FROM profit_share_settings
-        WHERE id = 1
-    `).first();
-
-    if (!row) {
-        return successResponse({ configured: false, shares: null });
-    }
-
     return successResponse({
         configured: true,
-        shares: {
-            branchPercent: row.branch_share_bp / 100,
-            developerPercent: row.developer_share_bp / 100,
-            ownerPercent: row.owner_share_bp / 100,
-            updatedAt: row.updated_at
-        }
+        shares: { branchPercent: 50, developerPercent: 15, ownerPercent: 35, fixed: true }
     });
 }
 
 async function saveProfitShares(request, env) {
-    const body = await readJSON(request);
-    const shares = body.shares && typeof body.shares === "object" ? body.shares : body;
-
-    const branch = numberOrNull(shares.branchPercent, "نسبة الفرع");
-    const developer = numberOrNull(shares.developerPercent, "نسبة المطور");
-    const owner = numberOrNull(shares.ownerPercent, "نسبة المالك");
-
-    for (const [label, value] of [["الفرع", branch], ["المطور", developer], ["المالك", owner]]) {
-        if (value > 100) throw new RequestError(`نسبة ${label} لا يمكن أن تتجاوز 100%`, 400);
-        if (Math.round(value * 100) !== value * 100) {
-            throw new RequestError(`نسبة ${label} يجب ألا تتجاوز منزلتين عشريتين`, 400);
-        }
-    }
-
-    const totalBp = Math.round(branch * 100) + Math.round(developer * 100) + Math.round(owner * 100);
-    if (totalBp !== 10000) {
-        throw new RequestError(`مجموع النسب يجب أن يساوي 100%، والمجموع الحالي ${((branch + developer + owner)).toFixed(2)}%`, 400);
-    }
-
-    await env.asfaar_nawa_db.prepare(`
-        INSERT INTO profit_share_settings
-            (id, branch_share_bp, developer_share_bp, owner_share_bp, updated_at)
-        VALUES (1, ?, ?, ?, ?)
-        ON CONFLICT(id) DO UPDATE SET
-            branch_share_bp = excluded.branch_share_bp,
-            developer_share_bp = excluded.developer_share_bp,
-            owner_share_bp = excluded.owner_share_bp,
-            updated_at = excluded.updated_at
-    `).bind(Math.round(branch * 100), Math.round(developer * 100), Math.round(owner * 100), nowISO()).run();
-
-    return await getProfitShares(env);
+    throw new RequestError("نسب توزيع الأرباح ثابتة: الفرع 50%، المطور 15%، المركز 35%، ولا يمكن تعديلها من API.", 409);
 }
-
 
 
 /* =========================================================
@@ -1942,11 +1896,11 @@ async function getFinancialCycle(env, month) {
     const totalExpenses = cycle.status === "closed" ? Number(cycle.expenses_total_eur) || 0 : shipmentExpenses + generalExpenses;
     const netProfit = cycle.status === "closed" ? Number(cycle.net_profit_eur) || 0 : collected - capital - totalExpenses;
 
-    const currentShares = shareSettings ? {
-        branchPercent: shareSettings.branch_share_bp / 100,
-        developerPercent: shareSettings.developer_share_bp / 100,
-        ownerPercent: shareSettings.owner_share_bp / 100
-    } : null;
+    const currentShares = {
+        branchPercent: 50,
+        developerPercent: 15,
+        ownerPercent: 35
+    };
     const savedShareRows = savedShares.results || [];
     const shares = cycle.status === "closed"
         ? savedShareRows.map(row => ({ beneficiary: row.beneficiary, percent: row.share_bp / 100, amountEur: row.amount_eur }))
@@ -2143,7 +2097,10 @@ async function financialCycleRouter(request, env, url) {
     }
     const closeMatch = path.match(/^\/api\/financial-cycles\/(\d{4}-(?:0[1-9]|1[0-2]))\/close$/);
     if (closeMatch && method === "POST") {
-        return await closeFinancialCycle(closeMatch[1], request, env);
+        throw new RequestError(
+            "تم إيقاف مسار الإغلاق القديم لحماية الدورة من الإغلاق دون حفظ التقسيم المحاسبي. استخدم مسار /api/financial-reports/:month/close.",
+            409
+        );
     }
     const monthMatch = path.match(/^\/api\/financial-cycles\/(\d{4}-(?:0[1-9]|1[0-2]))$/);
     if (monthMatch && (method === "GET" || method === "PUT")) {
@@ -2152,6 +2109,498 @@ async function financialCycleRouter(request, env, url) {
             : await updateFinancialCycle(monthMatch[1], request, env);
     }
     return errorResponse("الطريقة أو المسار غير مدعوم للدورة المالية", 405);
+}
+
+
+
+/* =========================================================
+   SPLIT FINANCIAL REPORTS (OFFICE / EUROPE COD)
+   New tables are created by the accompanying migration SQL.
+   Existing monthly cycle snapshots remain untouched.
+========================================================= */
+
+const NAWA_FIXED_PROFIT_SHARES = Object.freeze({ branch: 50, developer: 15, owner: 35 });
+
+function financePaymentType(shipmentData) {
+    return shipmentData?.paymentMethod === "cod" ? "cod" : "office";
+}
+
+function financeLocalMonth(dateValue = new Date()) {
+    const date = new Date(dateValue);
+    const local = new Date(date.getTime() + 3 * 60 * 60 * 1000);
+    return `${local.getUTCFullYear()}-${String(local.getUTCMonth() + 1).padStart(2, "0")}`;
+}
+
+function financeSegmentSummary(items, type, generalExpenses) {
+    const active = items.filter(item => !item.cancelled);
+    const sum = key => active.reduce((total, item) => total + Number(item[key] || 0), 0);
+    const sales = sum("totalEur");
+    const collected = sum("collectedEur");
+    const outstanding = sum("outstandingEur");
+    const capital = sum("capitalEur");
+    const shipmentExpenses = sum("expensesEur");
+    const expenses = shipmentExpenses + generalExpenses;
+    // Office revenue is cash received. COD revenue is recognized once at shipment creation;
+    // later COD collection is settlement of the receivable and never creates new profit.
+    const netProfit = (type === "cod" ? sales : collected) - capital - expenses;
+    const distributable = Math.max(0, netProfit);
+    const positiveShipmentProfit = active.reduce((total, item) => total + Math.max(0, Number(item.netProfitEur || 0)), 0);
+    const shares = Object.entries(NAWA_FIXED_PROFIT_SHARES).map(([beneficiary, percent]) => ({
+        beneficiary, percent, amountEur: distributable * percent / 100
+    }));
+    for (const item of items) {
+        const positive = Math.max(0, Number(item.netProfitEur || 0));
+        const allocatedProfit = positiveShipmentProfit > 0 ? distributable * positive / positiveShipmentProfit : 0;
+        item.branchDueEur = allocatedProfit * NAWA_FIXED_PROFIT_SHARES.branch / 100;
+    }
+    return {
+        shipmentCount: items.length,
+        activeShipmentCount: active.length,
+        cancelledShipmentCount: items.length - active.length,
+        salesTotalEur: sales,
+        collectedTotalEur: collected,
+        outstandingTotalEur: outstanding,
+        capitalTotalEur: capital,
+        shipmentExpensesEur: shipmentExpenses,
+        generalExpensesEur: generalExpenses,
+        expensesTotalEur: expenses,
+        netProfitEur: netProfit,
+        distributableProfitEur: distributable,
+        shares
+    };
+}
+
+async function getSplitFinancialReport(env, month) {
+    const cycle = await ensureFinancialCycle(env, month);
+    const bounds = monthBounds(month);
+    const [shipmentRows, segmentSettings, savedSummaries, savedShares, settlements] = await Promise.all([
+        env.asfaar_nawa_db.prepare(`
+            SELECT s.id, s.shipment_number, s.country, s.status, s.created_at,
+                   s.shipment_category, s.shipment_data,
+                   COALESCE(f.capital_eur, 0) AS capital_eur,
+                   COALESCE(f.expenses_eur, 0) AS expenses_eur,
+                   r.payment_value AS receiver_payment_value
+            FROM shipments s
+            LEFT JOIN shipment_financials f ON f.shipment_id = s.id
+            LEFT JOIN receivers r ON r.shipment_id = s.id
+            WHERE s.created_at >= ? AND s.created_at < ?
+            ORDER BY s.created_at ASC, s.shipment_number ASC
+        `).bind(bounds.start, bounds.next).all(),
+        env.asfaar_nawa_db.prepare(`SELECT payment_method, general_expenses_eur, notes
+            FROM monthly_financial_cycle_segment_settings WHERE cycle_id = ?`).bind(cycle.id).all(),
+        env.asfaar_nawa_db.prepare(`SELECT * FROM monthly_financial_cycle_segment_summaries WHERE cycle_id = ?`).bind(cycle.id).all(),
+        env.asfaar_nawa_db.prepare(`SELECT payment_method, beneficiary, share_bp, amount_eur
+            FROM monthly_financial_cycle_segment_shares WHERE cycle_id = ?`).bind(cycle.id).all(),
+        env.asfaar_nawa_db.prepare(`SELECT shipment_id, collected_amount_eur, collection_status, collected_at,
+            settlement_month, transfer_status, transferred_amount_eur, transferred_at
+            FROM nawa_cod_settlements`).all()
+    ]);
+
+    const settlementMap = new Map((settlements.results || []).map(row => [row.shipment_id, row]));
+    const settingsMap = new Map((segmentSettings.results || []).map(row => [row.payment_method, row]));
+    const live = (shipmentRows.results || []).map(row => {
+        let data = {};
+        try { data = JSON.parse(row.shipment_data || "{}"); } catch { data = {}; }
+        const type = financePaymentType(data);
+        const total = Math.max(0, Number(data.totalEuro) || 0);
+        const cancelled = row.status === "cancelled";
+        const settlement = type === "cod" ? settlementMap.get(row.id) : null;
+        const expectedCod = row.receiver_payment_value === null || row.receiver_payment_value === undefined
+            ? total : Math.min(total, Math.max(0, Number(row.receiver_payment_value) || 0));
+        const collected = type === "cod"
+            ? (settlement?.collection_status === "collected" ? Math.min(expectedCod, Number(settlement.collected_amount_eur) || 0) : 0)
+            : Math.min(total, Math.max(0, Number(data.actualPaid) || 0));
+        const capital = Math.max(0, Number(row.capital_eur) || 0);
+        const expenses = Math.max(0, Number(row.expenses_eur) || 0);
+        const revenueBasis = type === "cod" ? total : collected;
+        return {
+            id: row.id, shipmentNumber: row.shipment_number, country: row.country,
+            status: row.status, createdAt: row.created_at, shipmentCategory: row.shipment_category,
+            paymentType: type, totalEur: cancelled ? 0 : total,
+            expectedCodEur: expectedCod,
+            collectedEur: cancelled ? 0 : collected,
+            outstandingEur: cancelled ? 0 : Math.max(0, (type === "cod" ? expectedCod : total) - collected),
+            capitalEur: capital, expensesEur: expenses,
+            netProfitEur: cancelled ? 0 : revenueBasis - capital - expenses,
+            cancelled,
+            collectionStatus: expectedCod <= 0 ? "not_required" : (settlement?.collection_status || "pending"),
+            collectedAt: settlement?.collected_at || null,
+            settlementMonth: settlement?.settlement_month || null,
+            transferStatus: settlement?.transfer_status || "pending",
+            transferredAmountEur: Number(settlement?.transferred_amount_eur) || 0,
+            transferredAt: settlement?.transferred_at || null
+        };
+    });
+
+    const hasSplitSnapshots = cycle.status === "closed" && (savedSummaries.results || []).length > 0;
+    let officeItems, codItems, summaries = {}, shareMap = new Map();
+    let legacyClosed = false;
+    if (hasSplitSnapshots) {
+        const snapshots = await env.asfaar_nawa_db.prepare(`SELECT * FROM monthly_financial_cycle_segment_shipments
+            WHERE cycle_id = ? ORDER BY created_at ASC, shipment_number ASC`).bind(cycle.id).all();
+        const rows = snapshots.results || [];
+        const convert = row => {
+            const item = {
+                id: row.shipment_id, shipmentNumber: row.shipment_number, country: row.country,
+                status: row.status, createdAt: row.created_at, paymentType: row.payment_method,
+                totalEur: Number(row.sales_total_eur) || 0,
+                collectedEur: Number(row.collected_total_eur) || 0,
+                outstandingEur: Number(row.outstanding_total_eur) || 0,
+                capitalEur: Number(row.capital_eur) || 0,
+                expensesEur: Number(row.expenses_eur) || 0,
+                netProfitEur: Number(row.net_profit_eur) || 0,
+                cancelled: Boolean(row.cancelled), expectedCodEur: Number(row.expected_cod_eur) || 0,
+                // D1 permits only pending/collected in the snapshot; reconstruct UI-only state from amount.
+                collectionStatus: Number(row.expected_cod_eur) <= 0 ? "not_required" : (row.collection_status || "pending"),
+                collectedAt: row.collected_at || null,
+                settlementMonth: row.settlement_month || null, transferStatus: row.transfer_status || "pending",
+                transferredAmountEur: Number(row.transferred_amount_eur) || 0, transferredAt: row.transferred_at || null
+            };
+            return item;
+        };
+        officeItems = rows.filter(row => row.payment_method === "office").map(convert);
+        codItems = rows.filter(row => row.payment_method === "cod").map(convert);
+        for (const row of savedSummaries.results || []) summaries[row.payment_method] = row;
+        for (const row of savedShares.results || []) {
+            const key = `${row.payment_method}:${row.beneficiary}`;
+            shareMap.set(key, { beneficiary: row.beneficiary, percent: row.share_bp / 100, amountEur: Number(row.amount_eur) || 0 });
+        }
+        // Settlement flags are operational state and may change after the financial cycle closes.
+        for (const item of codItems) {
+            const current = settlementMap.get(item.id);
+            if (current) {
+                item.collectionStatus = current.collection_status;
+                item.settlementAmountEur = Number(current.collected_amount_eur) || 0;
+                item.collectedAt = current.collected_at;
+                item.settlementMonth = current.settlement_month;
+                item.transferStatus = current.transfer_status;
+                item.transferredAmountEur = Number(current.transferred_amount_eur) || 0;
+                item.transferredAt = current.transferred_at;
+            }
+        }
+    } else {
+        officeItems = live.filter(item => item.paymentType === "office");
+        codItems = live.filter(item => item.paymentType === "cod");
+        legacyClosed = cycle.status === "closed";
+    }
+
+    const officeGeneral = Number(settingsMap.get("office")?.general_expenses_eur) || 0;
+    const codGeneral = Number(settingsMap.get("cod")?.general_expenses_eur) || 0;
+    const officeSummary = hasSplitSnapshots ? {
+        shipmentCount: Number(summaries.office?.shipment_count) || officeItems.length,
+        activeShipmentCount: officeItems.filter(x => !x.cancelled).length,
+        cancelledShipmentCount: officeItems.filter(x => x.cancelled).length,
+        salesTotalEur: Number(summaries.office?.sales_total_eur) || 0,
+        collectedTotalEur: Number(summaries.office?.collected_total_eur) || 0,
+        outstandingTotalEur: Number(summaries.office?.outstanding_total_eur) || 0,
+        capitalTotalEur: Number(summaries.office?.capital_total_eur) || 0,
+        shipmentExpensesEur: Number(summaries.office?.shipment_expenses_eur) || 0,
+        generalExpensesEur: Number(summaries.office?.general_expenses_eur) || 0,
+        expensesTotalEur: Number(summaries.office?.expenses_total_eur) || 0,
+        netProfitEur: Number(summaries.office?.net_profit_eur) || 0,
+        distributableProfitEur: Math.max(0, Number(summaries.office?.net_profit_eur) || 0),
+        shares: ["branch", "developer", "owner"].map(b => shareMap.get(`office:${b}`)).filter(Boolean)
+    } : financeSegmentSummary(officeItems, "office", officeGeneral);
+    const codSummary = hasSplitSnapshots ? {
+        shipmentCount: Number(summaries.cod?.shipment_count) || codItems.length,
+        activeShipmentCount: codItems.filter(x => !x.cancelled).length,
+        cancelledShipmentCount: codItems.filter(x => x.cancelled).length,
+        salesTotalEur: Number(summaries.cod?.sales_total_eur) || 0,
+        collectedTotalEur: Number(summaries.cod?.collected_total_eur) || 0,
+        outstandingTotalEur: Number(summaries.cod?.outstanding_total_eur) || 0,
+        capitalTotalEur: Number(summaries.cod?.capital_total_eur) || 0,
+        shipmentExpensesEur: Number(summaries.cod?.shipment_expenses_eur) || 0,
+        generalExpensesEur: Number(summaries.cod?.general_expenses_eur) || 0,
+        expensesTotalEur: Number(summaries.cod?.expenses_total_eur) || 0,
+        netProfitEur: Number(summaries.cod?.net_profit_eur) || 0,
+        distributableProfitEur: Math.max(0, Number(summaries.cod?.net_profit_eur) || 0),
+        shares: ["branch", "developer", "owner"].map(b => shareMap.get(`cod:${b}`)).filter(Boolean)
+    } : financeSegmentSummary(codItems, "cod", codGeneral);
+
+    // Allocate the fixed branch share across positive shipment contributions only.
+    for (const [items, summary] of [[officeItems, officeSummary], [codItems, codSummary]]) {
+        const positiveTotal = items.reduce((total, item) => total + Math.max(0, Number(item.netProfitEur) || 0), 0);
+        for (const item of items) {
+            if (item.branchDueEur === undefined) {
+                const positive = Math.max(0, Number(item.netProfitEur) || 0);
+                const allocated = positiveTotal > 0 ? Math.max(0, Number(summary.netProfitEur) || 0) * positive / positiveTotal : 0;
+                item.branchDueEur = allocated * NAWA_FIXED_PROFIT_SHARES.branch / 100;
+            }
+        }
+    }
+
+    // For legacy closed cycles, never recalculate or split historic totals from live shipment data.
+    if (legacyClosed) {
+        officeSummary.legacyUnavailable = true;
+        codSummary.legacyUnavailable = true;
+    }
+
+    const lateSettlements = (settlements.results || []).filter(row => row.collection_status === "collected" && row.settlement_month === month)
+        .map(row => row.shipment_id);
+    let lateRows = [];
+    if (lateSettlements.length) {
+        const placeholders = lateSettlements.map(() => "?").join(",");
+        const late = await env.asfaar_nawa_db.prepare(`SELECT id, shipment_number, country, created_at FROM shipments
+            WHERE id IN (${placeholders}) AND created_at < ? ORDER BY created_at ASC`).bind(...lateSettlements, bounds.start).all();
+        const byId = new Map((settlements.results || []).map(row => [row.shipment_id, row]));
+        lateRows = (late.results || []).map(row => {
+            const state = byId.get(row.id);
+            return { shipmentId: row.id, shipmentNumber: row.shipment_number, country: row.country,
+                createdAt: row.created_at, collectedAt: state.collected_at, amountEur: Number(state.collected_amount_eur) || 0,
+                transferStatus: state.transfer_status, transferredAmountEur: Number(state.transferred_amount_eur) || 0 };
+        });
+    }
+
+    return successResponse({
+        cycle: { id: cycle.id, month, periodStart: cycle.period_start, periodEnd: cycle.period_end,
+            status: cycle.status, closedAt: cycle.closed_at, legacyClosed },
+        fixedShares: NAWA_FIXED_PROFIT_SHARES,
+        office: { summary: officeSummary, shipments: officeItems, generalExpensesEur: officeGeneral,
+            notes: settingsMap.get("office")?.notes || "" },
+        cod: { summary: codSummary, shipments: codItems, generalExpensesEur: codGeneral,
+            notes: settingsMap.get("cod")?.notes || "" },
+        lateSettlements: lateRows
+    });
+}
+
+async function updateSplitSegment(month, type, request, env) {
+    if (!['office', 'cod'].includes(type)) throw new RequestError("نوع التقرير غير صالح", 400);
+    const cycle = await ensureFinancialCycle(env, month);
+    if (cycle.status === "closed") throw new RequestError("هذه الدورة مغلقة ولا يمكن تعديل مصاريفها", 409);
+    const body = await readJSON(request);
+    const expenses = financeNumber(body.generalExpensesEur, "المصاريف العامة");
+    const notes = typeof body.notes === "string" ? body.notes.trim().slice(0, 2000) : "";
+    await env.asfaar_nawa_db.prepare(`INSERT INTO monthly_financial_cycle_segment_settings
+        (id, cycle_id, payment_method, general_expenses_eur, notes, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?)
+        ON CONFLICT(cycle_id, payment_method) DO UPDATE SET
+        general_expenses_eur = excluded.general_expenses_eur, notes = excluded.notes, updated_at = excluded.updated_at`)
+        .bind(generateId(), cycle.id, type, expenses, notes, nowISO()).run();
+    return await getSplitFinancialReport(env, month);
+}
+
+async function recordCodCollection(shipmentId, request, env) {
+    const body = await readJSON(request);
+    const amount = financeNumber(body.amountEur, "مبلغ التحصيل");
+    const row = await env.asfaar_nawa_db.prepare(`SELECT s.id, s.status, s.shipment_data, r.payment_value AS receiver_payment_value
+        FROM shipments s LEFT JOIN receivers r ON r.shipment_id = s.id WHERE s.id = ?`).bind(shipmentId).first();
+    if (!row) return errorResponse("الشحنة غير موجودة", 404);
+    let data = {}; try { data = JSON.parse(row.shipment_data || "{}"); } catch {}
+    if (financePaymentType(data) !== "cod") throw new RequestError("هذه الشحنة ليست من شحنات الدفع عند الاستلام", 400);
+    if (row.status === "cancelled") throw new RequestError("لا يمكن تسجيل تحصيل لشحنة ملغاة", 409);
+    const total = Math.max(0, Number(data.totalEuro) || 0);
+    const expected = row.receiver_payment_value === null || row.receiver_payment_value === undefined
+        ? total : Math.min(total, Math.max(0, Number(row.receiver_payment_value) || 0));
+    if (expected <= 0) throw new RequestError("هذه الشحنة لا يوجد عليها مبلغ مطلوب للتحصيل", 409);
+    if (amount <= 0 || Math.abs(amount - expected) > 0.01) throw new RequestError(`يجب تسجيل كامل مبلغ التحصيل المتوقع (${expected.toFixed(2)} €) في قيد واحد`, 400);
+    const existing = await env.asfaar_nawa_db.prepare(`SELECT collection_status FROM nawa_cod_settlements WHERE shipment_id = ?`).bind(shipmentId).first();
+    if (existing?.collection_status === "collected") throw new RequestError("تم تسجيل تحصيل هذه الشحنة مسبقاً؛ لا يمكن تكراره أو استبدال قيمته", 409);
+    const month = financeLocalMonth();
+    const inserted = await env.asfaar_nawa_db.prepare(`INSERT INTO nawa_cod_settlements
+        (shipment_id, collected_amount_eur, collection_status, collected_at, settlement_month,
+         transfer_status, transferred_amount_eur, created_at, updated_at)
+        VALUES (?, ?, 'collected', ?, ?, 'pending', 0, ?, ?)
+        ON CONFLICT(shipment_id) DO NOTHING RETURNING shipment_id`)
+        .bind(shipmentId, amount, nowISO(), month, nowISO(), nowISO()).first();
+    if (!inserted) throw new RequestError("تم تسجيل تحصيل هذه الشحنة مسبقاً؛ لم يُنشأ قيد مكرر", 409);
+    return successResponse({ shipmentId, collectionStatus: "collected", amountEur: amount, settlementMonth: month });
+}
+
+async function recordCodTransfer(shipmentId, request, env) {
+    const existing = await env.asfaar_nawa_db.prepare(`SELECT collection_status, transfer_status
+        FROM nawa_cod_settlements WHERE shipment_id = ?`).bind(shipmentId).first();
+    if (!existing || existing.collection_status !== "collected") throw new RequestError("يجب تسجيل تحصيل المبلغ أولاً قبل تحويل مستحقات الفرع", 409);
+    if (existing.transfer_status === "transferred") throw new RequestError("تم تسجيل تحويل مستحقات هذه الشحنة مسبقاً", 409);
+    const shipment = await env.asfaar_nawa_db.prepare(`SELECT created_at FROM shipments WHERE id = ?`).bind(shipmentId).first();
+    if (!shipment) return errorResponse("الشحنة غير موجودة", 404);
+    const month = financeLocalMonth(new Date(shipment.created_at));
+    const reportResponse = await getSplitFinancialReport(env, month);
+    const report = (await reportResponse.json()).data;
+    if (report.cycle.legacyClosed) throw new RequestError("هذه دورة تاريخية مغلقة قبل فصل المحاسبة؛ لا يمكن اعتماد حصة تحويل تلقائية لها. يلزم تسوية يدوية خارج التقرير دون تعديل الدورة.", 409);
+    if (report.cycle.status !== "closed") throw new RequestError("يجب إغلاق الدورة المالية أولاً لاعتماد حصة فرع نوى", 409);
+    const item = report.cod.shipments.find(x => x.id === shipmentId);
+    if (!item) throw new RequestError("لم يتم العثور على الشحنة ضمن تقرير COD", 404);
+    const amount = Math.max(0, Number(item.branchDueEur) || 0);
+    if (amount <= 0) throw new RequestError("لا توجد حصة ربح موجبة مستحقة لفرع نوى على هذه الشحنة؛ لا يُسجل تحويل عند وجود خسارة أو نتيجة صفرية", 409);
+    const updated = await env.asfaar_nawa_db.prepare(`UPDATE nawa_cod_settlements SET transfer_status = 'transferred',
+        transferred_amount_eur = ?, transferred_at = ?, updated_at = ?
+        WHERE shipment_id = ? AND transfer_status = 'pending' RETURNING shipment_id`)
+        .bind(amount, nowISO(), nowISO(), shipmentId).first();
+    if (!updated) throw new RequestError("تم تسجيل تحويل مستحقات هذه الشحنة مسبقاً؛ لم يُنشأ تحويل مكرر", 409);
+    return successResponse({ shipmentId, transferStatus: "transferred", transferredAmountEur: amount });
+}
+
+async function reopenSplitFinancialCycle(month, env) {
+    const cycle = await ensureFinancialCycle(env, month);
+    if (cycle.status !== "closed") throw new RequestError("الدورة ليست مغلقة؛ لا تحتاج إلى إعادة فتح", 409);
+
+    const snapshotCheck = await env.asfaar_nawa_db.prepare(`
+        SELECT COUNT(*) AS summary_count
+        FROM monthly_financial_cycle_segment_summaries
+        WHERE cycle_id = ?
+    `).bind(cycle.id).first();
+    if (Number(snapshotCheck?.summary_count || 0) !== 2) {
+        throw new RequestError("تعذر إعادة فتح الدورة: لقطات القسمين الماليين غير مكتملة. لم يتم تغيير أي بيانات.", 409);
+    }
+
+    const updated = await env.asfaar_nawa_db.prepare(`
+        UPDATE monthly_financial_cycles
+        SET status = 'draft', closed_at = NULL, updated_at = ?
+        WHERE id = ? AND status = 'closed'
+        RETURNING id
+    `).bind(nowISO(), cycle.id).first();
+    if (!updated) throw new RequestError("تعذر إعادة فتح الدورة؛ ربما تغيرت حالتها في طلب آخر", 409);
+
+    return await getSplitFinancialReport(env, month);
+}
+
+async function closeSplitFinancialCycle(month, env) {
+    const cycle = await ensureFinancialCycle(env, month);
+    if (cycle.status === "closed") throw new RequestError("الدورة مغلقة مسبقاً", 409);
+    const reportResponse = await getSplitFinancialReport(env, month);
+    const report = (await reportResponse.json()).data;
+    const statements = [];
+    const allItems = [...report.office.shipments, ...report.cod.shipments];
+
+    for (const type of ["office", "cod"]) {
+        const segment = report[type];
+        const summary = segment.summary;
+        statements.push(env.asfaar_nawa_db.prepare(`INSERT INTO monthly_financial_cycle_segment_summaries
+            (id, cycle_id, payment_method, shipment_count, sales_total_eur, collected_total_eur,
+             outstanding_total_eur, capital_total_eur, shipment_expenses_eur, general_expenses_eur,
+             expenses_total_eur, net_profit_eur, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(cycle_id, payment_method) DO UPDATE SET
+                shipment_count = excluded.shipment_count,
+                sales_total_eur = excluded.sales_total_eur,
+                collected_total_eur = excluded.collected_total_eur,
+                outstanding_total_eur = excluded.outstanding_total_eur,
+                capital_total_eur = excluded.capital_total_eur,
+                shipment_expenses_eur = excluded.shipment_expenses_eur,
+                general_expenses_eur = excluded.general_expenses_eur,
+                expenses_total_eur = excluded.expenses_total_eur,
+                net_profit_eur = excluded.net_profit_eur,
+                created_at = excluded.created_at`)
+            .bind(generateId(), cycle.id, type, summary.shipmentCount, summary.salesTotalEur,
+                summary.collectedTotalEur, summary.outstandingTotalEur, summary.capitalTotalEur,
+                summary.shipmentExpensesEur, summary.generalExpensesEur, summary.expensesTotalEur,
+                summary.netProfitEur, nowISO()));
+
+        for (const item of segment.shipments) {
+            statements.push(env.asfaar_nawa_db.prepare(`INSERT INTO monthly_financial_cycle_segment_shipments
+                (id, cycle_id, payment_method, shipment_id, shipment_number, country, status, created_at,
+                 sales_total_eur, collected_total_eur, outstanding_total_eur, capital_eur, expenses_eur,
+                 net_profit_eur, cancelled, expected_cod_eur, collection_status, collected_at, settlement_month,
+                 transfer_status, transferred_amount_eur, transferred_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(cycle_id, shipment_id) DO UPDATE SET
+                    payment_method = excluded.payment_method,
+                    shipment_number = excluded.shipment_number,
+                    country = excluded.country,
+                    status = excluded.status,
+                    created_at = excluded.created_at,
+                    sales_total_eur = excluded.sales_total_eur,
+                    collected_total_eur = excluded.collected_total_eur,
+                    outstanding_total_eur = excluded.outstanding_total_eur,
+                    capital_eur = excluded.capital_eur,
+                    expenses_eur = excluded.expenses_eur,
+                    net_profit_eur = excluded.net_profit_eur,
+                    cancelled = excluded.cancelled,
+                    expected_cod_eur = excluded.expected_cod_eur,
+                    collection_status = excluded.collection_status,
+                    collected_at = excluded.collected_at,
+                    settlement_month = excluded.settlement_month,
+                    transfer_status = excluded.transfer_status,
+                    transferred_amount_eur = excluded.transferred_amount_eur,
+                    transferred_at = excluded.transferred_at`)
+                .bind(generateId(), cycle.id, type, item.id, item.shipmentNumber || "", item.country || "", item.status || "",
+                    item.createdAt || nowISO(), item.totalEur, item.collectedEur, item.outstandingEur, item.capitalEur,
+                    item.expensesEur, item.netProfitEur, item.cancelled ? 1 : 0, item.expectedCodEur || 0,
+                    item.collectionStatus === "not_required" ? "pending" : (item.collectionStatus || "pending"),
+                    item.collectedAt, item.settlementMonth, item.transferStatus || "pending",
+                    item.transferredAmountEur || 0, item.transferredAt));
+        }
+
+        for (const share of summary.shares) {
+            statements.push(env.asfaar_nawa_db.prepare(`INSERT INTO monthly_financial_cycle_segment_shares
+                (id, cycle_id, payment_method, beneficiary, share_bp, amount_eur)
+                VALUES (?, ?, ?, ?, ?, ?)
+                ON CONFLICT(cycle_id, payment_method, beneficiary) DO UPDATE SET
+                    share_bp = excluded.share_bp,
+                    amount_eur = excluded.amount_eur`)
+                .bind(generateId(), cycle.id, type, share.beneficiary, Math.round(share.percent * 100), share.amountEur));
+        }
+    }
+
+    const office = report.office.summary, cod = report.cod.summary;
+    const combined = key => Number(office[key] || 0) + Number(cod[key] || 0);
+    statements.push(env.asfaar_nawa_db.prepare(`UPDATE monthly_financial_cycles SET
+        status = 'closed', sales_total_eur = ?, collected_total_eur = ?, outstanding_total_eur = ?,
+        capital_total_eur = ?, expenses_total_eur = ?, general_expenses_eur = ?, net_profit_eur = ?,
+        closed_at = ?, updated_at = ? WHERE id = ? AND status = 'draft'`)
+        .bind(combined("salesTotalEur"), combined("collectedTotalEur"), combined("outstandingTotalEur"),
+            combined("capitalTotalEur"), combined("expensesTotalEur"), combined("generalExpensesEur"),
+            Number(office.netProfitEur || 0) + Number(cod.netProfitEur || 0), nowISO(), nowISO(), cycle.id));
+
+    // Legacy shipment snapshots have no UNIQUE constraint: update existing rows, then insert only missing rows.
+    for (const item of allItems) {
+        const values = [item.shipmentNumber || "", item.country || "", item.status || "",
+            item.createdAt || nowISO(), item.totalEur, item.collectedEur, item.outstandingEur,
+            item.capitalEur, item.expensesEur, item.netProfitEur, item.cancelled ? 1 : 0];
+        statements.push(env.asfaar_nawa_db.prepare(`UPDATE monthly_financial_cycle_shipments SET
+            shipment_number = ?, country = ?, status = ?, created_at = ?, sales_total_eur = ?,
+            collected_total_eur = ?, outstanding_total_eur = ?, capital_eur = ?, expenses_eur = ?,
+            net_profit_eur = ?, cancelled = ?
+            WHERE cycle_id = ? AND shipment_id = ?`)
+            .bind(...values, cycle.id, item.id));
+        statements.push(env.asfaar_nawa_db.prepare(`INSERT INTO monthly_financial_cycle_shipments
+            (id, cycle_id, shipment_id, shipment_number, country, status, created_at,
+             sales_total_eur, collected_total_eur, outstanding_total_eur, capital_eur, expenses_eur, net_profit_eur, cancelled)
+            SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+            WHERE NOT EXISTS (SELECT 1 FROM monthly_financial_cycle_shipments WHERE cycle_id = ? AND shipment_id = ?)`)
+            .bind(generateId(), cycle.id, item.id, item.shipmentNumber || "", item.country || "", item.status || "",
+                item.createdAt || nowISO(), item.totalEur, item.collectedEur, item.outstandingEur, item.capitalEur,
+                item.expensesEur, item.netProfitEur, item.cancelled ? 1 : 0, cycle.id, item.id));
+    }
+
+    for (const beneficiary of ["branch", "developer", "owner"]) {
+        const amount = report.office.summary.shares.find(x => x.beneficiary === beneficiary)?.amountEur || 0;
+        const codAmount = report.cod.summary.shares.find(x => x.beneficiary === beneficiary)?.amountEur || 0;
+        const percent = NAWA_FIXED_PROFIT_SHARES[beneficiary];
+        statements.push(env.asfaar_nawa_db.prepare(`INSERT INTO monthly_financial_cycle_shares
+            (id, cycle_id, beneficiary, share_bp, amount_eur) VALUES (?, ?, ?, ?, ?)
+            ON CONFLICT(cycle_id, beneficiary) DO UPDATE SET
+                share_bp = excluded.share_bp, amount_eur = excluded.amount_eur`)
+            .bind(generateId(), cycle.id, beneficiary, percent * 100, amount + codAmount));
+    }
+
+    await env.asfaar_nawa_db.batch(statements);
+    return await getSplitFinancialReport(env, month);
+}
+
+async function splitFinancialRouter(request, env, url) {
+    const configuredToken = env.FINANCE_ADMIN_TOKEN;
+    if (!configuredToken) return errorResponse("لم يتم إعداد مفتاح حماية المحاسبة على الخادم. أضف FINANCE_ADMIN_TOKEN أولاً.", 503);
+    const suppliedToken = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+    if (!suppliedToken || suppliedToken !== configuredToken) return errorResponse("غير مصرح بالوصول إلى الحسابات المالية. أدخل مفتاح الإدارة الصحيح.", 401);
+    const path = url.pathname, method = request.method;
+    if (path === "/api/financial-reports" && method === "GET") {
+        const month = url.searchParams.get("month");
+        return await getSplitFinancialReport(env, month);
+    }
+    const collectionMatch = path.match(/^\/api\/financial-reports\/cod\/([^/]+)\/collection$/);
+    if (collectionMatch && method === "PUT") return await recordCodCollection(decodeURIComponent(collectionMatch[1]), request, env);
+    const transferMatch = path.match(/^\/api\/financial-reports\/cod\/([^/]+)\/transfer$/);
+    if (transferMatch && method === "PUT") return await recordCodTransfer(decodeURIComponent(transferMatch[1]), request, env);
+    const segmentMatch = path.match(/^\/api\/financial-reports\/(\d{4}-(?:0[1-9]|1[0-2]))\/segments\/(office|cod)$/);
+    if (segmentMatch && method === "PUT") return await updateSplitSegment(segmentMatch[1], segmentMatch[2], request, env);
+    const shipmentMatch = path.match(/^\/api\/financial-reports\/(\d{4}-(?:0[1-9]|1[0-2]))\/shipments\/([^/]+)$/);
+    if (shipmentMatch && method === "PUT") return await updateShipmentFinancials(shipmentMatch[1], decodeURIComponent(shipmentMatch[2]), request, env);
+    const reopenMatch = path.match(/^\/api\/financial-reports\/(\d{4}-(?:0[1-9]|1[0-2]))\/reopen$/);
+    if (reopenMatch && method === "POST") return await reopenSplitFinancialCycle(reopenMatch[1], env);
+    const closeMatch = path.match(/^\/api\/financial-reports\/(\d{4}-(?:0[1-9]|1[0-2]))\/close$/);
+    if (closeMatch && method === "POST") return await closeSplitFinancialCycle(closeMatch[1], env);
+    return errorResponse("الطريقة أو المسار غير مدعوم للتقرير المالي", 405);
 }
 
 
@@ -2301,6 +2750,10 @@ async function nawaRouter(request, env, url) {
         return errorResponse("الطريقة غير مدعومة لهذا المسار", 405);
     }
 
+    if (path === "/api/financial-reports" || path.startsWith("/api/financial-reports/")) {
+        return await splitFinancialRouter(request, env, url);
+    }
+
     if (path === "/api/financial-cycles" || path.startsWith("/api/financial-cycles/")) {
         return await financialCycleRouter(request, env, url);
     }
@@ -2362,10 +2815,17 @@ export default {
                         "PUT /api/pricing",
                         "GET /api/profit-shares",
                         "PUT /api/profit-shares",
+                        "GET /api/financial-cycles/history?limit=60",
                         "GET /api/financial-cycles?month=YYYY-MM",
                         "PUT /api/financial-cycles/:month",
                         "PUT /api/financial-cycles/:month/shipments/:id",
-                        "POST /api/financial-cycles/:month/close",
+                        "GET /api/financial-reports?month=YYYY-MM",
+                        "PUT /api/financial-reports/:month/segments/:type",
+                        "PUT /api/financial-reports/:month/shipments/:id",
+                        "PUT /api/financial-reports/cod/:id/collection",
+                        "PUT /api/financial-reports/cod/:id/transfer",
+                        "POST /api/financial-reports/:month/close",
+                        "POST /api/financial-reports/:month/reopen",
                         "GET /api/trips",
                         "POST /api/trips",
                         "GET /api/trips/:id",
@@ -2428,6 +2888,8 @@ export default {
                 url.pathname === "/api/profit-shares" ||
                 url.pathname === "/api/financial-cycles" ||
                 url.pathname.startsWith("/api/financial-cycles/") ||
+                url.pathname === "/api/financial-reports" ||
+                url.pathname.startsWith("/api/financial-reports/") ||
                 url.pathname === "/api/trips" ||
                 url.pathname.startsWith("/api/trips/")
             ) {

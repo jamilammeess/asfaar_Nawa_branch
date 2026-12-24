@@ -484,6 +484,11 @@ footer {
     font-size: 11px
 }
 
+.late-cod-transfer-btn {
+    display: inline-block;
+    margin-inline-start: 8px;
+}
+
 .positive-money {
     color: #16865b;
     font-weight: 800
@@ -947,6 +952,7 @@ footer {
         flex-direction: column;
     }
 }
+
 /* ==========================================
    ASFAAR NAWA - Mobile Admin Improvements
    Mobile only - Preserve desktop design
@@ -1321,6 +1327,7 @@ footer {
         padding: 9px 11px;
     }
 }
+
 /* Fix: Horizontal scrolling for Europe internal shipping tiers */
 @media (max-width: 700px) {
 
@@ -1366,4 +1373,218 @@ footer {
     #europeTiersEditor .pricing-table td {
         box-sizing: border-box;
     }
+}
+
+/* Split finance reports */
+.finance-segment,
+.finance-late-settlements {
+    background: #fff;
+    border: 1px solid #dce5f0;
+    border-radius: 16px;
+    padding: 22px;
+    margin: 24px 0;
+    box-shadow: 0 6px 20px rgba(11, 45, 92, .045)
+}
+
+.finance-segment-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 18px
+}
+
+.finance-segment-heading h3,
+.finance-late-settlements h3 {
+    margin: 0 0 4px;
+    font-size: 19px;
+    color: #0B2D5C
+}
+
+.finance-segment-heading p,
+.finance-late-settlements p {
+    margin: 0;
+    color: #687b92;
+    font-size: 13px
+}
+
+.finance-segment-tag {
+    padding: 7px 12px;
+    border-radius: 8px;
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: .7px;
+    white-space: nowrap
+}
+
+.office-tag {
+    background: #e8f1ff;
+    color: #0B2D5C
+}
+
+.cod-tag {
+    background: #fff4d7;
+    color: #795400
+}
+
+.cod-finance-segment {
+    border-color: #e8d9ae
+}
+
+.finance-segment .finance-expenses-box {
+    margin: 18px 0
+}
+
+.finance-segment .finance-table-wrap {
+    margin-top: 18px
+}
+
+.finance-segment .finance-distribution {
+    margin-top: 20px
+}
+
+.finance-segment h4 {
+    margin: 0;
+    font-size: 16px;
+    color: #17385f
+}
+
+.cod-finance-table {
+    min-width: 1280px
+}
+
+.cod-actions {
+    min-width: 185px;
+    display: table-cell
+}
+
+.cod-actions .btn {
+    margin: 3px 0;
+    white-space: nowrap
+}
+
+.cod-collect-input {
+    display: block;
+    width: 100%;
+    max-width: 115px;
+    margin-top: 7px
+}
+
+.settlement-state {
+    display: inline-block;
+    padding: 5px 8px;
+    border-radius: 7px;
+    font-size: 11px;
+    font-weight: 800;
+    white-space: nowrap
+}
+
+.state-done {
+    background: #e4f6ec;
+    color: #167044
+}
+
+.state-pending {
+    background: #fff1d9;
+    color: #865a00
+}
+
+.finance-policy-notice {
+    border-right: 4px solid #0B2D5C;
+    line-height: 1.9
+}
+
+.legacy-finance-notice {
+    border-right: 4px solid #c58b18;
+    background: #fff8e7;
+    color: #704f0a;
+    line-height: 1.9
+}
+
+.finance-segment .finance-cards {
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr))
+}
+
+.finance-segment .finance-share-card {
+    min-width: 150px
+}
+
+.finance-late-settlements {
+    margin-top: 22px
+}
+
+.finance-late-settlements .finance-table-wrap {
+    margin-top: 12px
+}
+
+@media(max-width:760px) {
+
+    .finance-segment,
+    .finance-late-settlements {
+        padding: 14px;
+        margin: 16px 0
+    }
+
+    .finance-segment-heading {
+        align-items: flex-start
+    }
+
+    .finance-segment-heading h3 {
+        font-size: 16px
+    }
+
+    .finance-expenses-row {
+        display: grid;
+        grid-template-columns: 1fr
+    }
+
+    .finance-expenses-row .field,
+    .finance-expenses-row button {
+        width: 100%;
+        min-width: 0
+    }
+
+    .finance-segment .finance-cards {
+        grid-template-columns: repeat(2, minmax(0, 1fr))
+    }
+
+    .finance-segment-tag {
+        font-size: 9px;
+        padding: 6px 8px
+    }
+}
+
+@media print {
+
+    .finance-toolbar,
+    .finance-heading-actions,
+    .finance-footer-actions button,
+    .finance-expenses-box button,
+    .cod-actions button,
+    .back-link,
+    .admin-tabs {
+        display: none !important
+    }
+
+    .finance-segment,
+    .finance-late-settlements {
+        break-inside: avoid;
+        box-shadow: none
+    }
+}
+
+/* Reopen a previously closed monthly finance cycle */
+.btn-reopen-cycle {
+    background: #FFF3CF;
+    color: #76530A;
+    border: 1px solid #F0D98E;
+    white-space: nowrap;
+}
+
+.btn-reopen-cycle:hover:not(:disabled) {
+    background: #FBE8AD;
+}
+
+.btn-reopen-cycle[hidden] {
+    display: none !important;
 }
