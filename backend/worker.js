@@ -781,7 +781,7 @@ async function createReceiverLink(id, env) {
     }
 
     const receiverExists = await env.asfaar_nawa_db.prepare(`
-        SELECT id
+        SELECT shipment_id
         FROM receivers
         WHERE shipment_id = ?
         LIMIT 1
@@ -823,15 +823,17 @@ async function createReceiverLink(id, env) {
         INSERT INTO receiver_tokens (
             id,
             shipment_id,
-            token,
+            token_hash,
             expires_at,
             used_at,
+            revoked_at,
             created_at
         )
         SELECT
             ?,
             s.id,
             ?,
+            NULL,
             NULL,
             NULL,
             ?
@@ -845,9 +847,10 @@ async function createReceiverLink(id, env) {
           )
         ON CONFLICT(shipment_id)
         DO UPDATE SET
-            token = excluded.token,
+            token_hash = excluded.token_hash,
             expires_at = NULL,
             used_at = NULL,
+            revoked_at = NULL,
             created_at = excluded.created_at
         WHERE receiver_tokens.used_at IS NULL
           AND EXISTS (
@@ -928,7 +931,7 @@ async function getReceiverByShipment(id, env) {
         shipmentNumber: shipment.shipment_number,
         status: shipment.status,
         receiver: {
-            id: receiver.id,
+            id: receiver.shipment_id,
             country: receiver.country,
             firstName: receiver.first_name,
             street: receiver.street,
@@ -968,12 +971,13 @@ async function validateReceiverLink(rawToken, env) {
         SELECT
             rt.shipment_id,
             rt.used_at,
+            rt.revoked_at,
             rt.expires_at,
             s.status
         FROM receiver_tokens rt
         JOIN shipments s
           ON s.id = rt.shipment_id
-        WHERE rt.token = ?
+        WHERE rt.token_hash = ?
         LIMIT 1
     `).bind(tokenHash).first();
 
@@ -987,6 +991,13 @@ async function validateReceiverLink(rawToken, env) {
     if (row.used_at) {
         return errorResponse(
             "تم استخدام هذا الرابط مسبقاً",
+            409
+        );
+    }
+
+    if (row.revoked_at) {
+        return errorResponse(
+            "تم إلغاء رابط المستلم. اطلب رابطاً جديداً",
             409
         );
     }
@@ -1009,7 +1020,7 @@ async function validateReceiverLink(rawToken, env) {
     }
 
     const receiverExists = await env.asfaar_nawa_db.prepare(`
-        SELECT id
+        SELECT shipment_id
         FROM receivers
         WHERE shipment_id = ?
         LIMIT 1
@@ -1183,23 +1194,18 @@ async function submitReceiverData(rawToken, request, env) {
 
     const body = await readJSON(request);
     const receiverData = validateReceiverData(body);
-
     const tokenHash = await hashReceiverToken(rawToken);
     const submittedAt = nowISO();
-    const receiverId = generateId();
 
     /*
-       Insert receiver only when:
-       - token hash matches
-       - token not consumed
-       - shipment status is pending_receiver
-       - token not expired
-       - receiver does not already exist
+       Nawa D1 schema:
+       - receiver_tokens stores token_hash, never the raw token.
+       - receivers uses shipment_id as its primary key and has no id column.
+       - The three statements run in one transactional D1 batch.
     */
 
     const insertReceiver = env.asfaar_nawa_db.prepare(`
         INSERT INTO receivers (
-            id,
             shipment_id,
             country,
             first_name,
@@ -1212,7 +1218,6 @@ async function submitReceiverData(rawToken, request, env) {
             submitted_at
         )
         SELECT
-            ?,
             rt.shipment_id,
             ?,
             ?,
@@ -1226,8 +1231,9 @@ async function submitReceiverData(rawToken, request, env) {
         FROM receiver_tokens rt
         JOIN shipments s
           ON s.id = rt.shipment_id
-        WHERE rt.token = ?
+        WHERE rt.token_hash = ?
           AND rt.used_at IS NULL
+          AND rt.revoked_at IS NULL
           AND (
               rt.expires_at IS NULL
               OR rt.expires_at > ?
@@ -1239,7 +1245,6 @@ async function submitReceiverData(rawToken, request, env) {
               WHERE r.shipment_id = rt.shipment_id
           )
     `).bind(
-        receiverId,
         receiverData.country,
         receiverData.first_name,
         receiverData.street,
@@ -1253,34 +1258,21 @@ async function submitReceiverData(rawToken, request, env) {
         submittedAt
     );
 
-    /*
-       Consume token only when the receiver record
-       exists for the shipment connected to this token.
-    */
-
     const consumeToken = env.asfaar_nawa_db.prepare(`
         UPDATE receiver_tokens
         SET used_at = ?
-        WHERE token = ?
+        WHERE token_hash = ?
           AND used_at IS NULL
+          AND revoked_at IS NULL
           AND EXISTS (
               SELECT 1
               FROM receivers r
               WHERE r.shipment_id = receiver_tokens.shipment_id
-                AND r.id = ?
           )
     `).bind(
         submittedAt,
-        tokenHash,
-        receiverId
+        tokenHash
     );
-
-    /*
-       Update shipment status only when:
-       - receiver was inserted
-       - token was consumed
-       - shipment remains pending_receiver
-    */
 
     const updateShipmentStatus = env.asfaar_nawa_db.prepare(`
         UPDATE shipments
@@ -1289,42 +1281,26 @@ async function submitReceiverData(rawToken, request, env) {
             updated_at = ?
         WHERE id = (
             SELECT shipment_id
-            FROM receivers
-            WHERE id = ?
+            FROM receiver_tokens
+            WHERE token_hash = ?
+              AND used_at IS NOT NULL
         )
           AND status = 'pending_receiver'
           AND EXISTS (
               SELECT 1
-              FROM receiver_tokens rt
-              WHERE rt.shipment_id = shipments.id
-                AND rt.token = ?
-                AND rt.used_at IS NOT NULL
+              FROM receivers r
+              WHERE r.shipment_id = shipments.id
           )
     `).bind(
         submittedAt,
-        receiverId,
         tokenHash
     );
-
-    /*
-       Batch execution.
-       Conditional SQL protects against stale tokens
-       and concurrent submissions.
-    */
 
     const results = await env.asfaar_nawa_db.batch([
         insertReceiver,
         consumeToken,
         updateShipmentStatus
     ]);
-
-    /*
-       Verify that all three operations changed
-       exactly one row.
-
-       If the insert failed due to a constraint,
-       D1 batch execution rejects the batch.
-    */
 
     if (
         !results ||
@@ -1339,9 +1315,16 @@ async function submitReceiverData(rawToken, request, env) {
         );
     }
 
+    const receiverRow = await env.asfaar_nawa_db.prepare(`
+        SELECT shipment_id
+        FROM receiver_tokens
+        WHERE token_hash = ?
+        LIMIT 1
+    `).bind(tokenHash).first();
+
     return successResponse({
         submitted: true,
-        receiverId,
+        shipmentId: receiverRow?.shipment_id || null,
         submittedAt,
         paymentValue: receiverData.payment_value,
         paymentCurrency: "EUR",

@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#0B2D5C">
     <meta name="description" content="أسفار - نظام إدارة الشحن الدولي">
-    <title>أسفار نوى | إدارة الشحن الدولي</title>
+    <title>أسفار | إدارة الشحن الدولي</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap"
@@ -16,7 +16,7 @@
 
     <style>
         .receivers-table {
-            min-width: 1050px
+            min-width: 1180px
         }
 
         .receiver-sub-number {
@@ -74,7 +74,7 @@
         <aside class="sidebar" id="sidebar">
             <div class="sidebar-brand">
                 <div class="brand-mark">A</div>
-                <div><strong>أسفار </strong><small>ASFAAR SHIPPING</small></div>
+                <div><strong>أسفار نوى</strong><small>ASFAAR SHIPPING</small></div>
             </div>
 
             <div class="sidebar-caption">القائمة الرئيسية</div>
@@ -91,6 +91,8 @@
                         class="nav-icon">♙</span><span>المستلمون</span></button>
                 <button class="nav-link" data-page="finance"><span class="nav-icon">$</span><span>التقارير
                         المالية</span></button>
+                <button class="nav-link" data-page="pricing"><span class="nav-icon">◇</span><span>جداول
+                        التسعير</span></button>
             </nav>
 
             <div class="sidebar-bottom">
@@ -115,7 +117,7 @@
                     <div class="today-date" id="todayDate"></div>
                     <div class="user-chip">
                         <div class="user-avatar">م</div>
-                        <div><strong>موظف أسفار نوى</strong><small>إدارة الشحن</small></div>
+                        <div><strong>موظف أسفار</strong><small>إدارة الشحن</small></div>
                     </div>
                 </div>
             </header>
@@ -126,7 +128,7 @@
                 <section class="page-section active" id="page-dashboard">
                     <div class="welcome-row">
                         <div>
-                            <h1>مرحباً بك في أسفار نوى 👋</h1>
+                            <h1>مرحباً بك في أسفار 👋</h1>
                             <p>تابع الشحنات والعمليات المالية من مكان واحد.</p>
                         </div>
                         <button class="btn btn-primary" data-go="new-shipment">＋ إنشاء شحنة جديدة</button>
@@ -156,12 +158,24 @@
                     </div>
 
                     <div class="content-card">
-                        <div class="card-heading">
+                        <div class="card-heading dashboard-card-heading">
                             <div>
-                                <h2>أحدث الشحنات</h2>
-                                <p>آخر الشحنات المسجلة في النظام</p>
+                                <h2>الشحنات حسب الفترة</h2>
+                                <p id="dashboardPeriodLabel">آخر 7 أيام</p>
                             </div>
-                            <button class="btn btn-light btn-small" data-go="shipments">عرض جميع الشحنات</button>
+                            <div class="dashboard-filter-actions">
+                                <label class="dashboard-period-label" for="dashboardPeriod">الفترة</label>
+                                <select id="dashboardPeriod" class="dashboard-period-select">
+                                    <option value="last7" selected>آخر 7 أيام</option>
+                                    <option value="1-7">من 1 إلى 7</option>
+                                    <option value="8-14">من 8 إلى 14</option>
+                                    <option value="15-21">من 15 إلى 21</option>
+                                    <option value="22-28">من 22 إلى 28</option>
+                                    <option value="29-end">من 29 إلى نهاية الشهر</option>
+                                    <option value="all">جميع الشحنات</option>
+                                </select>
+                                <button class="btn btn-light btn-small" data-go="shipments">فتح سجل الشحنات</button>
+                            </div>
                         </div>
                         <div class="table-wrap">
                             <table>
@@ -530,21 +544,21 @@
                                         <th>الوجهة</th>
                                         <th>الوزن</th>
                                         <th>رقم الهاتف</th>
+                                        <th>ضد الدفع</th>
                                         <th>المحتويات</th>
                                         <th>إجراءات</th>
                                     </tr>
                                 </thead>
                                 <tbody id="receiversTable">
                                     <tr>
-                                        <td colspan="7" class="empty-cell">افتح التبويب لتحميل بيانات المستلمين.</td>
+                                        <td colspan="8" class="empty-cell">افتح التبويب لتحميل بيانات المستلمين.</td>
                                     </tr>
                                 </tbody>
                             </table>
                         </div>
                     </div>
-                    <div class="notice notice-warning"><strong>ملاحظة:</strong> يعرض هذا السجل بيانات المستلمين المسجلة
-                        في D1 فقط. تفاصيل الأغراض تُقرأ من بيانات الشحنة الحالية، ولا يتم تعديل مخطط قاعدة البيانات.
-                    </div>
+                    <div class="notice notice-warning"><strong>ملاحظة:</strong> يظهر ضد الدفع لشحنات أوروبا فقط مع مبلغ
+                        التحصيل المسجل لدى المستلم. شحنات الخليج مستثناة ويكون تحصيلها في المكتب حصراً.</div>
                 </section>
 
                 <!-- المالية -->
@@ -597,6 +611,207 @@
                                 </tbody>
                             </table>
                         </div>
+                    </div>
+                </section>
+
+                <!-- التسعير -->
+                <section class="page-section" id="page-pricing">
+                    <div class="section-heading">
+                        <div>
+                            <h1>جداول التسعير</h1>
+                            <p>إدارة تعرفة الدول وقواعد احتساب الشحن.</p>
+                        </div>
+                    </div>
+                    <div class="notice notice-info"><strong>مهم:</strong> تُحفظ التعديلات محلياً في هذه النسخة. أدخل
+                        أسعار الصرف لتفعيل التحويل بين العملات.</div>
+
+                    <div class="content-card form-card">
+                        <div class="form-section-title"><span>01</span>
+                            <div>
+                                <h2>قواعد الشحن من وإلى سوريا</h2>
+                                <p>السعر بحسب الدولة ومكان الدفع</p>
+                            </div>
+                        </div>
+                        <div class="form-grid">
+                            <label class="field"><span>الدولة</span><select id="syriaRateCountry"></select></label>
+                            <label class="field"><span>سعر الدفع في أوروبا (يورو/كغ)</span><input id="syriaEuropeRate"
+                                    type="number" min="0" step="0.01"></label>
+                            <label class="field"><span>سعر الدفع في سوريا (يورو/كغ)</span><input id="syriaLocalRate"
+                                    type="number" min="0" step="0.01"></label>
+                        </div>
+                        <div class="rule-note">الحد الأدنى للوزن: 10 كغ. الحد الأعلى: مفتوح. يمكن أن يكون سعر الدفع في
+                            أوروبا صفراً.</div>
+                        <button class="btn btn-primary" id="saveSyriaRateButton">حفظ سعر الدولة</button>
+                        <div class="table-wrap top-gap">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>الدولة</th>
+                                        <th>الدفع في أوروبا</th>
+                                        <th>الدفع في سوريا</th>
+                                        <th>الإجراء</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="syriaRatesTable"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="content-card form-card">
+                        <div class="form-section-title"><span>02</span>
+                            <div>
+                                <h2>الشحن الداخلي الأوروبي</h2>
+                                <p>سعر الكيلو الأساسي + زيادة الدولة حسب شريحة الوزن</p>
+                            </div>
+                        </div>
+                        <div class="form-grid">
+                            <label class="field"><span>سعر الكيلو الأساسي</span><input id="europeBaseRate" type="number"
+                                    min="0" step="0.01" value="7.60"></label>
+                            <label class="field"><span>الدولة</span><select id="europeRateCountry"></select></label>
+                            <label class="field"><span>من وزن (كغ)</span><input id="tierMin" type="number" min="0"
+                                    step="0.1" placeholder="مثلاً 5"></label>
+                            <label class="field"><span>إلى وزن (كغ) - اتركه فارغاً للمفتوح</span><input id="tierMax"
+                                    type="number" min="0" step="0.1" placeholder="مثلاً 10"></label>
+                            <label class="field"><span>الزيادة الثابتة (يورو)</span><input id="tierExtra" type="number"
+                                    min="0" step="0.01" placeholder="مثلاً 69"></label>
+                        </div>
+                        <button class="btn btn-primary" id="saveEuropeTierButton">إضافة شريحة سعر</button>
+                        <div class="table-wrap top-gap">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>الدولة</th>
+                                        <th>من وزن</th>
+                                        <th>إلى وزن</th>
+                                        <th>الزيادة</th>
+                                        <th>الإجراء</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="europeTiersTable"></tbody>
+                            </table>
+                        </div>
+                        <div class="example-box">مثال النرويج: 10 كغ × 7.60€ + 69€ زيادة = 145€.</div>
+                    </div>
+
+                    <div class="content-card form-card">
+                        <div class="form-section-title"><span>03</span>
+                            <div>
+                                <h2>رسوم تغليف الغذائيات</h2>
+                                <p>قيمة الرسوم وفق المعلومات التي زودتنا بها</p>
+                            </div>
+                        </div>
+                        <div class="form-grid"><label class="field"><span>رسم التغليف لكل 4 كغ (ليرة سورية)</span><input
+                                    id="foodFee" type="number" min="0" step="1" value="35000"></label></div>
+                        <div class="rule-note">الحساب الحالي نسبي حسب الوزن، ويمكن تعديل الرسم من هنا.</div>
+                        <button class="btn btn-primary" id="saveFoodFeeButton">حفظ رسم التغليف</button>
+                    </div>
+
+                    <div class="content-card form-card">
+                        <div class="form-section-title"><span>04</span>
+                            <div>
+                                <h2>أسعار الصرف</h2>
+                                <p>أسعار التحويل المستخدمة في جميع الشاشات والتقارير</p>
+                            </div>
+                        </div>
+                        <div class="form-grid">
+                            <label class="field"><span>1 يورو = كم دولار؟</span><input id="eurUsdRate" type="number"
+                                    min="0" step="0.0001" placeholder="أدخل سعر الصرف"></label>
+                            <label class="field"><span>1 دولار = كم ليرة سورية؟</span><input id="eurSypRate"
+                                    type="number" min="0" step="1" placeholder="أدخل سعر الصرف"></label>
+                        </div>
+                        <button class="btn btn-primary" id="saveExchangeButton">حفظ أسعار الصرف</button>
+                    </div>
+
+                    <!-- تسعير الخليج -->
+                    <div class="content-card form-card">
+                        <div class="form-section-title"><span>05</span>
+                            <div>
+                                <h2>تسعير شحن الخليج</h2>
+                                <p>إدارة أسعار تنكات الزيت والغذائيات والملابس والصابون والعسل والسمن</p>
+                            </div>
+                        </div>
+
+                        <div class="notice notice-info">
+                            الأسعار الأساسية بالدولار، باستثناء صابون الإمارات المحدد بالدرهم الإماراتي. وزن تنكة الزيت
+                            الافتراضي 17 كغ ويمكن تعديله.
+                        </div>
+
+                        <div class="form-grid">
+                            <label class="field"><span>وزن تنكة الزيت التقريبي (كغ)</span><input id="gulfOilWeight"
+                                    type="number" min="0.1" step="0.1"></label>
+                            <label class="field"><span>سعر تنكة الزيت - الإمارات ($)</span><input id="gulfOilUae"
+                                    type="number" min="0" step="0.01"></label>
+                            <label class="field"><span>سعر تنكة الزيت - الكويت ($)</span><input id="gulfOilKuwait"
+                                    type="number" min="0" step="0.01"></label>
+                            <label class="field"><span>سعر تنكة الزيت - السعودية ($)</span><input id="gulfOilSaudi"
+                                    type="number" min="0" step="0.01"></label>
+                            <label class="field"><span>سعر تنكة الزيت - قطر ($)</span><input id="gulfOilQatar"
+                                    type="number" min="0" step="0.01"></label>
+                        </div>
+
+                        <div class="divider-heading">أسعار الغذائيات لكل كيلو بالدولار</div>
+                        <div class="form-grid">
+                            <label class="field"><span>الإمارات ($/كغ)</span><input id="gulfFoodUae" type="number"
+                                    min="0" step="0.01"></label>
+                            <label class="field"><span>الكويت ($/كغ)</span><input id="gulfFoodKuwait" type="number"
+                                    min="0" step="0.01"></label>
+                            <label class="field"><span>السعودية ($/كغ)</span><input id="gulfFoodSaudi" type="number"
+                                    min="0" step="0.01"></label>
+                            <label class="field"><span>قطر ($/كغ)</span><input id="gulfFoodQatar" type="number" min="0"
+                                    step="0.01"></label>
+                        </div>
+
+                        <div class="divider-heading">أسعار الملابس لكل كيلو بالدولار</div>
+                        <div class="form-grid">
+                            <label class="field"><span>الإمارات ($/كغ)</span><input id="gulfClothesUae" type="number"
+                                    min="0" step="0.01"></label>
+                            <label class="field"><span>الكويت ($/كغ)</span><input id="gulfClothesKuwait" type="number"
+                                    min="0" step="0.01"></label>
+                            <label class="field"><span>السعودية ($/كغ)</span><input id="gulfClothesSaudi" type="number"
+                                    min="0" step="0.01"></label>
+                            <label class="field"><span>قطر ($/كغ) - غير متاح حالياً</span><input id="gulfClothesQatar"
+                                    type="number" min="0" step="0.01" placeholder="اتركه فارغاً إذا غير متاح"></label>
+                        </div>
+
+                        <div class="divider-heading">أسعار الصابون حسب الدولة والكمية</div>
+                        <div class="form-grid">
+                            <label class="field"><span>الإمارات (درهم إماراتي/قطعة)</span><input id="gulfSoapUae"
+                                    type="number" min="0" step="0.01"></label>
+                            <label class="field"><span>الكويت - سعر القطعة بالدولار</span><input id="gulfSoapKuwait"
+                                    type="number" min="0" step="0.01" placeholder="أدخل السعر بعد الاتفاق"></label>
+                            <label class="field"><span>السعودية - سعر القطعة بالدولار</span><input id="gulfSoapSaudi"
+                                    type="number" min="0" step="0.01" placeholder="أدخل السعر بعد الاتفاق"></label>
+                            <label class="field"><span>قطر - سعر القطعة بالدولار</span><input id="gulfSoapQatar"
+                                    type="number" min="0" step="0.01" placeholder="اتركه فارغاً إذا غير متاح"></label>
+                        </div>
+
+                        <!-- أسعار العسل والسمن -->
+                        <div class="divider-heading">أسعار العسل والسمن لكل كيلو بالدولار</div>
+                        <div class="form-grid">
+                            <label class="field">
+                                <span>الإمارات ($/كغ)</span>
+                                <input id="gulfHoneyUae" type="number" min="0" step="0.01" placeholder="2.75">
+                            </label>
+                            <label class="field">
+                                <span>الكويت ($/كغ)</span>
+                                <input id="gulfHoneyKuwait" type="number" min="0" step="0.01" placeholder="2.75">
+                            </label>
+                            <label class="field">
+                                <span>السعودية ($/كغ)</span>
+                                <input id="gulfHoneySaudi" type="number" min="0" step="0.01" placeholder="3.00">
+                            </label>
+                            <label class="field">
+                                <span>قطر ($/كغ)</span>
+                                <input id="gulfHoneyQatar" type="number" min="0" step="0.01" placeholder="6.00">
+                            </label>
+                        </div>
+
+                        <div class="rule-note">
+                            يمكن ترك أسعار الأصناف غير المحددة فارغة. لن يسمح النظام بتسجيل شحنة من نوع غير متاح أو لم
+                            يُحدد سعره.
+                        </div>
+
+                        <button class="btn btn-primary" id="saveGulfPricingButton">حفظ أسعار شحن الخليج</button>
                     </div>
                 </section>
 

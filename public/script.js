@@ -9,7 +9,7 @@
 const RECEIVER_LINKS_KEY = "asfaar_receiver_links_v1";
 const API_BASE_URL = "https://asfaar-nawa-api.jamillameess.workers.dev";
 const API_PAGE_SIZE = 100;
-const EURO_BASE_RATE = 7.60;
+const EURO_BASE_RATE = 7.6;
 const SYRIA_MIN_WEIGHT = 10;
 const AED_PER_USD = 3.6725;
 
@@ -21,7 +21,8 @@ const AED_PER_USD = 3.6725;
    {shipmentNumber} {invoiceNumber} {shipmentType} {senderName}
    {senderPhone} {receiverName} {receiverPhone} {country} {receiverLink}
 ========================================================= */
-const RECEIVER_PORTAL_URL = "https://asfar-for-traniste.jamillameess.workers.dev/asfaar_reciver.html";
+const RECEIVER_PORTAL_URL =
+  "https://asfaar-nawa-branch.jamillameess.workers.dev/asfaar_reciver.html";
 const RECEIVER_WHATSAPP_MESSAGE_TEMPLATE = `━━━━━━━━━━━━━━━━━━━━━━━━
         أسفار للشحن الدولي
           ASFAAR SHIPPING
@@ -58,123 +59,148 @@ const RECEIVER_WHATSAPP_MESSAGE_TEMPLATE = `━━━━━━━━━━━━
 ASFAAR SHIPPING`;
 
 const COUNTRIES = [
-    "النرويج", "سويسرا", "قبرص", "مالطا", "بريطانيا", "أستراليا",
-    "ألمانيا", "بلجيكا", "فرنسا", "السويد", "هولندا", "إيطاليا",
-    "إسبانيا", "الدنمارك", "النمسا", "لوكسمبورغ", "ايرلندا",
-    "فنلندا", "اليونان", "ايسلندا", "البرتغال", "بلغاريا",
-    "بولندا", "صربيا", "هنغاريا", "استراليا", "نيوزلندا",
-    "رومانيا", "كندا", "امريكا", "أخرى"
+  "النرويج",
+  "سويسرا",
+  "قبرص",
+  "مالطا",
+  "بريطانيا",
+  "أستراليا",
+  "ألمانيا",
+  "بلجيكا",
+  "فرنسا",
+  "السويد",
+  "هولندا",
+  "إيطاليا",
+  "إسبانيا",
+  "الدنمارك",
+  "النمسا",
+  "لوكسمبورغ",
+  "ايرلندا",
+  "فنلندا",
+  "اليونان",
+  "ايسلندا",
+  "البرتغال",
+  "بلغاريا",
+  "بولندا",
+  "صربيا",
+  "هنغاريا",
+  "استراليا",
+  "نيوزلندا",
+  "رومانيا",
+  "كندا",
+  "امريكا",
+  "أخرى",
 ];
 
 const GULF_COUNTRIES = ["الإمارات", "الكويت", "السعودية", "قطر"];
 
 const DEFAULT_GULF_PRICING = {
-    oilWeight: 17,
-    oil: {
-        "الإمارات": 25,
-        "الكويت": 25,
-        "السعودية": 25,
-        "قطر": 35
-    },
-    food: {
-        "الإمارات": 2,
-        "الكويت": 2,
-        "السعودية": 3,
-        "قطر": 6
-    },
-    clothes: {
-        "الإمارات": 3.5,
-        "الكويت": 3.5,
-        "السعودية": 3.5,
-        "قطر": null
-    },
-    soap: {
-        "الإمارات": 12,
-        "الكويت": null,
-        "السعودية": null,
-        "قطر": null
-    },
-    honey: {
-        "الإمارات": 2.75,
-        "الكويت": 2.75,
-        "السعودية": 3,
-        "قطر": 6
-    },
-    ghee: {
-        "الإمارات": 2.75,
-        "الكويت": 2.75,
-        "السعودية": 3,
-        "قطر": 6
-    }
+  oilWeight: 17,
+  oil: {
+    الإمارات: 25,
+    الكويت: 25,
+    السعودية: 25,
+    قطر: 35,
+  },
+  food: {
+    الإمارات: 2,
+    الكويت: 2,
+    السعودية: 3,
+    قطر: 6,
+  },
+  clothes: {
+    الإمارات: 3.5,
+    الكويت: 3.5,
+    السعودية: 3.5,
+    قطر: null,
+  },
+  soap: {
+    الإمارات: 12,
+    الكويت: null,
+    السعودية: null,
+    قطر: null,
+  },
+  honey: {
+    الإمارات: 2.75,
+    الكويت: 2.75,
+    السعودية: 3,
+    قطر: 6,
+  },
+  ghee: {
+    الإمارات: 2.75,
+    الكويت: 2.75,
+    السعودية: 3,
+    قطر: 6,
+  },
 };
 
 const DEFAULT_SETTINGS = {
-    syriaRates: {},
-    europeTiers: {
-        "النرويج": [
-            { min: 1, max: 5, extra: 38 },
-            { min: 5.01, max: 10, extra: 48 },
-            { min: 10.01, max: null, extra: 69 }
-        ],
-        "سويسرا": [
-            { min: 1, max: 5, extra: 38 },
-            { min: 5.01, max: 10, extra: 48 },
-            { min: 10.01, max: null, extra: 69 }
-        ],
-        "قبرص": [
-            { min: 1, max: 5, extra: 33 },
-            { min: 5.01, max: 10, extra: 44 },
-            { min: 10.01, max: null, extra: 73 }
-        ],
-        "مالطا": [
-            { min: 1, max: 5, extra: 33 },
-            { min: 5.01, max: 10, extra: 44 },
-            { min: 10.01, max: null, extra: 73 }
-        ],
-        "بريطانيا": [
-            { min: 1, max: 5, extra: 31 },
-            { min: 5.01, max: 10, extra: 39 },
-            { min: 10.01, max: null, extra: 48 }
-        ],
-        "أستراليا": [
-            { min: 1, max: 5, extra: 72 },
-            { min: 5.01, max: 10, extra: 128 },
-            { min: 10.01, max: null, extra: 240 }
-        ]
-    },
-    europeBaseRate: EURO_BASE_RATE,
-    foodFee: 35000,
-    eurUsd: null,
-    usdSyp: null,
-    gulfPricing: clone(DEFAULT_GULF_PRICING)
+  syriaRates: {},
+  europeTiers: {
+    النرويج: [
+      { min: 1, max: 5, extra: 38 },
+      { min: 5.01, max: 10, extra: 48 },
+      { min: 10.01, max: null, extra: 69 },
+    ],
+    سويسرا: [
+      { min: 1, max: 5, extra: 38 },
+      { min: 5.01, max: 10, extra: 48 },
+      { min: 10.01, max: null, extra: 69 },
+    ],
+    قبرص: [
+      { min: 1, max: 5, extra: 33 },
+      { min: 5.01, max: 10, extra: 44 },
+      { min: 10.01, max: null, extra: 73 },
+    ],
+    مالطا: [
+      { min: 1, max: 5, extra: 33 },
+      { min: 5.01, max: 10, extra: 44 },
+      { min: 10.01, max: null, extra: 73 },
+    ],
+    بريطانيا: [
+      { min: 1, max: 5, extra: 31 },
+      { min: 5.01, max: 10, extra: 39 },
+      { min: 10.01, max: null, extra: 48 },
+    ],
+    أستراليا: [
+      { min: 1, max: 5, extra: 72 },
+      { min: 5.01, max: 10, extra: 128 },
+      { min: 10.01, max: null, extra: 240 },
+    ],
+  },
+  europeBaseRate: EURO_BASE_RATE,
+  foodFee: 35000,
+  eurUsd: null,
+  usdSyp: null,
+  gulfPricing: clone(DEFAULT_GULF_PRICING),
 };
 
 const INVOICE_SETTINGS = {
-    companyName: " أسفار للشحن الدولي",
-    logo: "images/logo.jpg",
+  companyName: " أسفار للشحن الدولي",
+  logo: "images/logo.jpg",
 
-    socialAccounts: [
-        {
-            name: "Facebook",
-            supTitle: "اسفار للشحن الدولي",
-            url: "https://www.facebook.com/asfar.daraa",
-            qr: ""
-        },
-        {
-            name: "Instagram",
-            supTitle: "asfar_\ninternational.\nshipping1",
-            url: "https://www.instagram.com/asfar_international.shipping1/",
-            qr: ""
-        },
-        {
-            name: "WhatsApp",
-            supTitle: "+963994210111",
-            url: "https://wa.me/qr/OEPKSZBLQ2PWO1",
-            qr: ""
-        }
-    ],
+  socialAccounts: [
+    {
+      name: "Facebook",
+      supTitle: "اسفار للشحن الدولي",
+      url: "https://www.facebook.com/asfar.daraa",
+      qr: "",
+    },
+    {
+      name: "Instagram",
+      supTitle: "asfar_\ninternational.\nshipping1",
+      url: "https://www.instagram.com/asfar_international.shipping1/",
+      qr: "",
+    },
+    {
+      name: "WhatsApp",
+      supTitle: "+963994210111",
+      url: "https://wa.me/qr/OEPKSZBLQ2PWO1",
+      qr: "",
+    },
+  ],
 
-    footerMessage: "شكراً لاختياركم أسفار للشحن"
+  footerMessage: "شكراً لاختياركم أسفار للشحن",
 };
 
 let shipments = [];
@@ -198,45 +224,54 @@ let centralPricingLoaded = false;
 let shipmentsLoading = false;
 let shipmentsLoaded = false;
 
-const $ = id => document.getElementById(id);
+const $ = (id) => document.getElementById(id);
 
 function safeNumber(value) {
-    const number = Number(value);
-    return Number.isFinite(number) ? number : 0;
+  const number = Number(value);
+  return Number.isFinite(number) ? number : 0;
 }
 
 function money(value, currency = "€") {
-    return `${safeNumber(value).toFixed(2)} ${currency}`;
+  return `${safeNumber(value).toFixed(2)} ${currency}`;
 }
 
 function escapeHTML(value) {
-    return String(value ?? "").replace(/[&<>"']/g, char => ({
+  return String(value ?? "").replace(
+    /[&<>"']/g,
+    (char) =>
+      ({
         "&": "&amp;",
         "<": "&lt;",
         ">": "&gt;",
         '"': "&quot;",
-        "'": "&#039;"
-    }[char]));
+        "'": "&#039;",
+      })[char],
+  );
 }
 
 function clone(value) {
-    return JSON.parse(JSON.stringify(value));
+  return JSON.parse(JSON.stringify(value));
 }
 
 function loadData() {
-    // أسعار النظام لا تُقرأ من localStorage؛ المصدر المركزي هو قاعدة بيانات فرع نوى.
-    shipments = [];
-    settings = clone(DEFAULT_SETTINGS);
+  // أسعار النظام لا تُقرأ من localStorage؛ المصدر المركزي هو قاعدة بيانات فرع نوى.
+  shipments = [];
+  settings = clone(DEFAULT_SETTINGS);
 
-    try {
-        receiverLinks = JSON.parse(localStorage.getItem(RECEIVER_LINKS_KEY) || "{}");
-        if (!receiverLinks || typeof receiverLinks !== "object" || Array.isArray(receiverLinks)) receiverLinks = {};
-    } catch {
-        receiverLinks = {};
-    }
+  try {
+    receiverLinks = JSON.parse(
+      localStorage.getItem(RECEIVER_LINKS_KEY) || "{}",
+    );
+    if (
+      !receiverLinks ||
+      typeof receiverLinks !== "object" ||
+      Array.isArray(receiverLinks)
+    )
+      receiverLinks = {};
+  } catch {
+    receiverLinks = {};
+  }
 }
-
-
 
 /* =========================================================
    DIRECT CLOUDFLARE WORKER / D1 ACCESS
@@ -245,245 +280,267 @@ function loadData() {
 ========================================================= */
 
 async function apiRequest(path, options = {}) {
-    const method = options.method || "GET";
-    const headers = {
-        Accept: "application/json",
-        ...(options.body ? { "Content-Type": "application/json" } : {}),
-        ...(options.headers || {})
-    };
+  const method = options.method || "GET";
+  const headers = {
+    Accept: "application/json",
+    ...(options.body ? { "Content-Type": "application/json" } : {}),
+    ...(options.headers || {}),
+  };
 
-    let response;
+  let response;
 
-    try {
-        response = await fetch(`${API_BASE_URL}${path}`, {
-            ...options,
-            method,
-            headers,
-            cache: "no-store"
-        });
-    } catch (error) {
-        throw new Error("تعذر الاتصال بخادم أسفار. تحقق من الإنترنت وإعدادات CORS.");
-    }
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, {
+      ...options,
+      method,
+      headers,
+      cache: "no-store",
+    });
+  } catch (error) {
+    throw new Error(
+      "تعذر الاتصال بخادم أسفار. تحقق من الإنترنت وإعدادات CORS.",
+    );
+  }
 
-    let result;
+  let result;
 
-    try {
-        result = await response.json();
-    } catch (error) {
-        throw new Error(`استجابة غير صالحة من الخادم (HTTP ${response.status}).`);
-    }
+  try {
+    result = await response.json();
+  } catch (error) {
+    throw new Error(`استجابة غير صالحة من الخادم (HTTP ${response.status}).`);
+  }
 
-    if (!response.ok || result?.success === false) {
-        const message = result?.error?.message || result?.message || `فشل طلب الخادم (HTTP ${response.status}).`;
-        throw new Error(message);
-    }
+  if (!response.ok || result?.success === false) {
+    const message =
+      result?.error?.message ||
+      result?.message ||
+      `فشل طلب الخادم (HTTP ${response.status}).`;
+    throw new Error(message);
+  }
 
-    return result?.data ?? result;
+  return result?.data ?? result;
 }
 
 async function loadCentralPricing() {
-    try {
-        const response = await apiRequest("/api/pricing");
-        if (!response || !response.settings || typeof response.settings !== "object") {
-            throw new Error("استجابة الأسعار المركزية غير مكتملة.");
-        }
-
-        // نعتمد بيانات D1 كما هي، ولا نستخدم التخزين المحلي كمصدر للأسعار.
-        settings = {
-            ...clone(DEFAULT_SETTINGS),
-            ...response.settings,
-            syriaRates: response.settings.syriaRates || {},
-            europeTiers: response.settings.europeTiers || {},
-            gulfPricing: {
-                oilWeight: response.settings.gulfPricing?.oilWeight ?? DEFAULT_GULF_PRICING.oilWeight,
-                oil: { ...response.settings.gulfPricing?.oil },
-                food: { ...response.settings.gulfPricing?.food },
-                clothes: { ...response.settings.gulfPricing?.clothes },
-                soap: { ...response.settings.gulfPricing?.soap },
-                honey: { ...response.settings.gulfPricing?.honey },
-                ghee: { ...response.settings.gulfPricing?.ghee }
-            }
-        };
-        centralPricingLoaded = true;
-        return true;
-    } catch (error) {
-        centralPricingLoaded = false;
-        console.error("Central pricing load failed:", error);
-        showToast(`تعذر تحميل أسعار فرع نوى من الخادم: ${error.message}`);
-        return false;
+  try {
+    const response = await apiRequest("/api/pricing");
+    if (
+      !response ||
+      !response.settings ||
+      typeof response.settings !== "object"
+    ) {
+      throw new Error("استجابة الأسعار المركزية غير مكتملة.");
     }
+
+    // نعتمد بيانات D1 كما هي، ولا نستخدم التخزين المحلي كمصدر للأسعار.
+    settings = {
+      ...clone(DEFAULT_SETTINGS),
+      ...response.settings,
+      syriaRates: response.settings.syriaRates || {},
+      europeTiers: response.settings.europeTiers || {},
+      gulfPricing: {
+        oilWeight:
+          response.settings.gulfPricing?.oilWeight ??
+          DEFAULT_GULF_PRICING.oilWeight,
+        oil: { ...response.settings.gulfPricing?.oil },
+        food: { ...response.settings.gulfPricing?.food },
+        clothes: { ...response.settings.gulfPricing?.clothes },
+        soap: { ...response.settings.gulfPricing?.soap },
+        honey: { ...response.settings.gulfPricing?.honey },
+        ghee: { ...response.settings.gulfPricing?.ghee },
+      },
+    };
+    centralPricingLoaded = true;
+    return true;
+  } catch (error) {
+    centralPricingLoaded = false;
+    console.error("Central pricing load failed:", error);
+    showToast(`تعذر تحميل أسعار فرع نوى من الخادم: ${error.message}`);
+    return false;
+  }
 }
 
 function normalizeRemoteShipment(record) {
-    const data = record?.shipmentData && typeof record.shipmentData === "object"
-        ? record.shipmentData
-        : {};
+  const data =
+    record?.shipmentData && typeof record.shipmentData === "object"
+      ? record.shipmentData
+      : {};
 
-    return {
-        ...data,
-        id: record.id,
-        shipmentNumber: record.shipmentNumber || data.shipmentNumber || "",
-        shipmentCategory: record.shipmentCategory || data.shipmentCategory || "europe",
-        shipmentType: record.shipmentType || data.shipmentType || "syria",
-        country: record.country || data.country || "",
-        status: record.status || data.status || "pending_receiver",
-        createdAt: record.createdAt || data.createdAt || new Date().toISOString(),
-        updatedAt: record.updatedAt || data.updatedAt || null,
-        recipientContact: data.recipientContact || { name: "", phone: "" },
-        receiver: { name: "", phone: "" },
-        receiverSubmittedAt: null
-    };
+  return {
+    ...data,
+    id: record.id,
+    shipmentNumber: record.shipmentNumber || data.shipmentNumber || "",
+    shipmentCategory:
+      record.shipmentCategory || data.shipmentCategory || "europe",
+    shipmentType: record.shipmentType || data.shipmentType || "syria",
+    country: record.country || data.country || "",
+    status: record.status || data.status || "pending_receiver",
+    createdAt: record.createdAt || data.createdAt || new Date().toISOString(),
+    updatedAt: record.updatedAt || data.updatedAt || null,
+    recipientContact: data.recipientContact || { name: "", phone: "" },
+    receiver: { name: "", phone: "" },
+    receiverSubmittedAt: null,
+  };
 }
 
 function buildRemoteShipmentPayload(shipment) {
-    const shipmentData = clone(shipment);
+  const shipmentData = clone(shipment);
 
-    // بيانات المستلم تحفظ حصراً في جدول receivers عبر واجهة المستلمين.
-    // رمز الوصول ورابطه لا يرسلان أبداً ضمن shipment_data.
-    delete shipmentData.receiver;
-    delete shipmentData.receiverToken;
-    delete shipmentData.receiverLink;
-    delete shipmentData.receiverSubmittedAt;
+  // بيانات المستلم تحفظ حصراً في جدول receivers عبر واجهة المستلمين.
+  // رمز الوصول ورابطه لا يرسلان أبداً ضمن shipment_data.
+  delete shipmentData.receiver;
+  delete shipmentData.receiverToken;
+  delete shipmentData.receiverLink;
+  delete shipmentData.receiverSubmittedAt;
 
-    return {
-        id: shipment.id,
-        shipmentNumber: shipment.shipmentNumber,
-        shipmentCategory: shipment.shipmentCategory || "europe",
-        shipmentType: shipment.shipmentType || null,
-        country: shipment.country,
-        status: shipment.status || "pending_receiver",
-        createdAt: shipment.createdAt || new Date().toISOString(),
-        shipmentData
-    };
+  return {
+    id: shipment.id,
+    shipmentNumber: shipment.shipmentNumber,
+    shipmentCategory: shipment.shipmentCategory || "europe",
+    shipmentType: shipment.shipmentType || null,
+    country: shipment.country,
+    status: shipment.status || "pending_receiver",
+    createdAt: shipment.createdAt || new Date().toISOString(),
+    shipmentData,
+  };
 }
 
 async function fetchAllRemoteShipments() {
-    const all = [];
-    let offset = 0;
-    let expectedTotal = null;
+  const all = [];
+  let offset = 0;
+  let expectedTotal = null;
 
-    while (true) {
-        const query = new URLSearchParams({
-            limit: String(API_PAGE_SIZE),
-            offset: String(offset)
-        });
+  while (true) {
+    const query = new URLSearchParams({
+      limit: String(API_PAGE_SIZE),
+      offset: String(offset),
+    });
 
-        const data = await apiRequest(`/api/shipments?${query.toString()}`);
-        const page = Array.isArray(data?.shipments) ? data.shipments : [];
-        const pagination = data?.pagination || {};
+    const data = await apiRequest(`/api/shipments?${query.toString()}`);
+    const page = Array.isArray(data?.shipments) ? data.shipments : [];
+    const pagination = data?.pagination || {};
 
-        all.push(...page);
-        expectedTotal = Number.isFinite(Number(pagination.total))
-            ? Number(pagination.total)
-            : all.length;
+    all.push(...page);
+    expectedTotal = Number.isFinite(Number(pagination.total))
+      ? Number(pagination.total)
+      : all.length;
 
-        if (!page.length || all.length >= expectedTotal || page.length < API_PAGE_SIZE) {
-            break;
-        }
-
-        offset += page.length;
-
-        if (offset > 100000) {
-            throw new Error("تجاوزت قراءة الشحنات الحد الوقائي للصفحات.");
-        }
+    if (
+      !page.length ||
+      all.length >= expectedTotal ||
+      page.length < API_PAGE_SIZE
+    ) {
+      break;
     }
 
-    return all.map(normalizeRemoteShipment);
+    offset += page.length;
+
+    if (offset > 100000) {
+      throw new Error("تجاوزت قراءة الشحنات الحد الوقائي للصفحات.");
+    }
+  }
+
+  return all.map(normalizeRemoteShipment);
 }
 
-
 async function refreshShipmentsFromBackend(showMessage = false) {
-    if (shipmentsLoading) return false;
-    shipmentsLoading = true;
-    renderAll();
+  if (shipmentsLoading) return false;
+  shipmentsLoading = true;
+  renderAll();
 
-    try {
-        const remoteShipments = await fetchAllRemoteShipments();
-        shipments = remoteShipments.sort((a, b) =>
-            new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
-        );
-        knownRemoteShipmentIds = new Set(shipments.map(item => item.id));
-        backendAvailable = true;
-        shipmentsLoaded = true;
-        renderAll();
-        if (showMessage) showToast(`تم جلب ${shipments.length} شحنة مباشرة من قاعدة البيانات.`);
-        return true;
-    } catch (error) {
-        backendAvailable = false;
-        shipmentsLoaded = false;
-        shipments = [];
-        renderAll();
-        showToast(error.message || "تعذر جلب الشحنات من قاعدة البيانات. تحقق من الإنترنت ثم أعد المحاولة.");
-        return false;
-    } finally {
-        shipmentsLoading = false;
-        renderAll();
-    }
+  try {
+    const remoteShipments = await fetchAllRemoteShipments();
+    shipments = remoteShipments.sort(
+      (a, b) =>
+        new Date(b.createdAt || 0).getTime() -
+        new Date(a.createdAt || 0).getTime(),
+    );
+    knownRemoteShipmentIds = new Set(shipments.map((item) => item.id));
+    backendAvailable = true;
+    shipmentsLoaded = true;
+    renderAll();
+    if (showMessage)
+      showToast(`تم جلب ${shipments.length} شحنة مباشرة من قاعدة البيانات.`);
+    return true;
+  } catch (error) {
+    backendAvailable = false;
+    shipmentsLoaded = false;
+    shipments = [];
+    renderAll();
+    showToast(
+      error.message ||
+        "تعذر جلب الشحنات من قاعدة البيانات. تحقق من الإنترنت ثم أعد المحاولة.",
+    );
+    return false;
+  } finally {
+    shipmentsLoading = false;
+    renderAll();
+  }
 }
 
 async function persistShipmentToBackend(shipment) {
-    const payload = buildRemoteShipmentPayload(shipment);
-    const encodedId = encodeURIComponent(shipment.id);
+  const payload = buildRemoteShipmentPayload(shipment);
+  const encodedId = encodeURIComponent(shipment.id);
 
-    if (knownRemoteShipmentIds.has(shipment.id)) {
+  if (knownRemoteShipmentIds.has(shipment.id)) {
+    const updated = await apiRequest(`/api/shipments/${encodedId}`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    });
+    knownRemoteShipmentIds.add(shipment.id);
+    return normalizeRemoteShipment(updated);
+  }
+
+  try {
+    const created = await apiRequest("/api/shipments", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+    knownRemoteShipmentIds.add(shipment.id);
+    return normalizeRemoteShipment(created);
+  } catch (error) {
+    // إذا وصل POST إلى D1 لكن انقطع الرد، نتحقق بالمعرّف الثابت قبل إظهار الفشل.
+    try {
+      const existing = await apiRequest(`/api/shipments/${encodedId}`);
+      if (existing?.id === shipment.id) {
+        // سجل الإنشاء موجود بالفعل؛ نضمن أن آخر نسخة من النموذج هي المعتمدة.
         const updated = await apiRequest(`/api/shipments/${encodedId}`, {
-            method: "PUT",
-            body: JSON.stringify(payload)
+          method: "PUT",
+          body: JSON.stringify(payload),
         });
         knownRemoteShipmentIds.add(shipment.id);
         return normalizeRemoteShipment(updated);
+      }
+    } catch (_) {
+      // لا يوجد اتصال أو لم يُنشأ السجل؛ نعيد الخطأ الأصلي دون ادعاء نجاح.
     }
-
-    try {
-        const created = await apiRequest("/api/shipments", {
-            method: "POST",
-            body: JSON.stringify(payload)
-        });
-        knownRemoteShipmentIds.add(shipment.id);
-        return normalizeRemoteShipment(created);
-    } catch (error) {
-        // إذا وصل POST إلى D1 لكن انقطع الرد، نتحقق بالمعرّف الثابت قبل إظهار الفشل.
-        try {
-            const existing = await apiRequest(`/api/shipments/${encodedId}`);
-            if (existing?.id === shipment.id) {
-                // سجل الإنشاء موجود بالفعل؛ نضمن أن آخر نسخة من النموذج هي المعتمدة.
-                const updated = await apiRequest(`/api/shipments/${encodedId}`, {
-                    method: "PUT",
-                    body: JSON.stringify(payload)
-                });
-                knownRemoteShipmentIds.add(shipment.id);
-                return normalizeRemoteShipment(updated);
-            }
-        } catch (_) {
-            // لا يوجد اتصال أو لم يُنشأ السجل؛ نعيد الخطأ الأصلي دون ادعاء نجاح.
-        }
-        throw error;
-    }
+    throw error;
+  }
 }
 
 async function persistShipmentDeletionToBackend(id) {
-    const result = await apiRequest(`/api/shipments/${encodeURIComponent(id)}`, {
-        method: "DELETE"
-    });
-    if (!result || result.deleted !== true) {
-        throw new Error(result?.message || "لم يؤكد الخادم حذف الشحنة.");
-    }
-    knownRemoteShipmentIds.delete(id);
-    return true;
+  const result = await apiRequest(`/api/shipments/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  });
+  if (!result || result.deleted !== true) {
+    throw new Error(result?.message || "لم يؤكد الخادم حذف الشحنة.");
+  }
+  knownRemoteShipmentIds.delete(id);
+  return true;
 }
 
 function showToast(message) {
-    const toast = $("toast");
-    if (!toast) return;
+  const toast = $("toast");
+  if (!toast) return;
 
-    toast.textContent = message;
-    toast.classList.add("show");
+  toast.textContent = message;
+  toast.classList.add("show");
 
-    clearTimeout(toastTimer);
+  clearTimeout(toastTimer);
 
-    toastTimer = setTimeout(() => {
-        toast.classList.remove("show");
-    }, 3200);
+  toastTimer = setTimeout(() => {
+    toast.classList.remove("show");
+  }, 3200);
 }
 
 /* =========================================================
@@ -491,42 +548,42 @@ function showToast(message) {
 ========================================================= */
 
 function getExchangeRates() {
-    return {
-        eurUsd: safeNumber(settings.eurUsd),
-        usdSyp: safeNumber(settings.usdSyp)
-    };
+  return {
+    eurUsd: safeNumber(settings.eurUsd),
+    usdSyp: safeNumber(settings.usdSyp),
+  };
 }
 
 function convertUsdToSyp(usd) {
-    const rates = getExchangeRates();
-    if (rates.usdSyp <= 0) return null;
-    return safeNumber(usd) * rates.usdSyp;
+  const rates = getExchangeRates();
+  if (rates.usdSyp <= 0) return null;
+  return safeNumber(usd) * rates.usdSyp;
 }
 
 function convertEuro(euro) {
-    const rates = getExchangeRates();
-    const euroAmount = safeNumber(euro);
-    const usd = rates.eurUsd > 0 ? euroAmount * rates.eurUsd : null;
+  const rates = getExchangeRates();
+  const euroAmount = safeNumber(euro);
+  const usd = rates.eurUsd > 0 ? euroAmount * rates.eurUsd : null;
 
-    return {
-        euro: euroAmount,
-        usd,
-        syp: usd !== null ? convertUsdToSyp(usd) : null
-    };
+  return {
+    euro: euroAmount,
+    usd,
+    syp: usd !== null ? convertUsdToSyp(usd) : null,
+  };
 }
 
 function convertUsdToEuro(usd) {
-    const rates = getExchangeRates();
+  const rates = getExchangeRates();
 
-    if (rates.eurUsd <= 0) return null;
+  if (rates.eurUsd <= 0) return null;
 
-    return usd / rates.eurUsd;
+  return usd / rates.eurUsd;
 }
 
 function currencySummary(euro) {
-    const converted = convertEuro(euro);
+  const converted = convertEuro(euro);
 
-    return `
+  return `
         <div class="currency-summary">
             <div class="currency-item">
                 <small>اليورو</small>
@@ -545,10 +602,10 @@ function currencySummary(euro) {
 }
 
 function gulfCurrencySummary(usd) {
-    const euro = convertUsdToEuro(usd);
+  const euro = convertUsdToEuro(usd);
 
-    if (euro === null) {
-        return `
+  if (euro === null) {
+    return `
             <div class="currency-summary">
                 <div class="currency-item">
                     <small>الدولار</small>
@@ -564,9 +621,9 @@ function gulfCurrencySummary(usd) {
                 </div>
             </div>
         `;
-    }
+  }
 
-    return currencySummary(euro);
+  return currencySummary(euro);
 }
 
 /* =========================================================
@@ -574,46 +631,48 @@ function gulfCurrencySummary(usd) {
 ========================================================= */
 
 async function startApplication() {
-    loadData();
-    setToday();
-    await loadCentralPricing();
-    setupNavigation();
-    setupForm();
-    setupGulfForm();
-    setupActions();
-    setupReceiverDirectoryActions();
+  loadData();
+  setToday();
+  await loadCentralPricing();
+  setupNavigation();
+  setupForm();
+  setupGulfForm();
+  setupActions();
+  setupReceiverDirectoryActions();
 
-    shipments = [];
-    shipmentsLoaded = false;
-    shipmentsLoading = false;
-    renderAll();
-    await refreshShipmentsFromBackend(false);
+  shipments = [];
+  shipmentsLoaded = false;
+  shipmentsLoading = false;
+  renderAll();
+  await refreshShipmentsFromBackend(false);
 
-    window.addEventListener("online", () => {
-        refreshShipmentsFromBackend(true);
-    });
+  window.addEventListener("online", () => {
+    refreshShipmentsFromBackend(true);
+  });
 
-    const intro = $("introScreen");
-    const app = $("appShell");
-    const reveal = () => {
-        intro?.classList.add("hide");
-        app?.classList.add("ready");
-    };
-    window.addEventListener("load", () => setTimeout(reveal, 900), { once: true });
-    setTimeout(reveal, 2500);
+  const intro = $("introScreen");
+  const app = $("appShell");
+  const reveal = () => {
+    intro?.classList.add("hide");
+    app?.classList.add("ready");
+  };
+  window.addEventListener("load", () => setTimeout(reveal, 900), {
+    once: true,
+  });
+  setTimeout(reveal, 2500);
 }
 
 function setToday() {
-    const element = $("todayDate");
+  const element = $("todayDate");
 
-    if (element) {
-        element.textContent = new Intl.DateTimeFormat("ar", {
-            weekday: "long",
-            year: "numeric",
-            month: "long",
-            day: "numeric"
-        }).format(new Date());
-    }
+  if (element) {
+    element.textContent = new Intl.DateTimeFormat("ar", {
+      weekday: "long",
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+    }).format(new Date());
+  }
 }
 
 /* =========================================================
@@ -621,59 +680,59 @@ function setToday() {
 ========================================================= */
 
 const PAGE_INFO = {
-    dashboard: ["لوحة التحكم", "نظرة عامة على عمليات الشحن"],
-    "new-shipment": ["إنشاء شحنة لأوروبا", "تسجيل شحنات سوريا وأوروبا"],
-    "new-gulf-shipment": ["إنشاء شحنة للخليج", "تسجيل شحنات دول الخليج"],
-    shipments: ["سجل الشحنات", "البحث ومراجعة الشحنات المسجلة"],
-    receivers: ["سجل المستلمين", "بيانات المستلمين وأغراض كل شحنة"],
-    finance: ["التقارير المالية", "المبالغ المحسوبة والمحصلة والفروقات"],
+  dashboard: ["لوحة التحكم", "نظرة عامة على عمليات الشحن"],
+  "new-shipment": ["إنشاء شحنة لأوروبا", "تسجيل شحنات سوريا وأوروبا"],
+  "new-gulf-shipment": ["إنشاء شحنة للخليج", "تسجيل شحنات دول الخليج"],
+  shipments: ["سجل الشحنات", "البحث ومراجعة الشحنات المسجلة"],
+  receivers: ["سجل المستلمين", "بيانات المستلمين وأغراض كل شحنة"],
+  finance: ["التقارير المالية", "المبالغ المحسوبة والمحصلة والفروقات"],
 };
 
 function openPage(pageName) {
-    document.querySelectorAll(".page-section").forEach(section => {
-        section.classList.remove("active");
-    });
+  document.querySelectorAll(".page-section").forEach((section) => {
+    section.classList.remove("active");
+  });
 
-    document.querySelectorAll(".nav-link").forEach(button => {
-        button.classList.toggle("active", button.dataset.page === pageName);
-    });
+  document.querySelectorAll(".nav-link").forEach((button) => {
+    button.classList.toggle("active", button.dataset.page === pageName);
+  });
 
-    const page = $(`page-${pageName}`);
-    if (page) page.classList.add("active");
+  const page = $(`page-${pageName}`);
+  if (page) page.classList.add("active");
 
-    const info = PAGE_INFO[pageName];
+  const info = PAGE_INFO[pageName];
 
-    if (info) {
-        $("pageTitle").textContent = info[0];
-        $("pageSubtitle").textContent = info[1];
-    }
+  if (info) {
+    $("pageTitle").textContent = info[0];
+    $("pageSubtitle").textContent = info[1];
+  }
 
-    $("sidebar").classList.remove("open");
+  $("sidebar").classList.remove("open");
 
-    if (pageName === "shipments") {
-        renderShipmentsTable();
-        refreshShipmentsFromBackend(false);
-    }
-    if (pageName === "receivers") loadReceiverDirectory();
-    if (pageName === "finance") renderFinance();
+  if (pageName === "shipments") {
+    renderShipmentsTable();
+    refreshShipmentsFromBackend(false);
+  }
+  if (pageName === "receivers") loadReceiverDirectory();
+  if (pageName === "finance") renderFinance();
 }
 
 function setupNavigation() {
-    document.querySelectorAll(".nav-link").forEach(button => {
-        button.addEventListener("click", () => {
-            openPage(button.dataset.page);
-        });
+  document.querySelectorAll(".nav-link").forEach((button) => {
+    button.addEventListener("click", () => {
+      openPage(button.dataset.page);
     });
+  });
 
-    document.querySelectorAll("[data-go]").forEach(button => {
-        button.addEventListener("click", () => {
-            openPage(button.dataset.go);
-        });
+  document.querySelectorAll("[data-go]").forEach((button) => {
+    button.addEventListener("click", () => {
+      openPage(button.dataset.go);
     });
+  });
 
-    $("mobileMenu").addEventListener("click", () => {
-        $("sidebar").classList.toggle("open");
-    });
+  $("mobileMenu").addEventListener("click", () => {
+    $("sidebar").classList.toggle("open");
+  });
 }
 
 /* =========================================================
@@ -681,10 +740,10 @@ function setupNavigation() {
 ========================================================= */
 
 function addItemRow(item = {}) {
-    const row = document.createElement("div");
-    row.className = "item-row";
+  const row = document.createElement("div");
+  row.className = "item-row";
 
-    row.innerHTML = `
+  row.innerHTML = `
         <label>اسم الغرض
             <input class="item-name" type="text" required maxlength="120"
                 placeholder="مثلاً: مواد غذائية"
@@ -707,43 +766,43 @@ function addItemRow(item = {}) {
         <button type="button" class="remove-item" aria-label="حذف الغرض">×</button>
     `;
 
-    row.querySelector(".remove-item").addEventListener("click", () => {
-        row.remove();
+  row.querySelector(".remove-item").addEventListener("click", () => {
+    row.remove();
 
-        if (!$("itemsContainer").children.length) {
-            addItemRow();
-        }
+    if (!$("itemsContainer").children.length) {
+      addItemRow();
+    }
 
-        calculatePreview();
-    });
-
-    row.querySelectorAll("input, select").forEach(input => {
-        input.addEventListener("input", calculatePreview);
-        input.addEventListener("change", calculatePreview);
-    });
-
-    $("itemsContainer").appendChild(row);
     calculatePreview();
+  });
+
+  row.querySelectorAll("input, select").forEach((input) => {
+    input.addEventListener("input", calculatePreview);
+    input.addEventListener("change", calculatePreview);
+  });
+
+  $("itemsContainer").appendChild(row);
+  calculatePreview();
 }
 
 function readItems() {
-    return [...document.querySelectorAll("#itemsContainer .item-row")]
-        .map(row => ({
-            name: row.querySelector(".item-name").value.trim(),
-            weight: safeNumber(row.querySelector(".item-weight").value),
-            category: row.querySelector(".item-category").value
-        }))
-        .filter(item => item.name && item.weight > 0);
+  return [...document.querySelectorAll("#itemsContainer .item-row")]
+    .map((row) => ({
+      name: row.querySelector(".item-name").value.trim(),
+      weight: safeNumber(row.querySelector(".item-weight").value),
+      category: row.querySelector(".item-category").value,
+    }))
+    .filter((item) => item.name && item.weight > 0);
 }
 
 function getWeight(items) {
-    return items.reduce((sum, item) => sum + safeNumber(item.weight), 0);
+  return items.reduce((sum, item) => sum + safeNumber(item.weight), 0);
 }
 
 function getFoodWeight(items) {
-    return items
-        .filter(item => item.category === "food")
-        .reduce((sum, item) => sum + safeNumber(item.weight), 0);
+  return items
+    .filter((item) => item.category === "food")
+    .reduce((sum, item) => sum + safeNumber(item.weight), 0);
 }
 
 /* =========================================================
@@ -751,163 +810,150 @@ function getFoodWeight(items) {
 ========================================================= */
 
 function getSyriaRate(country, paymentLocation) {
-    const rate = settings.syriaRates[country];
+  const rate = settings.syriaRates[country];
 
-    if (!rate) return null;
+  if (!rate) return null;
 
-    return paymentLocation === "europe"
-        ? Number(rate.europe)
-        : Number(rate.syria);
+  return paymentLocation === "europe"
+    ? Number(rate.europe)
+    : Number(rate.syria);
 }
-
-
 
 function findEuropeExtra(country, weight) {
-    const tiers = settings.europeTiers[country] || [];
+  const tiers = settings.europeTiers[country] || [];
 
-    if (!tiers.length || weight <= 0) return null;
+  if (!tiers.length || weight <= 0) return null;
 
-    const fullTiers = Math.floor(weight / 20);
-    const remainder = Number((weight % 20).toFixed(4));
+  const fullTiers = Math.floor(weight / 20);
+  const remainder = Number((weight % 20).toFixed(4));
 
-    const twentyTier = tiers.find(tier =>
-        safeNumber(tier.min) <= 20 &&
-        (
-            tier.max === null ||
-            tier.max === "" ||
-            safeNumber(tier.max) >= 20
-        )
+  const twentyTier = tiers.find(
+    (tier) =>
+      safeNumber(tier.min) <= 20 &&
+      (tier.max === null || tier.max === "" || safeNumber(tier.max) >= 20),
+  );
+
+  if (fullTiers > 0 && !twentyTier) return null;
+
+  let totalExtra = fullTiers * (twentyTier ? safeNumber(twentyTier.extra) : 0);
+
+  if (remainder > 0) {
+    const matchingTier = tiers.find(
+      (tier) =>
+        remainder >= safeNumber(tier.min) &&
+        (tier.max === null ||
+          tier.max === "" ||
+          remainder <= safeNumber(tier.max)),
     );
 
-    if (fullTiers > 0 && !twentyTier) return null;
+    if (!matchingTier) return null;
 
-    let totalExtra = fullTiers * (
-        twentyTier ? safeNumber(twentyTier.extra) : 0
-    );
+    totalExtra += safeNumber(matchingTier.extra);
+  }
 
-    if (remainder > 0) {
-        const matchingTier = tiers.find(tier =>
-            remainder >= safeNumber(tier.min) &&
-            (
-                tier.max === null ||
-                tier.max === "" ||
-                remainder <= safeNumber(tier.max)
-            )
-        );
-
-        if (!matchingTier) return null;
-
-        totalExtra += safeNumber(matchingTier.extra);
-    }
-
-    return totalExtra;
+  return totalExtra;
 }
-
-
-
-
 
 function calculateShipment(shipmentType, country, paymentLocation, items) {
-    const weight = getWeight(items);
-    const foodWeight = getFoodWeight(items);
+  const weight = getWeight(items);
+  const foodWeight = getFoodWeight(items);
 
-    let shippingEuro = 0;
-    let packagingSyp = 0;
-    let pricingError = "";
+  let shippingEuro = 0;
+  let packagingSyp = 0;
+  let pricingError = "";
 
-    if (shipmentType === "syria") {
-        if (weight < SYRIA_MIN_WEIGHT) {
-            pricingError = `الحد الأدنى لوزن الشحن من وإلى سوريا هو ${SYRIA_MIN_WEIGHT} كغ.`;
-        } else {
-            const rate = getSyriaRate(country, paymentLocation);
-
-            if (rate === null || !Number.isFinite(rate) || rate < 0) {
-                pricingError = "لم يتم إدخال سعر هذه الدولة في جدول الشحن من وإلى سوريا.";
-            } else {
-                shippingEuro = rate * weight;
-            }
-        }
+  if (shipmentType === "syria") {
+    if (weight < SYRIA_MIN_WEIGHT) {
+      pricingError = `الحد الأدنى لوزن الشحن من وإلى سوريا هو ${SYRIA_MIN_WEIGHT} كغ.`;
     } else {
-        const baseRate = safeNumber(settings.europeBaseRate);
-        const extra = findEuropeExtra(country, weight);
+      const rate = getSyriaRate(country, paymentLocation);
 
-        if (extra === null) {
-            pricingError = "لا توجد شريحة وزن مسجلة لهذه الدولة في جدول الشحن الداخلي الأوروبي.";
-        } else {
-            shippingEuro = (baseRate * weight) + extra;
-        }
+      if (rate === null || !Number.isFinite(rate) || rate < 0) {
+        pricingError =
+          "لم يتم إدخال سعر هذه الدولة في جدول الشحن من وإلى سوريا.";
+      } else {
+        shippingEuro = rate * weight;
+      }
     }
+  } else {
+    const baseRate = safeNumber(settings.europeBaseRate);
+    const extra = findEuropeExtra(country, weight);
 
-    if (foodWeight > 0) {
-        packagingSyp = (foodWeight / 4) * safeNumber(settings.foodFee);
+    if (extra === null) {
+      pricingError =
+        "لا توجد شريحة وزن مسجلة لهذه الدولة في جدول الشحن الداخلي الأوروبي.";
+    } else {
+      shippingEuro = baseRate * weight + extra;
     }
+  }
 
-    return {
-        weight,
-        foodWeight,
-        shippingEuro,
-        packagingSyp,
-        totalEuro: shippingEuro,
-        pricingError
-    };
+  if (foodWeight > 0) {
+    packagingSyp = (foodWeight / 4) * safeNumber(settings.foodFee);
+  }
+
+  return {
+    weight,
+    foodWeight,
+    shippingEuro,
+    packagingSyp,
+    totalEuro: shippingEuro,
+    pricingError,
+  };
 }
 
-
 function calculatePreview() {
-    if (!$("itemsContainer")) return null;
+  if (!$("itemsContainer")) return null;
 
-    const items = readItems();
-    const weight = getWeight(items);
-    const country = $("country").value;
-    const type = $("shippingType").value;
-    const location = $("paymentLocation").value;
+  const items = readItems();
+  const weight = getWeight(items);
+  const country = $("country").value;
+  const type = $("shippingType").value;
+  const location = $("paymentLocation").value;
 
-    const result = calculateShipment(type, country, location, items);
+  const result = calculateShipment(type, country, location, items);
 
-    $("totalWeight").textContent = `${weight.toFixed(2)} كغ`;
-    $("calculatedWeight").textContent = `${weight.toFixed(2)} كغ`;
-    $("shippingCost").textContent = money(result.shippingEuro);
-    $("foodPackagingCost").textContent =
-        `${result.packagingSyp.toLocaleString("en-US", { maximumFractionDigits: 0 })} ل.س`;
-    $("totalEuro").textContent = money(result.totalEuro);
+  $("totalWeight").textContent = `${weight.toFixed(2)} كغ`;
+  $("calculatedWeight").textContent = `${weight.toFixed(2)} كغ`;
+  $("shippingCost").textContent = money(result.shippingEuro);
+  $("foodPackagingCost").textContent =
+    `${result.packagingSyp.toLocaleString("en-US", { maximumFractionDigits: 0 })} ل.س`;
+  $("totalEuro").textContent = money(result.totalEuro);
 
-    $("europeCurrencySummary").innerHTML = currencySummary(result.totalEuro);
+  $("europeCurrencySummary").innerHTML = currencySummary(result.totalEuro);
 
-    const info = $("shippingRuleInfo");
+  const info = $("shippingRuleInfo");
 
-    if (type === "syria") {
-        info.textContent =
-            `الشحن من / إلى سوريا: الحد الأدنى ${SYRIA_MIN_WEIGHT} كغ، والحد الأعلى مفتوح. السعر حسب الدولة ومكان الدفع.`;
-    } else {
-        info.textContent =
-            `الشحن الداخلي الأوروبي: ${safeNumber(settings.europeBaseRate).toFixed(2)} يورو لكل كيلو، إضافة إلى زيادة الدولة حسب شريحة الوزن.`;
-    }
+  if (type === "syria") {
+    info.textContent = `الشحن من / إلى سوريا: الحد الأدنى ${SYRIA_MIN_WEIGHT} كغ، والحد الأعلى مفتوح. السعر حسب الدولة ومكان الدفع.`;
+  } else {
+    info.textContent = `الشحن الداخلي الأوروبي: ${safeNumber(settings.europeBaseRate).toFixed(2)} يورو لكل كيلو، إضافة إلى زيادة الدولة حسب شريحة الوزن.`;
+  }
 
-    if (result.pricingError) {
-        info.textContent += ` ${result.pricingError}`;
-        info.classList.add("error-info");
-    } else {
-        info.classList.remove("error-info");
-    }
+  if (result.pricingError) {
+    info.textContent += ` ${result.pricingError}`;
+    info.classList.add("error-info");
+  } else {
+    info.classList.remove("error-info");
+  }
 
-    updatePaymentDifference();
+  updatePaymentDifference();
 
-    return result;
+  return result;
 }
 
 function updatePaymentDifference() {
-    const total = calculateShipment(
-        $("shippingType").value,
-        $("country").value,
-        $("paymentLocation").value,
-        readItems()
-    ).totalEuro;
+  const total = calculateShipment(
+    $("shippingType").value,
+    $("country").value,
+    $("paymentLocation").value,
+    readItems(),
+  ).totalEuro;
 
-    const paid = safeNumber($("actualPaid").value);
-    const difference = paid - total;
+  const paid = safeNumber($("actualPaid").value);
+  const difference = paid - total;
 
-    $("paymentDifference").textContent =
-        `${difference > 0 ? "+" : ""}${difference.toFixed(2)} €`;
+  $("paymentDifference").textContent =
+    `${difference > 0 ? "+" : ""}${difference.toFixed(2)} €`;
 }
 
 /* =========================================================
@@ -915,414 +961,466 @@ function updatePaymentDifference() {
 ========================================================= */
 
 function setupForm() {
-    populateMainCountries();
-    addItemRow();
+  populateMainCountries();
+  addItemRow();
 
-    $("addItemButton").addEventListener("click", () => addItemRow());
+  $("addItemButton").addEventListener("click", () => addItemRow());
 
-    ["shippingType", "country", "paymentLocation", "paymentMethod", "actualPaid"]
-        .forEach(id => {
-            $(id).addEventListener("change", calculatePreview);
-            $(id).addEventListener("input", calculatePreview);
-        });
+  [
+    "shippingType",
+    "country",
+    "paymentLocation",
+    "paymentMethod",
+    "actualPaid",
+  ].forEach((id) => {
+    $(id).addEventListener("change", calculatePreview);
+    $(id).addEventListener("input", calculatePreview);
+  });
 
-    $("shippingType").addEventListener("change", () => {
-        const isSyria = $("shippingType").value === "syria";
+  $("shippingType").addEventListener("change", () => {
+    const isSyria = $("shippingType").value === "syria";
 
-        $("paymentLocationField").style.display = isSyria ? "flex" : "none";
+    $("paymentLocationField").style.display = isSyria ? "flex" : "none";
 
-        calculatePreview();
-    });
+    calculatePreview();
+  });
 
-    $("shipmentForm").addEventListener("reset", () => {
-        setTimeout(() => {
-            $("itemsContainer").innerHTML = "";
-            addItemRow();
+  $("shipmentForm").addEventListener("reset", () => {
+    setTimeout(() => {
+      $("itemsContainer").innerHTML = "";
+      addItemRow();
 
-            $("paymentLocationField").style.display =
-                $("shippingType").value === "syria" ? "flex" : "none";
+      $("paymentLocationField").style.display =
+        $("shippingType").value === "syria" ? "flex" : "none";
 
-            calculatePreview();
-        }, 0);
-    });
+      calculatePreview();
+    }, 0);
+  });
 
-    $("shipmentForm").addEventListener("submit", saveNewShipment);
+  $("shipmentForm").addEventListener("submit", saveNewShipment);
 
-    $("cancelEditButton").addEventListener("click", cancelEuropeEdit);
+  $("cancelEditButton").addEventListener("click", cancelEuropeEdit);
 }
 
 function populateMainCountries() {
-    $("country").innerHTML =
-        `<option value="">اختر الدولة</option>` +
-        COUNTRIES.map(country =>
-            `<option value="${escapeHTML(country)}">${escapeHTML(country)}</option>`
-        ).join("");
+  $("country").innerHTML =
+    `<option value="">اختر الدولة</option>` +
+    COUNTRIES.map(
+      (country) =>
+        `<option value="${escapeHTML(country)}">${escapeHTML(country)}</option>`,
+    ).join("");
 }
 
 function makeShipmentNumber() {
-    const date = new Date();
+  const date = new Date();
 
-    const stamp = [
-        date.getFullYear(),
-        String(date.getMonth() + 1).padStart(2, "0"),
-        String(date.getDate()).padStart(2, "0")
-    ].join("");
+  const stamp = [
+    date.getFullYear(),
+    String(date.getMonth() + 1).padStart(2, "0"),
+    String(date.getDate()).padStart(2, "0"),
+  ].join("");
 
-    const sequence = String(Date.now()).slice(-5);
+  const sequence = String(Date.now()).slice(-5);
 
-    return `ASF-${stamp}-${sequence}`;
+  return `ASF-${stamp}-${sequence}`;
 }
 
 function saveReceiverLinks() {
-    try {
-        localStorage.setItem(RECEIVER_LINKS_KEY, JSON.stringify(receiverLinks));
-    } catch (error) {
-        console.error("Receiver link cache save error:", error);
-        showToast("تعذر حفظ رابط المستلم محلياً. انسخ الرابط واحتفظ به.");
-    }
+  try {
+    localStorage.setItem(RECEIVER_LINKS_KEY, JSON.stringify(receiverLinks));
+  } catch (error) {
+    console.error("Receiver link cache save error:", error);
+    showToast("تعذر حفظ رابط المستلم محلياً. انسخ الرابط واحتفظ به.");
+  }
 }
 
 function getReceiverLink(shipment) {
-    return receiverLinks[shipment.id]?.link || "";
+  return receiverLinks[shipment.id]?.link || "";
 }
 
 function buildReceiverPortalLink(token, apiLink = null) {
-    const rawToken = String(token || "").trim();
-    if (!rawToken) return "";
+  const rawToken = String(token || "").trim();
+  if (!rawToken) return "";
 
-    // إذا أعاد Worker رابطاً كاملاً، نستخدمه بعد التأكد من وجود token.
-    if (typeof apiLink === "string" && apiLink.trim()) {
-        try {
-            const returnedUrl = new URL(apiLink.trim(), window.location.href);
-            if (["https:", "http:"].includes(returnedUrl.protocol)) {
-                if (!returnedUrl.searchParams.get("token")) {
-                    returnedUrl.searchParams.set("token", rawToken);
-                }
-                return returnedUrl.toString();
-            }
-        } catch (error) {
-            console.warn("Worker receiver link is invalid; building it from the portal URL.", error);
-        }
-    }
+  /*
+     فرع نوى يستخدم صفحة المستلم المنشورة على نطاقه المستقل.
+     لا نعتمد نطاق الرابط الذي قد يعيده Worker من إعداد RECEIVER_PAGE_URL قديم؛
+     نستخدم عنوان صفحة نوى المحدد هنا ونضيف إليه الرمز الحالي الصادر من API نوى.
+  */
+  const base = String(RECEIVER_PORTAL_URL || "").trim();
+  if (!base) return "";
 
-    // أولوية لرابط صفحة المستلم المحدد في إعدادات الواجهة.
-    // إن كان فارغاً، نستخدم receiver.html المنشورة بجانب لوحة أسفار.
-    let base = String(RECEIVER_PORTAL_URL || "").trim();
-    if (!base) {
-        if (!window.location || !["http:", "https:"].includes(window.location.protocol)) {
-            return "";
-        }
-        base = new URL("./receiver.html", window.location.href).toString();
-    }
-
-    try {
-        const portalUrl = new URL(base, window.location.href);
-        if (!["https:", "http:"].includes(portalUrl.protocol)) return "";
-        portalUrl.searchParams.set("token", rawToken);
-        return portalUrl.toString();
-    } catch (error) {
-        console.error("Could not build receiver portal URL:", error);
-        return "";
-    }
+  try {
+    const portalUrl = new URL(base, window.location.href);
+    if (!["https:", "http:"].includes(portalUrl.protocol)) return "";
+    portalUrl.searchParams.set("token", rawToken);
+    return portalUrl.toString();
+  } catch (error) {
+    console.error("Could not build Nawa receiver portal URL:", error);
+    return "";
+  }
 }
 
 async function createReceiverLinkForActiveShipment() {
-    const shipment = shipments.find(item => item.id === activeShipmentId);
-    if (!shipment) return;
+  const shipment = shipments.find((item) => item.id === activeShipmentId);
+  if (!shipment) return;
 
-    if (shipment.status !== "pending_receiver") {
-        showToast("لا يمكن إصدار رابط جديد إلا للشحنة التي تنتظر بيانات المستلم.");
-        return;
+  if (shipment.status !== "pending_receiver") {
+    showToast("لا يمكن إصدار رابط جديد إلا للشحنة التي تنتظر بيانات المستلم.");
+    return;
+  }
+
+  const button = $("createReceiverLinkButton");
+  if (button) {
+    button.disabled = true;
+    button.textContent = "جارٍ إصدار الرابط...";
+  }
+
+  try {
+    const data = await apiRequest(
+      `/api/shipments/${encodeURIComponent(shipment.id)}/receiver-link`,
+      {
+        method: "POST",
+      },
+    );
+
+    // بنية Worker 1.2.0 المؤكدة: { success: true, data: { token, link } }.
+    // apiRequest يعيد data مباشرة، وlink قد يكون null إذا لم يُضبط RECEIVER_PAGE_URL.
+    const rawToken = typeof data?.token === "string" ? data.token.trim() : "";
+    const apiLink = typeof data?.link === "string" ? data.link.trim() : "";
+
+    if (!rawToken) {
+      console.error("Receiver-link response is missing data.token:", {
+        hasData: Boolean(data),
+        returnedKeys: data && typeof data === "object" ? Object.keys(data) : [],
+      });
+      throw new Error(
+        "أنشأ الخادم استجابة إصدار الرابط دون إرجاع data.token. راجع نسخة Worker المنشورة.",
+      );
     }
 
-    const button = $("createReceiverLinkButton");
+    const link = buildReceiverPortalLink(rawToken, apiLink);
+    if (!link) {
+      throw new Error(
+        "تم إنشاء رمز المستلم في الخادم، لكن تعذر بناء رابط receiver.html. تأكد من نشر الصفحة على HTTPS أو ضع رابطها الكامل في RECEIVER_PORTAL_URL.",
+      );
+    }
+
+    const parsedLink = new URL(link);
+    if (!parsedLink.searchParams.get("token")) {
+      throw new Error(
+        "تم بناء رابط صفحة المستلم دون رمز وصول. لم يتم حفظ الرابط.",
+      );
+    }
+
+    receiverLinks[shipment.id] = {
+      link,
+      createdAt: new Date().toISOString(),
+    };
+    saveReceiverLinks();
+
+    renderShipmentReceiverControls(shipment);
+    showToast(
+      "تم إصدار رابط المستلم. يمكنك نسخه أو إرساله إلى المرسل عبر WhatsApp.",
+    );
+  } catch (error) {
+    showToast(error.message || "تعذر إصدار رابط المستلم.");
+  } finally {
     if (button) {
-        button.disabled = true;
-        button.textContent = "جارٍ إصدار الرابط...";
+      button.disabled = false;
+      button.textContent = getReceiverLink(shipment)
+        ? "تجديد رابط المستلم"
+        : "إصدار رابط المستلم";
     }
-
-    try {
-        const data = await apiRequest(`/api/shipments/${encodeURIComponent(shipment.id)}/receiver-link`, {
-            method: "POST"
-        });
-
-        // بنية Worker 1.2.0 المؤكدة: { success: true, data: { token, link } }.
-        // apiRequest يعيد data مباشرة، وlink قد يكون null إذا لم يُضبط RECEIVER_PAGE_URL.
-        const rawToken = typeof data?.token === "string" ? data.token.trim() : "";
-        const apiLink = typeof data?.link === "string" ? data.link.trim() : "";
-
-        if (!rawToken) {
-            console.error("Receiver-link response is missing data.token:", {
-                hasData: Boolean(data),
-                returnedKeys: data && typeof data === "object" ? Object.keys(data) : []
-            });
-            throw new Error("أنشأ الخادم استجابة إصدار الرابط دون إرجاع data.token. راجع نسخة Worker المنشورة.");
-        }
-
-        const link = buildReceiverPortalLink(rawToken, apiLink);
-        if (!link) {
-            throw new Error("تم إنشاء رمز المستلم في الخادم، لكن تعذر بناء رابط receiver.html. تأكد من نشر الصفحة على HTTPS أو ضع رابطها الكامل في RECEIVER_PORTAL_URL.");
-        }
-
-        const parsedLink = new URL(link);
-        if (!parsedLink.searchParams.get("token")) {
-            throw new Error("تم بناء رابط صفحة المستلم دون رمز وصول. لم يتم حفظ الرابط.");
-        }
-
-        receiverLinks[shipment.id] = {
-            link,
-            createdAt: new Date().toISOString()
-        };
-        saveReceiverLinks();
-
-        renderShipmentReceiverControls(shipment);
-        showToast("تم إصدار رابط المستلم. يمكنك نسخه أو إرساله إلى المرسل عبر WhatsApp.");
-    } catch (error) {
-        showToast(error.message || "تعذر إصدار رابط المستلم.");
-    } finally {
-        if (button) {
-            button.disabled = false;
-            button.textContent = getReceiverLink(shipment) ? "تجديد رابط المستلم" : "إصدار رابط المستلم";
-        }
-    }
+  }
 }
 
 async function loadReceiverForShipment(shipmentId) {
-    try {
-        const data = await apiRequest(`/api/shipments/${encodeURIComponent(shipmentId)}/receiver`);
-        const shipment = shipments.find(item => item.id === shipmentId);
-        if (!shipment) return false;
-        shipment.status = data.status || shipment.status;
-        if (data.receiver) {
-            shipment.receiver = {
-                name: data.receiver.firstName || "",
-                phone: data.receiver.mobileNumber || "",
-                country: data.receiver.country || "",
-                street: data.receiver.street || "",
-                postCode: data.receiver.postCode || "",
-                city: data.receiver.city || "",
-                email: data.receiver.email || "",
-                paymentValue: data.receiver.paymentValue ?? "0.00",
-                paymentCurrency: data.receiver.paymentCurrency || "EUR"
-            };
-            shipment.receiverSubmittedAt = data.receiver.submittedAt || null;
-        } else if (!shipment.receiverSubmittedAt) {
-            shipment.receiver = { name: "", phone: "" };
-        }
-        renderAll();
-        return true;
-    } catch (error) {
-        console.warn("Receiver details could not be loaded:", error.message);
-        return false;
+  try {
+    const data = await apiRequest(
+      `/api/shipments/${encodeURIComponent(shipmentId)}/receiver`,
+    );
+    const shipment = shipments.find((item) => item.id === shipmentId);
+    if (!shipment) return false;
+    shipment.status = data.status || shipment.status;
+    if (data.receiver) {
+      shipment.receiver = {
+        name: data.receiver.firstName || "",
+        phone: data.receiver.mobileNumber || "",
+        country: data.receiver.country || "",
+        street: data.receiver.street || "",
+        postCode: data.receiver.postCode || "",
+        city: data.receiver.city || "",
+        email: data.receiver.email || "",
+        paymentValue: data.receiver.paymentValue ?? "0.00",
+        paymentCurrency: data.receiver.paymentCurrency || "EUR",
+      };
+      shipment.receiverSubmittedAt = data.receiver.submittedAt || null;
+    } else if (!shipment.receiverSubmittedAt) {
+      shipment.receiver = { name: "", phone: "" };
     }
+    renderAll();
+    return true;
+  } catch (error) {
+    console.warn("Receiver details could not be loaded:", error.message);
+    return false;
+  }
 }
 
 function renderShipmentReceiverControls(shipment) {
-    const details = $("shipmentDetails");
-    if (!details || !shipment) return;
+  const details = $("shipmentDetails");
+  if (!details || !shipment) return;
 
-    let panel = $("receiverLinkPanel");
-    if (!panel) {
-        panel = document.createElement("div");
-        panel.id = "receiverLinkPanel";
-        panel.className = "notice notice-warning";
-        details.appendChild(panel);
-    }
+  let panel = $("receiverLinkPanel");
+  if (!panel) {
+    panel = document.createElement("div");
+    panel.id = "receiverLinkPanel";
+    panel.className = "notice notice-warning";
+    details.appendChild(panel);
+  }
 
-    const link = getReceiverLink(shipment);
-    const submitted = shipment.status !== "pending_receiver" || Boolean(shipment.receiverSubmittedAt);
+  const link = getReceiverLink(shipment);
+  const submitted =
+    shipment.status !== "pending_receiver" ||
+    Boolean(shipment.receiverSubmittedAt);
 
-    if (submitted) {
-        panel.innerHTML = `<strong>بيانات المستلم مكتملة</strong><p>تم استلام بيانات المستلم وتحديث حالة الشحنة.</p>`;
-    } else {
-        panel.innerHTML = link
-            ? `<strong>رابط المستلم جاهز</strong><p><a href="${escapeHTML(link)}" target="_blank" rel="noopener">فتح صفحة المستلم</a></p><p class="form-hint">الرابط صالح حتى يتم إرسال البيانات، ويمكن تجديده لإبطال الرابط السابق.</p>`
-            : `<strong>بانتظار بيانات المستلم</strong><p>أصدر رابطاً آمناً ليرسل المستلم بياناته بنفسه.</p>`;
-    }
+  if (submitted) {
+    panel.innerHTML = `<strong>بيانات المستلم مكتملة</strong><p>تم استلام بيانات المستلم وتحديث حالة الشحنة.</p>`;
+  } else {
+    panel.innerHTML = link
+      ? `<strong>رابط المستلم جاهز</strong><p><a href="${escapeHTML(link)}" target="_blank" rel="noopener">فتح صفحة المستلم</a></p><p class="form-hint">الرابط صالح حتى يتم إرسال البيانات، ويمكن تجديده لإبطال الرابط السابق.</p>`
+      : `<strong>بانتظار بيانات المستلم</strong><p>أصدر رابطاً آمناً ليرسل المستلم بياناته بنفسه.</p>`;
+  }
 
-    const createButton = $("createReceiverLinkButton");
-    const sendButton = $("senderWhatsAppButton");
-    const copyButton = $("copyReceiverLinkButton");
+  const createButton = $("createReceiverLinkButton");
+  const sendButton = $("senderWhatsAppButton");
+  const copyButton = $("copyReceiverLinkButton");
+  const markSentButton = $("markShipmentSentButton");
 
-    if (createButton) {
-        createButton.hidden = submitted;
-        createButton.textContent = link ? "تجديد رابط المستلم" : "إصدار رابط المستلم";
-    }
-    const recipientPhone = shipment.recipientContact?.phone || "";
-    if (sendButton) sendButton.disabled = submitted || !link || !normalizePhone(recipientPhone);
-    if (copyButton) copyButton.hidden = submitted || !link;
+  if (markSentButton) {
+    markSentButton.hidden = shipment.status !== "ready";
+    markSentButton.disabled = false;
+    markSentButton.textContent = "تأكيد الشحن";
+  }
+
+  if (createButton) {
+    createButton.hidden = submitted;
+    createButton.textContent = link
+      ? "تجديد رابط المستلم"
+      : "إصدار رابط المستلم";
+  }
+  const recipientPhone = shipment.recipientContact?.phone || "";
+  if (sendButton)
+    sendButton.disabled = submitted || !link || !normalizePhone(recipientPhone);
+  if (copyButton) copyButton.hidden = submitted || !link;
 }
 
 function buildReceiverWhatsAppMessage(shipment) {
-    const receiverLink = getReceiverLink(shipment);
+  const receiverLink = getReceiverLink(shipment);
 
-    const values = {
-        shipmentNumber: shipment.shipmentNumber || "غير محدد",
-        invoiceNumber: shipment.invoiceNumber || "غير محدد",
-        shipmentType: shipmentTypeLabel(shipment),
-        senderName: shipment.sender?.name || "غير محدد",
-        senderPhone: shipment.sender?.phone || "غير محدد",
-        receiverName: shipment.recipientContact?.name || shipment.receiver?.name || "غير محدد",
-        receiverPhone: shipment.recipientContact?.phone || shipment.receiver?.phone || "غير محدد",
-        country: shipment.country || "غير محدد",
-        receiverLink: receiverLink || ""
-    };
+  const values = {
+    shipmentNumber: shipment.shipmentNumber || "غير محدد",
+    invoiceNumber: shipment.invoiceNumber || "غير محدد",
+    shipmentType: shipmentTypeLabel(shipment),
+    senderName: shipment.sender?.name || "غير محدد",
+    senderPhone: shipment.sender?.phone || "غير محدد",
+    receiverName:
+      shipment.recipientContact?.name || shipment.receiver?.name || "غير محدد",
+    receiverPhone:
+      shipment.recipientContact?.phone ||
+      shipment.receiver?.phone ||
+      "غير محدد",
+    country: shipment.country || "غير محدد",
+    receiverLink: receiverLink || "",
+  };
 
-    return RECEIVER_WHATSAPP_MESSAGE_TEMPLATE.replace(/\{(shipmentNumber|invoiceNumber|shipmentType|senderName|senderPhone|receiverName|receiverPhone|country|receiverLink)\}/g,
-        (_, key) => values[key] ?? "");
+  return RECEIVER_WHATSAPP_MESSAGE_TEMPLATE.replace(
+    /\{(shipmentNumber|invoiceNumber|shipmentType|senderName|senderPhone|receiverName|receiverPhone|country|receiverLink)\}/g,
+    (_, key) => values[key] ?? "",
+  );
 }
 
 async function saveNewShipment(event) {
-    event.preventDefault();
-    if (!centralPricingLoaded) {
-        showToast("لا يمكن تسجيل الشحنة قبل تحميل الأسعار المركزية من خادم فرع نوى.");
-        return;
-    }
-    const form = $("shipmentForm");
-    const submitButton = event.submitter || form.querySelector('[type="submit"]');
-    if (submitButton?.disabled) return;
+  event.preventDefault();
+  if (!centralPricingLoaded) {
+    showToast(
+      "لا يمكن تسجيل الشحنة قبل تحميل الأسعار المركزية من خادم فرع نوى.",
+    );
+    return;
+  }
+  const form = $("shipmentForm");
+  const submitButton = event.submitter || form.querySelector('[type="submit"]');
+  if (submitButton?.disabled) return;
 
-    const items = readItems();
-    if (!items.length) return showToast("أضف غرضاً واحداً على الأقل مع وزنه.");
+  const items = readItems();
+  if (!items.length) return showToast("أضف غرضاً واحداً على الأقل مع وزنه.");
 
-    const shipmentType = $("shippingType").value;
-    const country = $("country").value;
-    const paymentLocation = $("paymentLocation").value;
-    const result = calculateShipment(shipmentType, country, paymentLocation, items);
-    if (result.pricingError) return showToast(result.pricingError);
+  const shipmentType = $("shippingType").value;
+  const country = $("country").value;
+  const paymentLocation = $("paymentLocation").value;
+  const result = calculateShipment(
+    shipmentType,
+    country,
+    paymentLocation,
+    items,
+  );
+  if (result.pricingError) return showToast(result.pricingError);
 
-    const senderName = $("senderName").value.trim();
-    const senderPhone = $("senderPhone").value.trim();
-    const recipientName = $("receiverName")?.value.trim() || "";
-    const recipientPhone = $("receiverPhone")?.value.trim() || "";
-    if (!senderName || !senderPhone || !recipientName || !recipientPhone || !country) {
-        return showToast("يرجى إكمال بيانات المرسل والمستلم والدولة.");
-    }
+  const senderName = $("senderName").value.trim();
+  const senderPhone = $("senderPhone").value.trim();
+  const recipientName = $("receiverName")?.value.trim() || "";
+  const recipientPhone = $("receiverPhone")?.value.trim() || "";
+  if (
+    !senderName ||
+    !senderPhone ||
+    !recipientName ||
+    !recipientPhone ||
+    !country
+  ) {
+    return showToast("يرجى إكمال بيانات المرسل والمستلم والدولة.");
+  }
 
-    const total = result.totalEuro;
-    const paid = safeNumber($("actualPaid").value);
-    if (paid < 0) return showToast("المبلغ المدفوع لا يمكن أن يكون سالباً.");
-    const paymentDifference = paid - total;
-    if ($("paymentStatus").value === "paid" && paid < total) {
-        return showToast("المبلغ المدفوع أقل من السعر المحسوب. راجع حالة الدفع.");
-    }
+  const total = result.totalEuro;
+  const paid = safeNumber($("actualPaid").value);
+  if (paid < 0) return showToast("المبلغ المدفوع لا يمكن أن يكون سالباً.");
+  const paymentDifference = paid - total;
+  if ($("paymentStatus").value === "paid" && paid < total) {
+    return showToast("المبلغ المدفوع أقل من السعر المحسوب. راجع حالة الدفع.");
+  }
 
-    const existing = editingShipmentId ? shipments.find(s => s.id === editingShipmentId) : null;
-    const stableId = existing?.id || form.dataset.pendingShipmentId ||
-        (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`);
-    if (!existing) form.dataset.pendingShipmentId = stableId;
+  const existing = editingShipmentId
+    ? shipments.find((s) => s.id === editingShipmentId)
+    : null;
+  const stableId =
+    existing?.id ||
+    form.dataset.pendingShipmentId ||
+    (crypto.randomUUID
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random()}`);
+  if (!existing) form.dataset.pendingShipmentId = stableId;
 
-    const shipment = {
-        ...(existing || {}),
-        id: stableId,
-        shipmentNumber: existing?.shipmentNumber || form.dataset.pendingShipmentNumber || makeShipmentNumber(),
-        invoiceNumber: $("invoiceNumber").value.trim(),
-        createdAt: existing?.createdAt || new Date().toISOString(),
-        updatedAt: existing ? new Date().toISOString() : null,
-        shipmentType,
-        shipmentCategory: "europe",
-        country,
-        paymentMethod: $("paymentMethod").value,
-        paymentLocation: shipmentType === "syria" ? paymentLocation : "europe",
-        sender: { name: senderName, phone: senderPhone },
-        recipientContact: { name: recipientName, phone: recipientPhone },
-        receiver: existing?.receiver || { name: "", phone: "" },
-        items,
-        totalWeight: result.weight,
-        foodWeight: result.foodWeight,
-        shippingEuro: result.shippingEuro,
-        packagingSyp: result.packagingSyp,
-        totalEuro: total,
-        totalUsd: convertEuro(total).usd,
-        totalSyp: convertEuro(total).syp,
-        actualPaid: paid,
-        paymentDifference,
-        paymentStatus: $("paymentStatus").value,
-        notes: $("shipmentNotes").value.trim(),
-        status: existing?.status || "pending_receiver",
-        receiverSubmittedAt: existing?.receiverSubmittedAt || null
-    };
+  const shipment = {
+    ...(existing || {}),
+    id: stableId,
+    shipmentNumber:
+      existing?.shipmentNumber ||
+      form.dataset.pendingShipmentNumber ||
+      makeShipmentNumber(),
+    invoiceNumber: $("invoiceNumber").value.trim(),
+    createdAt: existing?.createdAt || new Date().toISOString(),
+    updatedAt: existing ? new Date().toISOString() : null,
+    shipmentType,
+    shipmentCategory: "europe",
+    country,
+    paymentMethod: $("paymentMethod").value,
+    paymentLocation: shipmentType === "syria" ? paymentLocation : "europe",
+    sender: { name: senderName, phone: senderPhone },
+    recipientContact: { name: recipientName, phone: recipientPhone },
+    receiver: existing?.receiver || { name: "", phone: "" },
+    items,
+    totalWeight: result.weight,
+    foodWeight: result.foodWeight,
+    shippingEuro: result.shippingEuro,
+    packagingSyp: result.packagingSyp,
+    totalEuro: total,
+    totalUsd: convertEuro(total).usd,
+    totalSyp: convertEuro(total).syp,
+    actualPaid: paid,
+    paymentDifference,
+    paymentStatus: $("paymentStatus").value,
+    notes: $("shipmentNotes").value.trim(),
+    status: existing?.status || "pending_receiver",
+    receiverSubmittedAt: existing?.receiverSubmittedAt || null,
+  };
 
-    if (!existing) form.dataset.pendingShipmentNumber = shipment.shipmentNumber;
-    if (submitButton) submitButton.disabled = true;
+  if (!existing) form.dataset.pendingShipmentNumber = shipment.shipmentNumber;
+  if (submitButton) submitButton.disabled = true;
 
-    try {
-        const saved = await persistShipmentToBackend(shipment);
-        const index = shipments.findIndex(s => s.id === saved.id);
-        if (index >= 0) shipments[index] = saved;
-        else shipments.unshift(saved);
-        shipments.sort((a,b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
-        shipmentsLoaded = true;
-        backendAvailable = true;
-        renderAll();
+  try {
+    const saved = await persistShipmentToBackend(shipment);
+    const index = shipments.findIndex((s) => s.id === saved.id);
+    if (index >= 0) shipments[index] = saved;
+    else shipments.unshift(saved);
+    shipments.sort(
+      (a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0),
+    );
+    shipmentsLoaded = true;
+    backendAvailable = true;
+    renderAll();
 
-        const wasEditing = Boolean(existing);
-        delete form.dataset.pendingShipmentId;
-        delete form.dataset.pendingShipmentNumber;
-        cancelEuropeEdit(false);
-        form.reset();
-        openPage("shipments");
-        showToast(wasEditing
-            ? `تم تحديث الشحنة ${saved.shipmentNumber} في قاعدة البيانات.`
-            : `تم تسجيل الشحنة ${saved.shipmentNumber} في قاعدة البيانات.`);
-    } catch (error) {
-        showToast(`لم يتم حفظ الشحنة في قاعدة البيانات: ${error.message}. بقيت البيانات في النموذج؛ أعد المحاولة بعد عودة الاتصال.`);
-    } finally {
-        if (submitButton) submitButton.disabled = false;
-    }
+    const wasEditing = Boolean(existing);
+    delete form.dataset.pendingShipmentId;
+    delete form.dataset.pendingShipmentNumber;
+    cancelEuropeEdit(false);
+    form.reset();
+    openPage("shipments");
+    showToast(
+      wasEditing
+        ? `تم تحديث الشحنة ${saved.shipmentNumber} في قاعدة البيانات.`
+        : `تم تسجيل الشحنة ${saved.shipmentNumber} في قاعدة البيانات.`,
+    );
+  } catch (error) {
+    showToast(
+      `لم يتم حفظ الشحنة في قاعدة البيانات: ${error.message}. بقيت البيانات في النموذج؛ أعد المحاولة بعد عودة الاتصال.`,
+    );
+  } finally {
+    if (submitButton) submitButton.disabled = false;
+  }
 }
 
 function startEuropeEdit(id) {
-    const s = shipments.find(item => item.id === id);
-    if (!s || s.shipmentCategory === "gulf") return;
+  const s = shipments.find((item) => item.id === id);
+  if (!s || s.shipmentCategory === "gulf") return;
 
-    closeShipmentModal();
+  closeShipmentModal();
 
-    editingShipmentId = id;
+  editingShipmentId = id;
 
-    $("shippingType").value = s.shipmentType || "syria";
-    $("country").value = s.country || "";
-    $("paymentMethod").value = s.paymentMethod || "office";
-    $("paymentLocation").value = s.paymentLocation || "syria";
-    $("invoiceNumber").value = s.invoiceNumber || "";
-    $("shipmentNotes").value = s.notes || "";
-    $("senderName").value = s.sender?.name || "";
-    $("senderPhone").value = s.sender?.phone || "";
-    if ($("receiverName")) $("receiverName").value = s.recipientContact?.name || "";
-    if ($("receiverPhone")) $("receiverPhone").value = s.recipientContact?.phone || "";
-    $("actualPaid").value = safeNumber(s.actualPaid);
-    $("paymentStatus").value = s.paymentStatus || "unpaid";
+  $("shippingType").value = s.shipmentType || "syria";
+  $("country").value = s.country || "";
+  $("paymentMethod").value = s.paymentMethod || "office";
+  $("paymentLocation").value = s.paymentLocation || "syria";
+  $("invoiceNumber").value = s.invoiceNumber || "";
+  $("shipmentNotes").value = s.notes || "";
+  $("senderName").value = s.sender?.name || "";
+  $("senderPhone").value = s.sender?.phone || "";
+  if ($("receiverName"))
+    $("receiverName").value = s.recipientContact?.name || "";
+  if ($("receiverPhone"))
+    $("receiverPhone").value = s.recipientContact?.phone || "";
+  $("actualPaid").value = safeNumber(s.actualPaid);
+  $("paymentStatus").value = s.paymentStatus || "unpaid";
 
-    $("itemsContainer").innerHTML = "";
+  $("itemsContainer").innerHTML = "";
 
-    (s.items || []).forEach(item => addItemRow(item));
+  (s.items || []).forEach((item) => addItemRow(item));
 
-    if (!s.items?.length) addItemRow();
+  if (!s.items?.length) addItemRow();
 
-    $("paymentLocationField").style.display =
-        s.shipmentType === "syria" ? "flex" : "none";
+  $("paymentLocationField").style.display =
+    s.shipmentType === "syria" ? "flex" : "none";
 
-    $("europeFormTitle").textContent = "تعديل بيانات الشحنة";
-    $("saveShipmentButton").textContent = "حفظ التعديلات";
-    $("cancelEditButton").classList.remove("hidden");
+  $("europeFormTitle").textContent = "تعديل بيانات الشحنة";
+  $("saveShipmentButton").textContent = "حفظ التعديلات";
+  $("cancelEditButton").classList.remove("hidden");
 
-    openPage("new-shipment");
-    calculatePreview();
+  openPage("new-shipment");
+  calculatePreview();
 
-    window.scrollTo({ top: 0, behavior: "smooth" });
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 function cancelEuropeEdit(showMessage = true) {
-    editingShipmentId = null;
+  editingShipmentId = null;
 
-    $("europeFormTitle").textContent = "إنشاء شحنة جديدة";
-    $("saveShipmentButton").textContent = "حفظ الشحنة";
-    $("cancelEditButton").classList.add("hidden");
+  $("europeFormTitle").textContent = "إنشاء شحنة جديدة";
+  $("saveShipmentButton").textContent = "حفظ الشحنة";
+  $("cancelEditButton").classList.add("hidden");
 
-    if (showMessage) {
-        $("shipmentForm").reset();
-        showToast("تم إلغاء التعديل.");
-    }
+  if (showMessage) {
+    $("shipmentForm").reset();
+    showToast("تم إلغاء التعديل.");
+  }
 }
 
 /* =========================================================
@@ -1330,176 +1428,177 @@ function cancelEuropeEdit(showMessage = true) {
 ========================================================= */
 
 function updateGulfQuantityLabel(row) {
-    const type = row.querySelector(".gulf-item-type").value;
-    const caption = row.querySelector(".gulf-quantity-caption");
-    const input = row.querySelector(".gulf-item-quantity");
+  const type = row.querySelector(".gulf-item-type").value;
+  const caption = row.querySelector(".gulf-quantity-caption");
+  const input = row.querySelector(".gulf-item-quantity");
 
-    if (type === "oil") {
-        caption.textContent = "عدد التنكات";
-        input.step = "1";
-        input.min = "1";
-        input.placeholder = "عدد التنكات";
-    } else if (type === "soap") {
-        caption.textContent = "عدد قطع الصابون";
-        input.step = "1";
-        input.min = "1";
-        input.placeholder = "عدد القطع";
-    } else {
-        caption.textContent = "الوزن (كغ)";
-        input.step = "0.01";
-        input.min = "0.01";
-        input.placeholder = "الوزن بالكيلو";
-    }
+  if (type === "oil") {
+    caption.textContent = "عدد التنكات";
+    input.step = "1";
+    input.min = "1";
+    input.placeholder = "عدد التنكات";
+  } else if (type === "soap") {
+    caption.textContent = "عدد قطع الصابون";
+    input.step = "1";
+    input.min = "1";
+    input.placeholder = "عدد القطع";
+  } else {
+    caption.textContent = "الوزن (كغ)";
+    input.step = "0.01";
+    input.min = "0.01";
+    input.placeholder = "الوزن بالكيلو";
+  }
 }
 
 function readGulfItems() {
-    return [...document.querySelectorAll("#gulfItemsContainer .gulf-item-row")]
-        .map(row => ({
-            type: row.querySelector(".gulf-item-type").value,
-            quantity: safeNumber(row.querySelector(".gulf-item-quantity").value),
-            note: row.querySelector(".gulf-item-note").value.trim()
-        }))
-        .filter(item => item.quantity > 0);
+  return [...document.querySelectorAll("#gulfItemsContainer .gulf-item-row")]
+    .map((row) => ({
+      type: row.querySelector(".gulf-item-type").value,
+      quantity: safeNumber(row.querySelector(".gulf-item-quantity").value),
+      note: row.querySelector(".gulf-item-note").value.trim(),
+    }))
+    .filter((item) => item.quantity > 0);
 }
 
 function getGulfItemName(type) {
-    const names = {
-        oil: "تنكة زيت",
-        food: "غذائيات",
-        clothes: "ملابس",
-        soap: "صابون",
-        honey: "عسل",
-        ghee: "سمن"
-    };
+  const names = {
+    oil: "تنكة زيت",
+    food: "غذائيات",
+    clothes: "ملابس",
+    soap: "صابون",
+    honey: "عسل",
+    ghee: "سمن",
+  };
 
-    return names[type] || type;
+  return names[type] || type;
 }
 
 function getGulfUnit(type) {
-    if (type === "oil") return "تنكة";
-    if (type === "soap") return "قطعة";
-    return "كغ";
+  if (type === "oil") return "تنكة";
+  if (type === "soap") return "قطعة";
+  return "كغ";
 }
 
 function calculateGulfShipment(country, items) {
-    const pricing = settings.gulfPricing;
-    let totalUsd = 0;
-    let totalWeight = 0;
-    let error = "";
+  const pricing = settings.gulfPricing;
+  let totalUsd = 0;
+  let totalWeight = 0;
+  let error = "";
 
-    if (!country) {
-        return {
-            totalUsd: 0,
-            totalWeight: 0,
-            error: "اختر دولة الوجهة."
-        };
-    }
-
-    if (!items.length) {
-        return {
-            totalUsd: 0,
-            totalWeight: 0,
-            error: "أضف نوع بضاعة واحداً على الأقل."
-        };
-    }
-
-    for (const item of items) {
-        const type = item.type;
-        const quantity = safeNumber(item.quantity);
-
-        if (quantity <= 0) {
-            error = "تحقق من كميات وأوزان البضائع.";
-            break;
-        }
-
-        const rate = pricing[type]?.[country];
-
-        if (
-            rate === null ||
-            rate === undefined ||
-            !Number.isFinite(Number(rate)) ||
-            Number(rate) <= 0
-        ) {
-            error = `لا يوجد سعر محدد لـ ${getGulfItemName(type)} في ${country}. راجع قسم تسعير شحن الخليج.`;
-            break;
-        }
-
-        switch (type) {
-            case "oil":
-                totalUsd += Number(rate) * quantity;
-                totalWeight += safeNumber(pricing.oilWeight) * quantity;
-                break;
-
-            case "food":
-                totalUsd += Number(rate) * quantity;
-                totalWeight += quantity;
-                break;
-
-            case "clothes":
-                totalUsd += Number(rate) * quantity;
-                totalWeight += quantity;
-                break;
-
-            case "soap":
-                if (country === "الإمارات") {
-                    // سعر الصابون في الإمارات بالدرهم.
-                    totalUsd += (Number(rate) / AED_PER_USD) * quantity;
-                } else {
-                    // سعر الصابون في باقي الدول بالدولار.
-                    totalUsd += Number(rate) * quantity;
-                }
-                break;
-
-            case "honey":
-                // العسل: سعر الكيلو بالدولار × الوزن.
-                totalUsd += Number(rate) * quantity;
-                totalWeight += quantity;
-                break;
-
-            case "ghee":
-                // السمن: سعر الكيلو بالدولار × الوزن.
-                totalUsd += Number(rate) * quantity;
-                totalWeight += quantity;
-                break;
-
-            default:
-                error = "نوع البضاعة غير معروف.";
-                break;
-        }
-
-        if (error) break;
-    }
-
-    const totalEuro = convertUsdToEuro(totalUsd);
-
-    if (!error && totalEuro === null) {
-        error = "يجب إدخال سعر صرف اليورو مقابل الدولار من قسم جداول التسعير قبل تسجيل شحنة الخليج.";
-    }
-
+  if (!country) {
     return {
-        totalUsd,
-        totalEuro: totalEuro ?? 0,
-        totalWeight,
-        error
+      totalUsd: 0,
+      totalWeight: 0,
+      error: "اختر دولة الوجهة.",
     };
+  }
+
+  if (!items.length) {
+    return {
+      totalUsd: 0,
+      totalWeight: 0,
+      error: "أضف نوع بضاعة واحداً على الأقل.",
+    };
+  }
+
+  for (const item of items) {
+    const type = item.type;
+    const quantity = safeNumber(item.quantity);
+
+    if (quantity <= 0) {
+      error = "تحقق من كميات وأوزان البضائع.";
+      break;
+    }
+
+    const rate = pricing[type]?.[country];
+
+    if (
+      rate === null ||
+      rate === undefined ||
+      !Number.isFinite(Number(rate)) ||
+      Number(rate) <= 0
+    ) {
+      error = `لا يوجد سعر محدد لـ ${getGulfItemName(type)} في ${country}. راجع قسم تسعير شحن الخليج.`;
+      break;
+    }
+
+    switch (type) {
+      case "oil":
+        totalUsd += Number(rate) * quantity;
+        totalWeight += safeNumber(pricing.oilWeight) * quantity;
+        break;
+
+      case "food":
+        totalUsd += Number(rate) * quantity;
+        totalWeight += quantity;
+        break;
+
+      case "clothes":
+        totalUsd += Number(rate) * quantity;
+        totalWeight += quantity;
+        break;
+
+      case "soap":
+        if (country === "الإمارات") {
+          // سعر الصابون في الإمارات بالدرهم.
+          totalUsd += (Number(rate) / AED_PER_USD) * quantity;
+        } else {
+          // سعر الصابون في باقي الدول بالدولار.
+          totalUsd += Number(rate) * quantity;
+        }
+        break;
+
+      case "honey":
+        // العسل: سعر الكيلو بالدولار × الوزن.
+        totalUsd += Number(rate) * quantity;
+        totalWeight += quantity;
+        break;
+
+      case "ghee":
+        // السمن: سعر الكيلو بالدولار × الوزن.
+        totalUsd += Number(rate) * quantity;
+        totalWeight += quantity;
+        break;
+
+      default:
+        error = "نوع البضاعة غير معروف.";
+        break;
+    }
+
+    if (error) break;
+  }
+
+  const totalEuro = convertUsdToEuro(totalUsd);
+
+  if (!error && totalEuro === null) {
+    error =
+      "يجب إدخال سعر صرف اليورو مقابل الدولار من قسم جداول التسعير قبل تسجيل شحنة الخليج.";
+  }
+
+  return {
+    totalUsd,
+    totalEuro: totalEuro ?? 0,
+    totalWeight,
+    error,
+  };
 }
 
 function calculateGulfPreview() {
-    if (!$("gulfItemsContainer")) return null;
+  if (!$("gulfItemsContainer")) return null;
 
-    const country = $("gulfCountry").value;
-    const items = readGulfItems();
-    const result = calculateGulfShipment(country, items);
+  const country = $("gulfCountry").value;
+  const items = readGulfItems();
+  const result = calculateGulfShipment(country, items);
 
-    $("gulfTotalUsd").textContent = money(result.totalUsd, "$");
-    $("gulfTotalEuro").textContent = money(result.totalEuro);
-    $("gulfTotalWeight").textContent = `${result.totalWeight.toFixed(2)} كغ`;
-    $("gulfCalculatedWeight").textContent = `${result.totalWeight.toFixed(2)} كغ`;
+  $("gulfTotalUsd").textContent = money(result.totalUsd, "$");
+  $("gulfTotalEuro").textContent = money(result.totalEuro);
+  $("gulfTotalWeight").textContent = `${result.totalWeight.toFixed(2)} كغ`;
+  $("gulfCalculatedWeight").textContent = `${result.totalWeight.toFixed(2)} كغ`;
 
-    $("gulfCurrencySummary").innerHTML =
-        result.totalEuro > 0
-            ? currencySummary(result.totalEuro)
-            : `
+  $("gulfCurrencySummary").innerHTML =
+    result.totalEuro > 0
+      ? currencySummary(result.totalEuro)
+      : `
                 <div class="currency-summary">
                     <div class="currency-item"><small>الدولار</small><strong>${money(result.totalUsd, "$")}</strong></div>
                     <div class="currency-item unavailable"><small>اليورو</small><strong>بانتظار سعر الصرف</strong></div>
@@ -1507,13 +1606,13 @@ function calculateGulfPreview() {
                 </div>
             `;
 
-    const paid = safeNumber($("gulfActualPaid").value);
-    const difference = paid - result.totalEuro;
+  const paid = safeNumber($("gulfActualPaid").value);
+  const difference = paid - result.totalEuro;
 
-    $("gulfPaymentDifference").textContent =
-        `${difference > 0 ? "+" : ""}${difference.toFixed(2)} €`;
+  $("gulfPaymentDifference").textContent =
+    `${difference > 0 ? "+" : ""}${difference.toFixed(2)} €`;
 
-    return result;
+  return result;
 }
 
 /* =========================================================
@@ -1521,45 +1620,47 @@ function calculateGulfPreview() {
 ========================================================= */
 
 function setupGulfForm() {
-    const form = $("gulfShipmentForm");
-    const container = $("gulfItemsContainer");
+  const form = $("gulfShipmentForm");
+  const container = $("gulfItemsContainer");
 
-    if (!form || !container) return;
+  if (!form || !container) return;
 
-    const countrySelect = $("gulfCountry");
+  const countrySelect = $("gulfCountry");
 
-    if (countrySelect && countrySelect.options.length <= 1) {
-        countrySelect.innerHTML = `<option value="">اختر دولة الوجهة</option>` +
-            GULF_COUNTRIES.map(country =>
-                `<option value="${escapeHTML(country)}">${escapeHTML(country)}</option>`
-            ).join("");
-    }
+  if (countrySelect && countrySelect.options.length <= 1) {
+    countrySelect.innerHTML =
+      `<option value="">اختر دولة الوجهة</option>` +
+      GULF_COUNTRIES.map(
+        (country) =>
+          `<option value="${escapeHTML(country)}">${escapeHTML(country)}</option>`,
+      ).join("");
+  }
 
-    if (!container.children.length) addGulfItemRow();
+  if (!container.children.length) addGulfItemRow();
 
-    $("addGulfItemButton")?.addEventListener("click", () => addGulfItemRow());
-    $("gulfCountry")?.addEventListener("change", calculateGulfPreview);
-    $("gulfActualPaid")?.addEventListener("input", calculateGulfPreview);
+  $("addGulfItemButton")?.addEventListener("click", () => addGulfItemRow());
+  $("gulfCountry")?.addEventListener("change", calculateGulfPreview);
+  $("gulfActualPaid")?.addEventListener("input", calculateGulfPreview);
 
-    form.addEventListener("reset", () => {
-        setTimeout(() => {
-            container.innerHTML = "";
-            addGulfItemRow();
-            calculateGulfPreview();
-        }, 0);
-    });
+  form.addEventListener("reset", () => {
+    setTimeout(() => {
+      container.innerHTML = "";
+      addGulfItemRow();
+      calculateGulfPreview();
+    }, 0);
+  });
 
-    form.addEventListener("submit", saveGulfShipment);
-    $("cancelGulfEditButton")?.addEventListener("click", cancelGulfEdit);
+  form.addEventListener("submit", saveGulfShipment);
+  $("cancelGulfEditButton")?.addEventListener("click", cancelGulfEdit);
 }
 
 function addGulfItemRow(item = {}) {
-    const row = document.createElement("div");
-    row.className = "item-row gulf-item-row";
+  const row = document.createElement("div");
+  row.className = "item-row gulf-item-row";
 
-    const selectedType = item.type || "food";
+  const selectedType = item.type || "food";
 
-    row.innerHTML = `
+  row.innerHTML = `
         <label>نوع البضاعة
             <select class="gulf-item-type">
                 <option value="oil" ${selectedType === "oil" ? "selected" : ""}>تنكة زيت</option>
@@ -1585,211 +1686,287 @@ function addGulfItemRow(item = {}) {
         <button type="button" class="remove-item" aria-label="حذف الصنف">×</button>
     `;
 
-    row.querySelector(".remove-item").addEventListener("click", () => {
-        row.remove();
+  row.querySelector(".remove-item").addEventListener("click", () => {
+    row.remove();
 
-        if (!$("gulfItemsContainer").children.length) {
-            addGulfItemRow();
-        }
-
-        calculateGulfPreview();
-    });
-
-    row.querySelector(".gulf-item-type").addEventListener("change", () => {
-        updateGulfQuantityLabel(row);
-        calculateGulfPreview();
-    });
-
-    row.querySelectorAll("input").forEach(input => {
-        input.addEventListener("input", calculateGulfPreview);
-    });
-
-    updateGulfQuantityLabel(row);
-
-    $("gulfItemsContainer").appendChild(row);
+    if (!$("gulfItemsContainer").children.length) {
+      addGulfItemRow();
+    }
 
     calculateGulfPreview();
+  });
+
+  row.querySelector(".gulf-item-type").addEventListener("change", () => {
+    updateGulfQuantityLabel(row);
+    calculateGulfPreview();
+  });
+
+  row.querySelectorAll("input").forEach((input) => {
+    input.addEventListener("input", calculateGulfPreview);
+  });
+
+  updateGulfQuantityLabel(row);
+
+  $("gulfItemsContainer").appendChild(row);
+
+  calculateGulfPreview();
 }
 
 async function saveGulfShipment(event) {
-    event.preventDefault();
-    if (!centralPricingLoaded) {
-        showToast("لا يمكن تسجيل الشحنة قبل تحميل الأسعار المركزية من خادم فرع نوى.");
-        return;
-    }
-    const form = $("gulfShipmentForm");
-    const submitButton = event.submitter || form.querySelector('[type="submit"]');
-    if (submitButton?.disabled) return;
+  event.preventDefault();
+  if (!centralPricingLoaded) {
+    showToast(
+      "لا يمكن تسجيل الشحنة قبل تحميل الأسعار المركزية من خادم فرع نوى.",
+    );
+    return;
+  }
+  const form = $("gulfShipmentForm");
+  const submitButton = event.submitter || form.querySelector('[type="submit"]');
+  if (submitButton?.disabled) return;
 
-    const country = $("gulfCountry").value;
-    const items = readGulfItems();
-    const result = calculateGulfShipment(country, items);
-    if (result.error) return showToast(result.error);
+  const country = $("gulfCountry").value;
+  const items = readGulfItems();
+  const result = calculateGulfShipment(country, items);
+  if (result.error) return showToast(result.error);
 
-    const senderName = $("gulfSenderName").value.trim();
-    const senderPhone = $("gulfSenderPhone").value.trim();
-    const recipientName = $("gulfReceiverName")?.value.trim() || "";
-    const recipientPhone = $("gulfReceiverPhone")?.value.trim() || "";
-    if (!senderName || !senderPhone || !recipientName || !recipientPhone || !country) {
-        return showToast("يرجى إكمال بيانات المرسل والمستلم والدولة.");
-    }
+  const senderName = $("gulfSenderName").value.trim();
+  const senderPhone = $("gulfSenderPhone").value.trim();
+  const recipientName = $("gulfReceiverName")?.value.trim() || "";
+  const recipientPhone = $("gulfReceiverPhone")?.value.trim() || "";
+  if (
+    !senderName ||
+    !senderPhone ||
+    !recipientName ||
+    !recipientPhone ||
+    !country
+  ) {
+    return showToast("يرجى إكمال بيانات المرسل والمستلم والدولة.");
+  }
 
-    const paid = safeNumber($("gulfActualPaid").value);
-    if (paid < 0) return showToast("المبلغ المدفوع لا يمكن أن يكون سالباً.");
-    if ($("gulfPaymentStatus").value === "paid" && paid < result.totalEuro) {
-        return showToast("المبلغ المدفوع أقل من السعر المحسوب. راجع حالة الدفع.");
-    }
+  const paid = safeNumber($("gulfActualPaid").value);
+  if (paid < 0) return showToast("المبلغ المدفوع لا يمكن أن يكون سالباً.");
+  if ($("gulfPaymentStatus").value === "paid" && paid < result.totalEuro) {
+    return showToast("المبلغ المدفوع أقل من السعر المحسوب. راجع حالة الدفع.");
+  }
 
-    const existing = editingGulfShipmentId ? shipments.find(s => s.id === editingGulfShipmentId) : null;
-    const stableId = existing?.id || form.dataset.pendingShipmentId ||
-        (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`);
-    if (!existing) form.dataset.pendingShipmentId = stableId;
+  const existing = editingGulfShipmentId
+    ? shipments.find((s) => s.id === editingGulfShipmentId)
+    : null;
+  const stableId =
+    existing?.id ||
+    form.dataset.pendingShipmentId ||
+    (crypto.randomUUID
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random()}`);
+  if (!existing) form.dataset.pendingShipmentId = stableId;
 
-    const shipment = {
-        ...(existing || {}),
-        id: stableId,
-        shipmentNumber: existing?.shipmentNumber || form.dataset.pendingShipmentNumber || makeShipmentNumber(),
-        invoiceNumber: $("gulfInvoiceNumber").value.trim(),
-        createdAt: existing?.createdAt || new Date().toISOString(),
-        updatedAt: existing ? new Date().toISOString() : null,
-        shipmentType: "gulf",
-        shipmentCategory: "gulf",
-        country,
-        paymentMethod: "office",
-        paymentLocation: "europe",
-        sender: { name: senderName, phone: senderPhone },
-        recipientContact: { name: recipientName, phone: recipientPhone },
-        receiver: existing?.receiver || { name: "", phone: "" },
-        items: items.map(item => ({
-            ...item,
-            name: getGulfItemName(item.type),
-            weight: item.type === "oil" ? safeNumber(settings.gulfPricing.oilWeight) * item.quantity
-                : item.type === "soap" ? 0 : item.quantity,
-            category: item.type
-        })),
-        gulfItems: items,
-        totalWeight: result.totalWeight,
-        totalUsd: result.totalUsd,
-        shippingEuro: result.totalEuro,
-        totalEuro: result.totalEuro,
-        packagingSyp: 0,
-        foodWeight: items.filter(item => item.type === "food").reduce((sum,item) => sum + item.quantity,0),
-        actualPaid: paid,
-        paymentDifference: paid - result.totalEuro,
-        paymentStatus: $("gulfPaymentStatus").value,
-        notes: $("gulfShipmentNotes").value.trim(),
-        status: existing?.status || "pending_receiver",
-        receiverSubmittedAt: existing?.receiverSubmittedAt || null
-    };
-    const converted = convertEuro(result.totalEuro);
-    shipment.totalSyp = converted.syp;
-    shipment.totalUsd = result.totalUsd;
-    if (!existing) form.dataset.pendingShipmentNumber = shipment.shipmentNumber;
-    if (submitButton) submitButton.disabled = true;
+  const shipment = {
+    ...(existing || {}),
+    id: stableId,
+    shipmentNumber:
+      existing?.shipmentNumber ||
+      form.dataset.pendingShipmentNumber ||
+      makeShipmentNumber(),
+    invoiceNumber: $("gulfInvoiceNumber").value.trim(),
+    createdAt: existing?.createdAt || new Date().toISOString(),
+    updatedAt: existing ? new Date().toISOString() : null,
+    shipmentType: "gulf",
+    shipmentCategory: "gulf",
+    country,
+    paymentMethod: "office",
+    paymentLocation: "europe",
+    sender: { name: senderName, phone: senderPhone },
+    recipientContact: { name: recipientName, phone: recipientPhone },
+    receiver: existing?.receiver || { name: "", phone: "" },
+    items: items.map((item) => ({
+      ...item,
+      name: getGulfItemName(item.type),
+      weight:
+        item.type === "oil"
+          ? safeNumber(settings.gulfPricing.oilWeight) * item.quantity
+          : item.type === "soap"
+            ? 0
+            : item.quantity,
+      category: item.type,
+    })),
+    gulfItems: items,
+    totalWeight: result.totalWeight,
+    totalUsd: result.totalUsd,
+    shippingEuro: result.totalEuro,
+    totalEuro: result.totalEuro,
+    packagingSyp: 0,
+    foodWeight: items
+      .filter((item) => item.type === "food")
+      .reduce((sum, item) => sum + item.quantity, 0),
+    actualPaid: paid,
+    paymentDifference: paid - result.totalEuro,
+    paymentStatus: $("gulfPaymentStatus").value,
+    notes: $("gulfShipmentNotes").value.trim(),
+    status: existing?.status || "pending_receiver",
+    receiverSubmittedAt: existing?.receiverSubmittedAt || null,
+  };
+  const converted = convertEuro(result.totalEuro);
+  shipment.totalSyp = converted.syp;
+  shipment.totalUsd = result.totalUsd;
+  if (!existing) form.dataset.pendingShipmentNumber = shipment.shipmentNumber;
+  if (submitButton) submitButton.disabled = true;
 
-    try {
-        const saved = await persistShipmentToBackend(shipment);
-        const index = shipments.findIndex(s => s.id === saved.id);
-        if (index >= 0) shipments[index] = saved;
-        else shipments.unshift(saved);
-        shipments.sort((a,b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
-        shipmentsLoaded = true;
-        backendAvailable = true;
-        renderAll();
+  try {
+    const saved = await persistShipmentToBackend(shipment);
+    const index = shipments.findIndex((s) => s.id === saved.id);
+    if (index >= 0) shipments[index] = saved;
+    else shipments.unshift(saved);
+    shipments.sort(
+      (a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0),
+    );
+    shipmentsLoaded = true;
+    backendAvailable = true;
+    renderAll();
 
-        const wasEditing = Boolean(existing);
-        delete form.dataset.pendingShipmentId;
-        delete form.dataset.pendingShipmentNumber;
-        cancelGulfEdit(false);
-        form.reset();
-        openPage("shipments");
-        showToast(wasEditing
-            ? `تم تحديث شحنة الخليج ${saved.shipmentNumber} في قاعدة البيانات.`
-            : `تم تسجيل شحنة الخليج ${saved.shipmentNumber} في قاعدة البيانات.`);
-    } catch (error) {
-        showToast(`لم يتم حفظ الشحنة في قاعدة البيانات: ${error.message}. بقيت البيانات في النموذج؛ أعد المحاولة بعد عودة الاتصال.`);
-    } finally {
-        if (submitButton) submitButton.disabled = false;
-    }
+    const wasEditing = Boolean(existing);
+    delete form.dataset.pendingShipmentId;
+    delete form.dataset.pendingShipmentNumber;
+    cancelGulfEdit(false);
+    form.reset();
+    openPage("shipments");
+    showToast(
+      wasEditing
+        ? `تم تحديث شحنة الخليج ${saved.shipmentNumber} في قاعدة البيانات.`
+        : `تم تسجيل شحنة الخليج ${saved.shipmentNumber} في قاعدة البيانات.`,
+    );
+  } catch (error) {
+    showToast(
+      `لم يتم حفظ الشحنة في قاعدة البيانات: ${error.message}. بقيت البيانات في النموذج؛ أعد المحاولة بعد عودة الاتصال.`,
+    );
+  } finally {
+    if (submitButton) submitButton.disabled = false;
+  }
 }
 
 function startGulfEdit(id) {
-    const s = shipments.find(item => item.id === id);
-    if (!s || s.shipmentCategory !== "gulf") return;
+  const s = shipments.find((item) => item.id === id);
+  if (!s || s.shipmentCategory !== "gulf") return;
 
-    closeShipmentModal();
+  closeShipmentModal();
 
-    editingGulfShipmentId = id;
+  editingGulfShipmentId = id;
 
-    $("gulfCountry").value = s.country || "";
-    $("gulfInvoiceNumber").value = s.invoiceNumber || "";
-    $("gulfShipmentNotes").value = s.notes || "";
-    $("gulfSenderName").value = s.sender?.name || "";
-    $("gulfSenderPhone").value = s.sender?.phone || "";
-    if ($("gulfReceiverName")) $("gulfReceiverName").value = s.recipientContact?.name || "";
-    if ($("gulfReceiverPhone")) $("gulfReceiverPhone").value = s.recipientContact?.phone || "";
-    $("gulfActualPaid").value = safeNumber(s.actualPaid);
-    $("gulfPaymentStatus").value = s.paymentStatus || "unpaid";
+  $("gulfCountry").value = s.country || "";
+  $("gulfInvoiceNumber").value = s.invoiceNumber || "";
+  $("gulfShipmentNotes").value = s.notes || "";
+  $("gulfSenderName").value = s.sender?.name || "";
+  $("gulfSenderPhone").value = s.sender?.phone || "";
+  if ($("gulfReceiverName"))
+    $("gulfReceiverName").value = s.recipientContact?.name || "";
+  if ($("gulfReceiverPhone"))
+    $("gulfReceiverPhone").value = s.recipientContact?.phone || "";
+  $("gulfActualPaid").value = safeNumber(s.actualPaid);
+  $("gulfPaymentStatus").value = s.paymentStatus || "unpaid";
 
-    $("gulfItemsContainer").innerHTML = "";
+  $("gulfItemsContainer").innerHTML = "";
 
-    const items = s.gulfItems || [];
+  const items = s.gulfItems || [];
 
-    if (items.length) {
-        items.forEach(item => addGulfItemRow(item));
-    } else {
-        addGulfItemRow();
-    }
+  if (items.length) {
+    items.forEach((item) => addGulfItemRow(item));
+  } else {
+    addGulfItemRow();
+  }
 
-    $("gulfFormTitle").textContent = "تعديل شحنة الخليج";
-    $("saveGulfShipmentButton").textContent = "حفظ التعديلات";
-    $("cancelGulfEditButton").classList.remove("hidden");
+  $("gulfFormTitle").textContent = "تعديل شحنة الخليج";
+  $("saveGulfShipmentButton").textContent = "حفظ التعديلات";
+  $("cancelGulfEditButton").classList.remove("hidden");
 
-    openPage("new-gulf-shipment");
-    calculateGulfPreview();
+  openPage("new-gulf-shipment");
+  calculateGulfPreview();
 
-    window.scrollTo({ top: 0, behavior: "smooth" });
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 function cancelGulfEdit(showMessage = true) {
-    editingGulfShipmentId = null;
+  editingGulfShipmentId = null;
 
-    $("gulfFormTitle").textContent = "إنشاء شحنة للخليج";
-    $("saveGulfShipmentButton").textContent = "حفظ شحنة الخليج";
-    $("cancelGulfEditButton").classList.add("hidden");
+  $("gulfFormTitle").textContent = "إنشاء شحنة للخليج";
+  $("saveGulfShipmentButton").textContent = "حفظ شحنة الخليج";
+  $("cancelGulfEditButton").classList.add("hidden");
 
-    if (showMessage) {
-        $("gulfShipmentForm").reset();
-        showToast("تم إلغاء التعديل.");
-    }
+  if (showMessage) {
+    $("gulfShipmentForm").reset();
+    showToast("تم إلغاء التعديل.");
+  }
 }
 
 /* =========================================================
    SHIPMENT STATUS
 ========================================================= */
 
-function statusLabel(status) {
-    const labels = {
-        pending_receiver: "بانتظار بيانات المستلم",
-        ready: "جاهزة للشحن",
-        sent: "تم الإرسال",
-        arrived: "وصلت بلد الوجهة",
-        delivery: "قيد التوصيل",
-        delivered: "تم التسليم",
-        cancelled: "ملغاة"
-    };
+async function markShipmentAsSent(id) {
+  const shipment = shipments.find((item) => item.id === id);
+  const button = $("markShipmentSentButton");
 
-    return labels[status] || "غير محددة";
+  if (!shipment || shipment.status !== "ready") {
+    showToast("يمكن تأكيد الشحن للشحنات الجاهزة فقط.");
+    return;
+  }
+
+  if (!backendAvailable) {
+    showToast("لا يوجد اتصال بالخادم. تعذر تحديث حالة الشحنة.");
+    return;
+  }
+
+  if (button) {
+    button.disabled = true;
+    button.textContent = "جارٍ تأكيد الشحن...";
+  }
+
+  try {
+    const data = await apiRequest(
+      `/api/shipments/${encodeURIComponent(id)}/status`,
+      {
+        method: "PATCH",
+        body: JSON.stringify({ status: "sent" }),
+      },
+    );
+
+    shipment.status = data?.status || "sent";
+    renderAll();
+
+    if (activeShipmentId === id) {
+      showShipmentDetails(id, false);
+    }
+
+    showToast("تم تأكيد شحن الشحنة بنجاح.");
+  } catch (error) {
+    showToast(error.message || "تعذر تحديث حالة الشحنة.");
+    if (button) {
+      button.disabled = false;
+      button.textContent = "تأكيد الشحن";
+    }
+  }
+}
+
+function statusLabel(status) {
+  const labels = {
+    pending_receiver: "بانتظار بيانات المستلم",
+    ready: "جاهزة للشحن",
+    sent: "تم الشحن",
+    arrived: "وصلت بلد الوجهة",
+    delivery: "قيد التوصيل",
+    delivered: "تم التسليم",
+    cancelled: "ملغاة",
+  };
+
+  return labels[status] || "غير محددة";
 }
 
 function statusClass(status) {
-    if (status === "delivered") return "delivered";
-    if (status === "ready" || status === "sent") return "ready";
-    return "";
+  if (status === "delivered") return "delivered";
+  if (status === "ready" || status === "sent") return "ready";
+  return "";
 }
 
 function shipmentTypeLabel(s) {
-    return s.shipmentCategory === "gulf" ? "الخليج" : "أوروبا / سوريا";
+  return s.shipmentCategory === "gulf" ? "الخليج" : "أوروبا / سوريا";
 }
 
 /* =========================================================
@@ -1797,28 +1974,38 @@ function shipmentTypeLabel(s) {
 ========================================================= */
 
 function renderShipmentsTable(filter = "") {
-    const body = $("shipmentsTable");
-    const query = filter.trim().toLowerCase();
+  const body = $("shipmentsTable");
+  const query = filter.trim().toLowerCase();
 
-    const rows = shipments.filter(s => [
-        s.shipmentNumber,
-        s.sender?.name,
-        s.receiver?.name,
-        s.receiver?.phone,
-        s.country,
-        s.invoiceNumber,
-        shipmentTypeLabel(s)
-    ].some(value => String(value || "").toLowerCase().includes(query)));
+  const rows = shipments.filter((s) =>
+    [
+      s.shipmentNumber,
+      s.sender?.name,
+      s.receiver?.name,
+      s.receiver?.phone,
+      s.country,
+      s.invoiceNumber,
+      shipmentTypeLabel(s),
+    ].some((value) =>
+      String(value || "")
+        .toLowerCase()
+        .includes(query),
+    ),
+  );
 
-    if (!rows.length) {
-        const message = shipmentsLoading ? "جارٍ جلب الشحنات من قاعدة البيانات..."
-            : !shipmentsLoaded ? "تعذر تحميل الشحنات. تحقق من الاتصال ثم أعد فتح الصفحة."
-            : "لا توجد نتائج مطابقة.";
-        body.innerHTML = `<tr><td colspan="10" class="empty-cell">${message}</td></tr>`;
-        return;
-    }
+  if (!rows.length) {
+    const message = shipmentsLoading
+      ? "جارٍ جلب الشحنات من قاعدة البيانات..."
+      : !shipmentsLoaded
+        ? "تعذر تحميل الشحنات. تحقق من الاتصال ثم أعد فتح الصفحة."
+        : "لا توجد نتائج مطابقة.";
+    body.innerHTML = `<tr><td colspan="10" class="empty-cell">${message}</td></tr>`;
+    return;
+  }
 
-    body.innerHTML = rows.map(s => `
+  body.innerHTML = rows
+    .map(
+      (s) => `
         <tr>
             <td><span class="shipment-id">${escapeHTML(s.shipmentNumber)}</span></td>
             <td>${shipmentTypeLabel(s)}</td>
@@ -1838,52 +2025,63 @@ function renderShipmentsTable(filter = "") {
                 <button class="table-action danger" data-delete="${s.id}">حذف</button>
             </td>
         </tr>
-    `).join("");
+    `,
+    )
+    .join("");
 
-    body.querySelectorAll("[data-view]").forEach(button => {
-        button.addEventListener("click", () => showShipmentDetails(button.dataset.view));
-    });
+  body.querySelectorAll("[data-view]").forEach((button) => {
+    button.addEventListener("click", () =>
+      showShipmentDetails(button.dataset.view),
+    );
+  });
 
-    body.querySelectorAll("[data-edit]").forEach(button => {
-        button.addEventListener("click", () => editShipment(button.dataset.edit));
-    });
+  body.querySelectorAll("[data-edit]").forEach((button) => {
+    button.addEventListener("click", () => editShipment(button.dataset.edit));
+  });
 
-    body.querySelectorAll("[data-delete]").forEach(button => {
-        button.addEventListener("click", () => deleteShipment(button.dataset.delete));
-    });
+  body.querySelectorAll("[data-delete]").forEach((button) => {
+    button.addEventListener("click", () =>
+      deleteShipment(button.dataset.delete),
+    );
+  });
 }
 
 function editShipment(id) {
-    const s = shipments.find(item => item.id === id);
-    if (!s) return;
+  const s = shipments.find((item) => item.id === id);
+  if (!s) return;
 
-    if (s.shipmentCategory === "gulf") {
-        startGulfEdit(id);
-    } else {
-        startEuropeEdit(id);
-    }
+  if (s.shipmentCategory === "gulf") {
+    startGulfEdit(id);
+  } else {
+    startEuropeEdit(id);
+  }
 }
 
-
 async function deleteShipment(id) {
-    const shipment = shipments.find(item => item.id === id);
-    if (!shipment) return;
-    const confirmed = confirm(`هل أنت متأكد من حذف الشحنة ${shipment.shipmentNumber}؟\nلا يمكن التراجع عن هذا الإجراء.`);
-    if (!confirmed) return;
+  const shipment = shipments.find((item) => item.id === id);
+  if (!shipment) return;
+  const confirmed = confirm(
+    `هل أنت متأكد من حذف الشحنة ${shipment.shipmentNumber}؟\nلا يمكن التراجع عن هذا الإجراء.`,
+  );
+  if (!confirmed) return;
 
-    try {
-        await persistShipmentDeletionToBackend(id);
-        shipments = shipments.filter(item => item.id !== id);
-        delete receiverLinks[id];
-        saveReceiverLinks();
-        if (activeShipmentId === id) closeShipmentModal();
-        receiverDirectory.delete(id);
-        renderReceiverDirectory();
-        renderAll();
-        showToast(`تم حذف الشحنة ${shipment.shipmentNumber} من قاعدة البيانات بنجاح.`);
-    } catch (error) {
-        showToast(`تعذر حذف الشحنة ${shipment.shipmentNumber}: ${error.message}. لم تتغير القائمة؛ أعد المحاولة عند توفر الاتصال.`);
-    }
+  try {
+    await persistShipmentDeletionToBackend(id);
+    shipments = shipments.filter((item) => item.id !== id);
+    delete receiverLinks[id];
+    saveReceiverLinks();
+    if (activeShipmentId === id) closeShipmentModal();
+    receiverDirectory.delete(id);
+    renderReceiverDirectory();
+    renderAll();
+    showToast(
+      `تم حذف الشحنة ${shipment.shipmentNumber} من قاعدة البيانات بنجاح.`,
+    );
+  } catch (error) {
+    showToast(
+      `تعذر حذف الشحنة ${shipment.shipmentNumber}: ${error.message}. لم تتغير القائمة؛ أعد المحاولة عند توفر الاتصال.`,
+    );
+  }
 }
 
 /* =========================================================
@@ -1891,64 +2089,74 @@ async function deleteShipment(id) {
 ========================================================= */
 
 function getDashboardShipmentAmounts(shipment, amountEuro = null) {
-    const euroAmount = amountEuro === null
-        ? safeNumber(shipment.totalEuro)
-        : safeNumber(amountEuro);
+  const euroAmount =
+    amountEuro === null
+      ? safeNumber(shipment.totalEuro)
+      : safeNumber(amountEuro);
 
-    // أسعار شحنات الخليج أصلها بالدولار؛ أما الشحنات الأوروبية فتحوّل من اليورو.
-    const usd = amountEuro === null && shipment.shipmentCategory === "gulf" && shipment.totalUsd != null
-        ? safeNumber(shipment.totalUsd)
-        : convertEuro(euroAmount).usd;
-    const syp = usd === null ? null : convertUsdToSyp(usd);
+  // أسعار شحنات الخليج أصلها بالدولار؛ أما الشحنات الأوروبية فتحوّل من اليورو.
+  const usd =
+    amountEuro === null &&
+    shipment.shipmentCategory === "gulf" &&
+    shipment.totalUsd != null
+      ? safeNumber(shipment.totalUsd)
+      : convertEuro(euroAmount).usd;
+  const syp = usd === null ? null : convertUsdToSyp(usd);
 
-    return { usd, syp };
+  return { usd, syp };
 }
 
 function dashboardCurrencyHTML(amounts) {
-    const usdText = amounts.usd === null ? "أدخل سعر EUR/USD" : money(amounts.usd, "$" );
-    const sypText = amounts.syp === null
-        ? "أدخل سعر USD/SYP"
-        : `${Math.round(amounts.syp).toLocaleString("en-US")} ل.س`;
+  const usdText =
+    amounts.usd === null ? "أدخل سعر EUR/USD" : money(amounts.usd, "$");
+  const sypText =
+    amounts.syp === null
+      ? "أدخل سعر USD/SYP"
+      : `${Math.round(amounts.syp).toLocaleString("en-US")} ل.س`;
 
-    return `
+  return `
         <span style="display:block; white-space:nowrap;">${usdText}</span>
         <small style="display:block; opacity:.78; white-space:nowrap;">${sypText}</small>
     `;
 }
 
 function sumDashboardAmounts(amountSelector) {
-    let usd = 0;
-    let syp = 0;
-    let usdAvailable = true;
-    let sypAvailable = true;
+  let usd = 0;
+  let syp = 0;
+  let usdAvailable = true;
+  let sypAvailable = true;
 
-    shipments.forEach(shipment => {
-        const amount = amountSelector(shipment);
-        if (amount.usd === null) usdAvailable = false;
-        else usd += amount.usd;
-        if (amount.syp === null) sypAvailable = false;
-        else syp += amount.syp;
-    });
+  shipments.forEach((shipment) => {
+    const amount = amountSelector(shipment);
+    if (amount.usd === null) usdAvailable = false;
+    else usd += amount.usd;
+    if (amount.syp === null) sypAvailable = false;
+    else syp += amount.syp;
+  });
 
-    return {
-        usd: usdAvailable ? usd : null,
-        syp: sypAvailable ? syp : null
-    };
+  return {
+    usd: usdAvailable ? usd : null,
+    syp: sypAvailable ? syp : null,
+  };
 }
 
 function renderDashboardTable() {
-    const body = $("dashboardShipments");
-    const recent = shipments.slice(0, 6);
+  const body = $("dashboardShipments");
+  const recent = shipments.slice(0, 6);
 
-    if (!recent.length) {
-        const message = shipmentsLoading ? "جارٍ جلب الشحنات من قاعدة البيانات..."
-            : !shipmentsLoaded ? "تعذر تحميل الشحنات من قاعدة البيانات. تحقق من الاتصال."
-            : "لا توجد شحنات حتى الآن.";
-        body.innerHTML = `<tr><td colspan="6" class="empty-cell">${message}</td></tr>`;
-        return;
-    }
+  if (!recent.length) {
+    const message = shipmentsLoading
+      ? "جارٍ جلب الشحنات من قاعدة البيانات..."
+      : !shipmentsLoaded
+        ? "تعذر تحميل الشحنات من قاعدة البيانات. تحقق من الاتصال."
+        : "لا توجد شحنات حتى الآن.";
+    body.innerHTML = `<tr><td colspan="6" class="empty-cell">${message}</td></tr>`;
+    return;
+  }
 
-    body.innerHTML = recent.map(s => `
+  body.innerHTML = recent
+    .map(
+      (s) => `
         <tr>
             <td><span class="shipment-id">${escapeHTML(s.shipmentNumber)}</span></td>
             <td>${escapeHTML(s.sender?.name || "")}</td>
@@ -1957,19 +2165,25 @@ function renderDashboardTable() {
             <td>${dashboardCurrencyHTML(getDashboardShipmentAmounts(s))}</td>
             <td><span class="status-pill ${statusClass(s.status)}">${statusLabel(s.status)}</span></td>
         </tr>
-    `).join("");
+    `,
+    )
+    .join("");
 }
 
 function renderDashboardStats() {
-    const expected = sumDashboardAmounts(s => getDashboardShipmentAmounts(s));
-    // actualPaid محفوظ حالياً كقيمة مكافئة لليورو، لذلك نحوله بنفس أسعار الموظف.
-    const collected = sumDashboardAmounts(s => getDashboardShipmentAmounts(s, s.actualPaid));
-    const pending = shipments.filter(s => s.status === "pending_receiver").length;
+  const expected = sumDashboardAmounts((s) => getDashboardShipmentAmounts(s));
+  // actualPaid محفوظ حالياً كقيمة مكافئة لليورو، لذلك نحوله بنفس أسعار الموظف.
+  const collected = sumDashboardAmounts((s) =>
+    getDashboardShipmentAmounts(s, s.actualPaid),
+  );
+  const pending = shipments.filter(
+    (s) => s.status === "pending_receiver",
+  ).length;
 
-    $("statShipments").textContent = shipments.length;
-    $("statPending").textContent = pending;
-    $("statCollected").innerHTML = dashboardCurrencyHTML(collected);
-    $("statExpected").innerHTML = dashboardCurrencyHTML(expected);
+  $("statShipments").textContent = shipments.length;
+  $("statPending").textContent = pending;
+  $("statCollected").innerHTML = dashboardCurrencyHTML(collected);
+  $("statExpected").innerHTML = dashboardCurrencyHTML(expected);
 }
 
 /* =========================================================
@@ -1977,16 +2191,18 @@ function renderDashboardStats() {
 ========================================================= */
 
 function showShipmentDetails(id, refreshReceiver = true) {
-    const s = shipments.find(item => item.id === id);
-    if (!s) return;
+  const s = shipments.find((item) => item.id === id);
+  if (!s) return;
 
-    activeShipmentId = id;
-    $("modalShipmentNumber").textContent = s.shipmentNumber;
+  activeShipmentId = id;
+  $("modalShipmentNumber").textContent = s.shipmentNumber;
 
-    let itemsHTML = "";
+  let itemsHTML = "";
 
-    if (s.shipmentCategory === "gulf") {
-        itemsHTML = (s.gulfItems || []).map(item => `
+  if (s.shipmentCategory === "gulf") {
+    itemsHTML = (s.gulfItems || [])
+      .map(
+        (item) => `
             <div class="detail-box">
                 <small>نوع البضاعة</small>
                 <strong>
@@ -1995,9 +2211,13 @@ function showShipmentDetails(id, refreshReceiver = true) {
                     ${item.note ? ` · ${escapeHTML(item.note)}` : ""}
                 </strong>
             </div>
-        `).join("");
-    } else {
-        itemsHTML = (s.items || []).map(item => `
+        `,
+      )
+      .join("");
+  } else {
+    itemsHTML = (s.items || [])
+      .map(
+        (item) => `
             <div class="detail-box">
                 <small>الغرض</small>
                 <strong>
@@ -2005,20 +2225,23 @@ function showShipmentDetails(id, refreshReceiver = true) {
                     ${item.category === "food" ? "غذائيات" : "أغراض أخرى"}
                 </strong>
             </div>
-        `).join("");
-    }
+        `,
+      )
+      .join("");
+  }
 
-    const currencyDetails = s.shipmentCategory === "gulf"
-        ? `
+  const currencyDetails =
+    s.shipmentCategory === "gulf"
+      ? `
             <div class="detail-box"><small>السعر بالدولار</small><strong>${money(s.totalUsd, "$")}</strong></div>
             <div class="detail-box"><small>السعر بالليرة السورية</small><strong>${s.totalSyp ? `${Math.round(s.totalSyp).toLocaleString("en-US")} ل.س` : "غير متوفر"}</strong></div>
         `
-        : `
+      : `
             <div class="detail-box"><small>السعر بالدولار</small><strong>${convertEuro(s.totalEuro).usd === null ? "غير متوفر" : money(convertEuro(s.totalEuro).usd, "$")}</strong></div>
             <div class="detail-box"><small>السعر بالليرة السورية</small><strong>${convertEuro(s.totalEuro).syp === null ? "غير متوفر" : `${Math.round(convertEuro(s.totalEuro).syp).toLocaleString("en-US")} ل.س`}</strong></div>
         `;
 
-    $("shipmentDetails").innerHTML = `
+  $("shipmentDetails").innerHTML = `
         <div class="detail-grid">
             <div class="detail-box"><small>نوع الشحنة</small><strong>${shipmentTypeLabel(s)}</strong></div>
             <div class="detail-box"><small>المرسل</small><strong>${escapeHTML(s.sender?.name || "")}</strong></div>
@@ -2040,227 +2263,254 @@ function showShipmentDetails(id, refreshReceiver = true) {
             ${s.receiver?.street ? `<div class="detail-box"><small>عنوان المستلم</small><strong>${escapeHTML(s.receiver.street)}</strong></div>` : ""}
             ${s.receiver?.email ? `<div class="detail-box"><small>بريد المستلم</small><strong>${escapeHTML(s.receiver.email)}</strong></div>` : ""}
             ${s.receiver?.paymentValue !== undefined ? `<div class="detail-box"><small>الدفع عند الاستلام (EUR)</small><strong>${money(s.receiver.paymentValue, "€")}</strong></div>` : ""}
-            ${s.shipmentCategory !== "gulf"
+            ${
+              s.shipmentCategory !== "gulf"
                 ? `<div class="detail-box"><small>رسوم تغليف الغذائيات</small><strong>${safeNumber(s.packagingSyp).toLocaleString("en-US")} ل.س</strong></div>`
-                : ""}
+                : ""
+            }
             ${itemsHTML}
         </div>
         <p class="form-hint">${escapeHTML(s.notes || "لا توجد ملاحظات.")}</p>
     `;
 
-    $("shipmentModal").classList.add("show");
-    renderShipmentReceiverControls(s);
+  $("shipmentModal").classList.add("show");
+  renderShipmentReceiverControls(s);
 
-    if (refreshReceiver && backendAvailable && !s.receiverSubmittedAt && s.status === "pending_receiver") {
-        loadReceiverForShipment(id).then(updated => {
-            if (updated && activeShipmentId === id) showShipmentDetails(id, false);
-        });
-    } else if (refreshReceiver && backendAvailable && s.status !== "pending_receiver" && !s.receiverSubmittedAt) {
-        loadReceiverForShipment(id).then(updated => {
-            if (updated && activeShipmentId === id) showShipmentDetails(id, false);
-        });
-    }
+  if (
+    refreshReceiver &&
+    backendAvailable &&
+    !s.receiverSubmittedAt &&
+    s.status === "pending_receiver"
+  ) {
+    loadReceiverForShipment(id).then((updated) => {
+      if (updated && activeShipmentId === id) showShipmentDetails(id, false);
+    });
+  } else if (
+    refreshReceiver &&
+    backendAvailable &&
+    s.status !== "pending_receiver" &&
+    !s.receiverSubmittedAt
+  ) {
+    loadReceiverForShipment(id).then((updated) => {
+      if (updated && activeShipmentId === id) showShipmentDetails(id, false);
+    });
+  }
 }
 
 function closeShipmentModal() {
-    $("shipmentModal").classList.remove("show");
-    activeShipmentId = null;
+  $("shipmentModal").classList.remove("show");
+  activeShipmentId = null;
 }
 /* =========================================================
    WHATSAPP
 ========================================================= */
 
 function normalizePhone(phone) {
-    let normalized = String(phone || "").replace(/\D/g, "");
+  let normalized = String(phone || "").replace(/\D/g, "");
 
-    // wa.me يتطلب الرقم الدولي من دون علامة + أو بادئة الاتصال 00.
-    if (normalized.startsWith("00")) normalized = normalized.slice(2);
+  // wa.me يتطلب الرقم الدولي من دون علامة + أو بادئة الاتصال 00.
+  if (normalized.startsWith("00")) normalized = normalized.slice(2);
 
-    return normalized;
+  return normalized;
 }
 
 function openReceiverWhatsApp() {
-    try {
-        const shipment = shipments.find(item => item.id === activeShipmentId);
-        if (!shipment) {
-            showToast("تعذر تحديد الشحنة. أغلق نافذة التفاصيل وافتح الشحنة مجدداً ثم حاول مرة أخرى.");
-            return;
-        }
-
-        // تُرسل الرسالة مباشرة إلى رقم المستلم المسجل في بيانات التواصل الأولية.
-        const phone = normalizePhone(shipment.recipientContact?.phone);
-        const receiverLink = getReceiverLink(shipment);
-
-        if (!phone || phone.length < 8 || phone.length > 15) {
-            showToast("رقم هاتف المستلم غير صحيح. أدخل الرقم الدولي مع رمز الدولة، من دون +، مثل 963xxxxxxxxx.");
-            return;
-        }
-
-        if (!receiverLink) {
-            showToast("لم يتم العثور على رابط المستلم لهذه الشحنة. أصدر الرابط أولاً ثم حاول الإرسال.");
-            return;
-        }
-
-        let parsedLink;
-        try {
-            parsedLink = new URL(receiverLink);
-        } catch (_) {
-            showToast("رابط المستلم غير صالح. أعد إصدار الرابط وتحقق من إعداد صفحة receiver.html.");
-            return;
-        }
-
-        if (!["https:", "http:"].includes(parsedLink.protocol) || !parsedLink.searchParams.get("token")) {
-            showToast("رابط المستلم لا يحتوي على رمز وصول صالح. أعد إصدار الرابط قبل الإرسال.");
-            return;
-        }
-
-        const message = buildReceiverWhatsAppMessage(shipment);
-        const url = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
-
-        // يتم فتح واتساب مباشرة من حدث ضغط الزر لتقليل احتمال حظر النافذة المنبثقة.
-        const whatsappWindow = window.open(url, "_blank");
-        if (whatsappWindow) {
-            try { whatsappWindow.opener = null; } catch (_) {}
-            showToast("تم تجهيز رسالة المستلم في WhatsApp. راجعها واضغط إرسال.");
-            return;
-        }
-
-        // بديل عند منع المتصفح للنوافذ المنبثقة.
-        window.location.href = url;
-    } catch (error) {
-        console.error("Receiver WhatsApp opening error:", error);
-        showToast("حدث خطأ أثناء تجهيز رسالة المستلم عبر WhatsApp. راجع Console إذا تكررت المشكلة.");
+  try {
+    const shipment = shipments.find((item) => item.id === activeShipmentId);
+    if (!shipment) {
+      showToast(
+        "تعذر تحديد الشحنة. أغلق نافذة التفاصيل وافتح الشحنة مجدداً ثم حاول مرة أخرى.",
+      );
+      return;
     }
+
+    // تُرسل الرسالة مباشرة إلى رقم المستلم المسجل في بيانات التواصل الأولية.
+    const phone = normalizePhone(shipment.recipientContact?.phone);
+    const receiverLink = getReceiverLink(shipment);
+
+    if (!phone || phone.length < 8 || phone.length > 15) {
+      showToast(
+        "رقم هاتف المستلم غير صحيح. أدخل الرقم الدولي مع رمز الدولة، من دون +، مثل 963xxxxxxxxx.",
+      );
+      return;
+    }
+
+    if (!receiverLink) {
+      showToast(
+        "لم يتم العثور على رابط المستلم لهذه الشحنة. أصدر الرابط أولاً ثم حاول الإرسال.",
+      );
+      return;
+    }
+
+    let parsedLink;
+    try {
+      parsedLink = new URL(receiverLink);
+    } catch (_) {
+      showToast(
+        "رابط المستلم غير صالح. أعد إصدار الرابط وتحقق من إعداد صفحة receiver.html.",
+      );
+      return;
+    }
+
+    if (
+      !["https:", "http:"].includes(parsedLink.protocol) ||
+      !parsedLink.searchParams.get("token")
+    ) {
+      showToast(
+        "رابط المستلم لا يحتوي على رمز وصول صالح. أعد إصدار الرابط قبل الإرسال.",
+      );
+      return;
+    }
+
+    const message = buildReceiverWhatsAppMessage(shipment);
+    const url = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+
+    // يتم فتح واتساب مباشرة من حدث ضغط الزر لتقليل احتمال حظر النافذة المنبثقة.
+    const whatsappWindow = window.open(url, "_blank");
+    if (whatsappWindow) {
+      try {
+        whatsappWindow.opener = null;
+      } catch (_) {}
+      showToast("تم تجهيز رسالة المستلم في WhatsApp. راجعها واضغط إرسال.");
+      return;
+    }
+
+    // بديل عند منع المتصفح للنوافذ المنبثقة.
+    window.location.href = url;
+  } catch (error) {
+    console.error("Receiver WhatsApp opening error:", error);
+    showToast(
+      "حدث خطأ أثناء تجهيز رسالة المستلم عبر WhatsApp. راجع Console إذا تكررت المشكلة.",
+    );
+  }
 }
 
 async function copyReceiverLink() {
-    const shipment = shipments.find(item => item.id === activeShipmentId);
-    const link = shipment ? getReceiverLink(shipment) : "";
+  const shipment = shipments.find((item) => item.id === activeShipmentId);
+  const link = shipment ? getReceiverLink(shipment) : "";
 
-    if (!link) {
-        showToast("لا يوجد رابط مستلم لنسخه. أصدر الرابط أولاً.");
-        return;
+  if (!link) {
+    showToast("لا يوجد رابط مستلم لنسخه. أصدر الرابط أولاً.");
+    return;
+  }
+
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(link);
+      showToast("تم نسخ رابط المستلم بنجاح.");
+      return;
     }
+  } catch (error) {
+    console.warn("Clipboard API failed; using fallback:", error);
+  }
 
-    try {
-        if (navigator.clipboard && window.isSecureContext) {
-            await navigator.clipboard.writeText(link);
-            showToast("تم نسخ رابط المستلم بنجاح.");
-            return;
-        }
-    } catch (error) {
-        console.warn("Clipboard API failed; using fallback:", error);
-    }
+  let copied = false;
+  const textarea = document.createElement("textarea");
+  textarea.value = link;
+  textarea.setAttribute("readonly", "");
+  textarea.style.position = "fixed";
+  textarea.style.opacity = "0";
+  textarea.style.pointerEvents = "none";
+  document.body.appendChild(textarea);
+  textarea.focus();
+  textarea.select();
+  textarea.setSelectionRange(0, textarea.value.length);
 
-    let copied = false;
-    const textarea = document.createElement("textarea");
-    textarea.value = link;
-    textarea.setAttribute("readonly", "");
-    textarea.style.position = "fixed";
-    textarea.style.opacity = "0";
-    textarea.style.pointerEvents = "none";
-    document.body.appendChild(textarea);
-    textarea.focus();
-    textarea.select();
-    textarea.setSelectionRange(0, textarea.value.length);
+  try {
+    copied = document.execCommand("copy");
+  } catch (error) {
+    console.warn("Legacy clipboard fallback failed:", error);
+  }
 
-    try {
-        copied = document.execCommand("copy");
-    } catch (error) {
-        console.warn("Legacy clipboard fallback failed:", error);
-    }
+  textarea.remove();
 
-    textarea.remove();
-
-    if (copied) {
-        showToast("تم نسخ رابط المستلم بنجاح.");
-    } else {
-        window.prompt("انسخ رابط المستلم من هنا:", link);
-    }
+  if (copied) {
+    showToast("تم نسخ رابط المستلم بنجاح.");
+  } else {
+    window.prompt("انسخ رابط المستلم من هنا:", link);
+  }
 }
 
 /* =========================================================
    PRINT
 ========================================================= */
 
-
-
 function printActiveShipment() {
-    const s = shipments.find(item => item.id === activeShipmentId);
-    if (!s) return;
+  const s = shipments.find((item) => item.id === activeShipmentId);
+  if (!s) return;
 
-    const printWindow = window.open("", "_blank", "width=850,height=700");
+  const printWindow = window.open("", "_blank", "width=850,height=700");
 
-    if (!printWindow) {
-        showToast("اسمح بالنوافذ المنبثقة للطباعة.");
-        return;
-    }
+  if (!printWindow) {
+    showToast("اسمح بالنوافذ المنبثقة للطباعة.");
+    return;
+  }
 
-    // =====================================================
-    // حماية النصوص والروابط
-    // =====================================================
+  // =====================================================
+  // حماية النصوص والروابط
+  // =====================================================
 
-    const safeText = value => escapeHTML(String(value ?? ""));
+  const safeText = (value) => escapeHTML(String(value ?? ""));
 
-    const safeUrl = value => {
-        const url = String(value || "").trim();
+  const safeUrl = (value) => {
+    const url = String(value || "").trim();
 
-        if (!url) return "";
+    if (!url) return "";
 
-        try {
-            const parsed = new URL(url, document.baseURI);
-
-            if (!["http:", "https:"].includes(parsed.protocol)) {
-                return "";
-            }
-
-            return parsed.href;
-        } catch {
-            return "";
-        }
-    };
-
-    // =====================================================
-    // تنسيق المبالغ
-    // =====================================================
-
-    const formatAmount = (value, currency) => {
-        const amount = Number(value);
-
-        if (!Number.isFinite(amount)) {
-            return "غير متوفر";
-        }
-
-        return `${amount.toLocaleString("en-US", {
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2
-        })} ${currency}`;
-    };
-
-    // =====================================================
-    // الشعار
-    // =====================================================
-
-   // =====================================================
-// الشعار
-// =====================================================
-
-const logoPath = String(INVOICE_SETTINGS.logo || "").trim();
-
-let logoUrl = "";
-
-if (logoPath) {
     try {
-        logoUrl = new URL(
-            logoPath,
-            window.location.origin + window.location.pathname
-        ).href;
-    } catch (error) {
-        console.error("خطأ في مسار شعار الفاتورة:", error);
-    }
-}
+      const parsed = new URL(url, document.baseURI);
 
-const logoHTML = logoUrl
+      if (!["http:", "https:"].includes(parsed.protocol)) {
+        return "";
+      }
+
+      return parsed.href;
+    } catch {
+      return "";
+    }
+  };
+
+  // =====================================================
+  // تنسيق المبالغ
+  // =====================================================
+
+  const formatAmount = (value, currency) => {
+    const amount = Number(value);
+
+    if (!Number.isFinite(amount)) {
+      return "غير متوفر";
+    }
+
+    return `${amount.toLocaleString("en-US", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })} ${currency}`;
+  };
+
+  // =====================================================
+  // الشعار
+  // =====================================================
+
+  // =====================================================
+  // الشعار
+  // =====================================================
+
+  const logoPath = String(INVOICE_SETTINGS.logo || "").trim();
+
+  let logoUrl = "";
+
+  if (logoPath) {
+    try {
+      logoUrl = new URL(
+        logoPath,
+        window.location.origin + window.location.pathname,
+      ).href;
+    } catch (error) {
+      console.error("خطأ في مسار شعار الفاتورة:", error);
+    }
+  }
+
+  const logoHTML = logoUrl
     ? `
         <img
             src="${safeText(logoUrl)}"
@@ -2270,17 +2520,19 @@ const logoHTML = logoUrl
     `
     : "";
 
-    // =====================================================
-    // تحديد نوع الشحنة
-    // =====================================================
+  // =====================================================
+  // تحديد نوع الشحنة
+  // =====================================================
 
-    const isGulf = s.shipmentCategory === "gulf";
+  const isGulf = s.shipmentCategory === "gulf";
 
-    // =====================================================
-    // تفاصيل أغراض شحن الخليج
-    // =====================================================
+  // =====================================================
+  // تفاصيل أغراض شحن الخليج
+  // =====================================================
 
-    const gulfItemRows = (s.gulfItems || []).map(item => `
+  const gulfItemRows = (s.gulfItems || [])
+    .map(
+      (item) => `
         <tr>
             <td>${safeText(getGulfItemName(item.type))}</td>
             <td>
@@ -2289,44 +2541,44 @@ const logoHTML = logoUrl
             </td>
             <td>${safeText(item.note || "—")}</td>
         </tr>
-    `).join("");
+    `,
+    )
+    .join("");
 
-    // =====================================================
-    // تفاصيل أغراض أوروبا وسوريا
-    // =====================================================
+  // =====================================================
+  // تفاصيل أغراض أوروبا وسوريا
+  // =====================================================
 
-    const standardItemRows = (s.items || []).map(item => `
+  const standardItemRows = (s.items || [])
+    .map(
+      (item) => `
         <tr>
             <td>${safeText(item.name)}</td>
             <td>${safeText(item.weight)} كغ</td>
             <td>
-                ${safeText(
-                    item.category === "food"
-                        ? "غذائيات"
-                        : "أغراض أخرى"
-                )}
+                ${safeText(item.category === "food" ? "غذائيات" : "أغراض أخرى")}
             </td>
         </tr>
-    `).join("");
+    `,
+    )
+    .join("");
 
-    // =====================================================
-    // اختيار جدول الأغراض حسب نوع الشحنة
-    // =====================================================
+  // =====================================================
+  // اختيار جدول الأغراض حسب نوع الشحنة
+  // =====================================================
 
-    const itemRows = isGulf
-        ? gulfItemRows
-        : standardItemRows;
+  const itemRows = isGulf ? gulfItemRows : standardItemRows;
 
-    // =====================================================
-    // ملاحظات الشحنة
-    // متوافقة مع shipmentNotes و gulfShipmentNotes
-    // بعد حفظهما في s.notes
-    // =====================================================
+  // =====================================================
+  // ملاحظات الشحنة
+  // متوافقة مع shipmentNotes و gulfShipmentNotes
+  // بعد حفظهما في s.notes
+  // =====================================================
 
-    const shipmentNotes = String(s.notes || "").trim();
+  const shipmentNotes = String(s.notes || "").trim();
 
-    const notesHTML = shipmentNotes
-        ? `
+  const notesHTML = shipmentNotes
+    ? `
             <section class="invoice-notes">
 
                 <h2>ملاحظات الشحنة</h2>
@@ -2335,37 +2587,33 @@ const logoHTML = logoUrl
 
             </section>
         `
-        : "";
+    : "";
 
-    // =====================================================
-    // حساب العملات
-    // =====================================================
+  // =====================================================
+  // حساب العملات
+  // =====================================================
 
-    const converted = convertEuro(s.totalEuro);
+  const converted = convertEuro(s.totalEuro);
 
-    const priceEuro = safeNumber(s.totalEuro);
+  const priceEuro = safeNumber(s.totalEuro);
 
-    let priceUsd;
-    let priceSyp;
+  let priceUsd;
+  let priceSyp;
 
-    if (isGulf) {
-        priceUsd = s.totalUsd != null
-            ? safeNumber(s.totalUsd)
-            : converted.usd;
+  if (isGulf) {
+    priceUsd = s.totalUsd != null ? safeNumber(s.totalUsd) : converted.usd;
 
-        priceSyp = s.totalSyp != null
-            ? safeNumber(s.totalSyp)
-            : converted.syp;
-    } else {
-        priceUsd = converted.usd;
-        priceSyp = converted.syp;
-    }
+    priceSyp = s.totalSyp != null ? safeNumber(s.totalSyp) : converted.syp;
+  } else {
+    priceUsd = converted.usd;
+    priceSyp = converted.syp;
+  }
 
-    // =====================================================
-    // عرض الأسعار
-    // =====================================================
+  // =====================================================
+  // عرض الأسعار
+  // =====================================================
 
-    const currencyHTML = `
+  const currencyHTML = `
         <section class="currency-prices">
 
             <div class="currency-box">
@@ -2383,10 +2631,9 @@ const logoHTML = logoUrl
 
                 <strong>
                     ${
-                        priceSyp !== null &&
-                        Number.isFinite(Number(priceSyp))
-                            ? `${Math.round(Number(priceSyp)).toLocaleString("en-US")} ل.س`
-                            : "غير متوفر"
+                      priceSyp !== null && Number.isFinite(Number(priceSyp))
+                        ? `${Math.round(Number(priceSyp)).toLocaleString("en-US")} ل.س`
+                        : "غير متوفر"
                     }
                 </strong>
             </div>
@@ -2394,33 +2641,29 @@ const logoHTML = logoUrl
         </section>
     `;
 
-    // =====================================================
-    // حسابات التواصل الاجتماعي
-    // =====================================================
+  // =====================================================
+  // حسابات التواصل الاجتماعي
+  // =====================================================
 
-    const socialAccounts = Array.isArray(INVOICE_SETTINGS.socialAccounts)
-        ? INVOICE_SETTINGS.socialAccounts
-        : [];
+  const socialAccounts = Array.isArray(INVOICE_SETTINGS.socialAccounts)
+    ? INVOICE_SETTINGS.socialAccounts
+    : [];
 
-    const socialHTML = socialAccounts
-        .filter(account =>
-            account &&
-            account.name &&
-            (account.url || account.qr)
-        )
-        .map(account => {
-            const accountUrl = safeUrl(account.url);
-            const customQr = safeUrl(account.qr);
+  const socialHTML = socialAccounts
+    .filter((account) => account && account.name && (account.url || account.qr))
+    .map((account) => {
+      const accountUrl = safeUrl(account.url);
+      const customQr = safeUrl(account.qr);
 
-            const qrUrl = customQr
-                ? customQr
-                : accountUrl
-                    ? `https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=${encodeURIComponent(accountUrl)}`
-                    : "";
+      const qrUrl = customQr
+        ? customQr
+        : accountUrl
+          ? `https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=${encodeURIComponent(accountUrl)}`
+          : "";
 
-            if (!qrUrl) return "";
+      if (!qrUrl) return "";
 
-            return `
+      return `
                 <div class="social-item">
 
                     <img
@@ -2439,27 +2682,25 @@ const logoHTML = logoUrl
 
                 </div>
             `;
-        })
-        .join("");
+    })
+    .join("");
 
-    // =====================================================
-    // التاريخ
-    // =====================================================
+  // =====================================================
+  // التاريخ
+  // =====================================================
 
-    const shipmentDate = s.createdAt
-        ? new Date(s.createdAt)
-        : null;
+  const shipmentDate = s.createdAt ? new Date(s.createdAt) : null;
 
-    const formattedDate = shipmentDate &&
-        !Number.isNaN(shipmentDate.getTime())
-            ? shipmentDate.toLocaleString("ar")
-            : "—";
+  const formattedDate =
+    shipmentDate && !Number.isNaN(shipmentDate.getTime())
+      ? shipmentDate.toLocaleString("ar")
+      : "—";
 
-    // =====================================================
-    // إنشاء الفاتورة
-    // =====================================================
+  // =====================================================
+  // إنشاء الفاتورة
+  // =====================================================
 
-    printWindow.document.write(`
+  printWindow.document.write(`
         <!DOCTYPE html>
 
         <html lang="ar" dir="rtl">
@@ -2845,13 +3086,16 @@ const logoHTML = logoUrl
 
                 <tbody>
 
-                    ${itemRows || `
+                    ${
+                      itemRows ||
+                      `
                         <tr>
                             <td colspan="3" style="text-align:center">
                                 لا توجد أغراض مسجلة
                             </td>
                         </tr>
-                    `}
+                    `
+                    }
 
                 </tbody>
 
@@ -2874,16 +3118,22 @@ const logoHTML = logoUrl
 
             <!-- رسوم التغليف لشحنات أوروبا وسوريا -->
 
-            ${!isGulf ? `
+            ${
+              !isGulf
+                ? `
                 <p>
                     رسوم تغليف الغذائيات:
                     ${safeNumber(s.packagingSyp).toLocaleString("en-US")} ل.س
                 </p>
-            ` : ""}
+            `
+                : ""
+            }
 
             <!-- حسابات التواصل الاجتماعي -->
 
-            ${socialHTML ? `
+            ${
+              socialHTML
+                ? `
 
                 <section class="invoice-social">
 
@@ -2895,7 +3145,9 @@ const logoHTML = logoUrl
 
                 </section>
 
-            ` : ""}
+            `
+                : ""
+            }
 
             <!-- التذييل -->
 
@@ -2916,34 +3168,43 @@ const logoHTML = logoUrl
         </html>
     `);
 
-    printWindow.document.close();
+  printWindow.document.close();
 }
-
-
 
 /* =========================================================
    FINANCE
 ========================================================= */
 
 function renderFinance() {
-    const expected = shipments.reduce((sum, s) => sum + safeNumber(s.totalEuro), 0);
-    const collected = shipments.reduce((sum, s) => sum + safeNumber(s.actualPaid), 0);
-    const remaining = expected - collected;
-    const differences = shipments.reduce((sum, s) => sum + safeNumber(s.paymentDifference), 0);
+  const expected = shipments.reduce(
+    (sum, s) => sum + safeNumber(s.totalEuro),
+    0,
+  );
+  const collected = shipments.reduce(
+    (sum, s) => sum + safeNumber(s.actualPaid),
+    0,
+  );
+  const remaining = expected - collected;
+  const differences = shipments.reduce(
+    (sum, s) => sum + safeNumber(s.paymentDifference),
+    0,
+  );
 
-    $("financeExpected").textContent = money(expected);
-    $("financeCollected").textContent = money(collected);
-    $("financeRemaining").textContent = money(remaining);
-    $("financeDifference").textContent = money(differences);
+  $("financeExpected").textContent = money(expected);
+  $("financeCollected").textContent = money(collected);
+  $("financeRemaining").textContent = money(remaining);
+  $("financeDifference").textContent = money(differences);
 
-    const body = $("financeTable");
+  const body = $("financeTable");
 
-    if (!shipments.length) {
-        body.innerHTML = `<tr><td colspan="7" class="empty-cell">لا توجد بيانات مالية.</td></tr>`;
-        return;
-    }
+  if (!shipments.length) {
+    body.innerHTML = `<tr><td colspan="7" class="empty-cell">لا توجد بيانات مالية.</td></tr>`;
+    return;
+  }
 
-    body.innerHTML = shipments.map(s => `
+  body.innerHTML = shipments
+    .map(
+      (s) => `
         <tr>
             <td><span class="shipment-id">${escapeHTML(s.shipmentNumber)}</span></td>
             <td>${escapeHTML(s.sender?.name || "")}</td>
@@ -2953,7 +3214,9 @@ function renderFinance() {
             <td>${money(s.totalEuro - s.actualPaid)}</td>
             <td>${money(s.paymentDifference)}</td>
         </tr>
-    `).join("");
+    `,
+    )
+    .join("");
 }
 
 /* =========================================================
@@ -2961,140 +3224,163 @@ function renderFinance() {
 ========================================================= */
 
 function getShipmentSenderName(shipment) {
-    return shipment?.sender?.name ?? shipment?.senderName ?? shipment?.sender_name ?? "";
+  return (
+    shipment?.sender?.name ??
+    shipment?.senderName ??
+    shipment?.sender_name ??
+    ""
+  );
 }
 
 function getShipmentSenderPhone(shipment) {
-    return shipment?.sender?.phone ?? shipment?.senderPhone ?? shipment?.sender_phone ?? "";
+  return (
+    shipment?.sender?.phone ??
+    shipment?.senderPhone ??
+    shipment?.sender_phone ??
+    ""
+  );
 }
 
 function getShipmentReceiverName(shipment) {
-    const remoteReceiver = receiverDirectory.get(shipment?.id)?.receiver;
-    return receiverValue(remoteReceiver, "firstName", "first_name") ||
-        shipment?.receiver?.name || shipment?.recipientContact?.name ||
-        shipment?.receiverName || shipment?.receiver_name || "";
+  const remoteReceiver = receiverDirectory.get(shipment?.id)?.receiver;
+  return (
+    receiverValue(remoteReceiver, "firstName", "first_name") ||
+    shipment?.receiver?.name ||
+    shipment?.recipientContact?.name ||
+    shipment?.receiverName ||
+    shipment?.receiver_name ||
+    ""
+  );
 }
 
 function getShipmentReceiverPhone(shipment) {
-    const remoteReceiver = receiverDirectory.get(shipment?.id)?.receiver;
-    return receiverValue(remoteReceiver, "mobileNumber", "mobile_number") ||
-        shipment?.receiver?.phone || shipment?.recipientContact?.phone ||
-        shipment?.receiverPhone || shipment?.receiver_phone || "";
+  const remoteReceiver = receiverDirectory.get(shipment?.id)?.receiver;
+  return (
+    receiverValue(remoteReceiver, "mobileNumber", "mobile_number") ||
+    shipment?.receiver?.phone ||
+    shipment?.recipientContact?.phone ||
+    shipment?.receiverPhone ||
+    shipment?.receiver_phone ||
+    ""
+  );
 }
 
 function csvEscape(value) {
-    return `"${String(value ?? "").replace(/"/g, '""')}"`;
+  return `"${String(value ?? "").replace(/"/g, '""')}"`;
 }
 
 function downloadCSV(filename, rows) {
-    const csv = "\uFEFF" + rows
-        .map(row => row.map(csvEscape).join(","))
-        .join("\r\n");
+  const csv =
+    "\uFEFF" + rows.map((row) => row.map(csvEscape).join(",")).join("\r\n");
 
-    const blob = new Blob([csv], {
-        type: "text/csv;charset=utf-8;"
-    });
+  const blob = new Blob([csv], {
+    type: "text/csv;charset=utf-8;",
+  });
 
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
 
-    anchor.href = url;
-    anchor.download = filename;
-    anchor.click();
+  anchor.href = url;
+  anchor.download = filename;
+  anchor.click();
 
-    URL.revokeObjectURL(url);
+  URL.revokeObjectURL(url);
 }
 
 function exportShipments() {
-    const headers = [
-        "رقم الشحنة",
-        "رقم الفاتورة",
-        "التاريخ",
-        "اسم المرسل",
-        "هاتف المرسل",
-        "اسم المستلم",
-        "هاتف المستلم",
-        "رابط المستلم",
-        "الدولة",
-        "نوع الشحن",
-        "مكان الدفع",
-        "طريقة الدفع",
-        "الوزن",
-        "الأغراض",
-        "السعر المحسوب EUR",
-        "السعر USD",
-        "السعر SYP",
-        "المدفوع فعلياً EUR",
-        "فرق الدفع EUR",
-        "رسوم التغليف SYP",
-        "الحالة"
+  const headers = [
+    "رقم الشحنة",
+    "رقم الفاتورة",
+    "التاريخ",
+    "اسم المرسل",
+    "هاتف المرسل",
+    "اسم المستلم",
+    "هاتف المستلم",
+    "رابط المستلم",
+    "الدولة",
+    "نوع الشحن",
+    "مكان الدفع",
+    "طريقة الدفع",
+    "الوزن",
+    "الأغراض",
+    "السعر المحسوب EUR",
+    "السعر USD",
+    "السعر SYP",
+    "المدفوع فعلياً EUR",
+    "فرق الدفع EUR",
+    "رسوم التغليف SYP",
+    "الحالة",
+  ];
+
+  const rows = shipments.map((s) => {
+    const items =
+      s.shipmentCategory === "gulf"
+        ? (s.gulfItems || [])
+            .map(
+              (item) =>
+                `${getGulfItemName(item.type)} (${item.quantity} ${getGulfUnit(item.type)})`,
+            )
+            .join(" | ")
+        : (s.items || [])
+            .map((item) => `${item.name} (${item.weight}kg - ${item.category})`)
+            .join(" | ");
+
+    return [
+      s.shipmentNumber,
+      s.invoiceNumber,
+      s.createdAt,
+      getShipmentSenderName(s),
+      getShipmentSenderPhone(s),
+      getShipmentReceiverName(s),
+      getShipmentReceiverPhone(s),
+      getReceiverLink(s),
+      s.country,
+      shipmentTypeLabel(s),
+      s.paymentLocation,
+      s.paymentMethod,
+      s.totalWeight,
+      items,
+      s.totalEuro,
+      s.totalUsd ?? convertEuro(s.totalEuro).usd,
+      s.totalSyp ?? convertEuro(s.totalEuro).syp,
+      s.actualPaid,
+      s.paymentDifference,
+      s.packagingSyp,
+      statusLabel(s.status),
     ];
+  });
 
-    const rows = shipments.map(s => {
-        const items = s.shipmentCategory === "gulf"
-            ? (s.gulfItems || []).map(item =>
-                `${getGulfItemName(item.type)} (${item.quantity} ${getGulfUnit(item.type)})`
-            ).join(" | ")
-            : (s.items || []).map(item =>
-                `${item.name} (${item.weight}kg - ${item.category})`
-            ).join(" | ");
-
-        return [
-            s.shipmentNumber,
-            s.invoiceNumber,
-            s.createdAt,
-            getShipmentSenderName(s),
-            getShipmentSenderPhone(s),
-            getShipmentReceiverName(s),
-            getShipmentReceiverPhone(s),
-            getReceiverLink(s),
-            s.country,
-            shipmentTypeLabel(s),
-            s.paymentLocation,
-            s.paymentMethod,
-            s.totalWeight,
-            items,
-            s.totalEuro,
-            s.totalUsd ?? convertEuro(s.totalEuro).usd,
-            s.totalSyp ?? convertEuro(s.totalEuro).syp,
-            s.actualPaid,
-            s.paymentDifference,
-            s.packagingSyp,
-            statusLabel(s.status)
-        ];
-    });
-
-    downloadCSV("Asfaar_Shipments.csv", [headers, ...rows]);
+  downloadCSV("Asfaar_Shipments.csv", [headers, ...rows]);
 }
 
 function exportFinance() {
-    const headers = [
-        "رقم الشحنة",
-        "اسم المرسل",
-        "هاتف المرسل",
-        "اسم المستلم",
-        "هاتف المستلم",
-        "نوع الشحنة",
-        "السعر المحسوب EUR",
-        "المدفوع فعلياً EUR",
-        "المتبقي EUR",
-        "الفرق EUR"
-    ];
+  const headers = [
+    "رقم الشحنة",
+    "اسم المرسل",
+    "هاتف المرسل",
+    "اسم المستلم",
+    "هاتف المستلم",
+    "نوع الشحنة",
+    "السعر المحسوب EUR",
+    "المدفوع فعلياً EUR",
+    "المتبقي EUR",
+    "الفرق EUR",
+  ];
 
-    const rows = shipments.map(s => [
-        s.shipmentNumber,
-        getShipmentSenderName(s),
-        getShipmentSenderPhone(s),
-        getShipmentReceiverName(s),
-        getShipmentReceiverPhone(s),
-        shipmentTypeLabel(s),
-        s.totalEuro,
-        s.actualPaid,
-        s.totalEuro - s.actualPaid,
-        s.paymentDifference
-    ]);
+  const rows = shipments.map((s) => [
+    s.shipmentNumber,
+    getShipmentSenderName(s),
+    getShipmentSenderPhone(s),
+    getShipmentReceiverName(s),
+    getShipmentReceiverPhone(s),
+    shipmentTypeLabel(s),
+    s.totalEuro,
+    s.actualPaid,
+    s.totalEuro - s.actualPaid,
+    s.paymentDifference,
+  ]);
 
-    downloadCSV("Asfaar_Financial_Report.csv", [headers, ...rows]);
+  downloadCSV("Asfaar_Financial_Report.csv", [headers, ...rows]);
 }
 
 /* =========================================================
@@ -3102,58 +3388,74 @@ function exportFinance() {
 ========================================================= */
 
 function setupActions() {
-    $("shipmentSearch").addEventListener("input", event => {
-        renderShipmentsTable(event.target.value);
-    });
+  $("shipmentSearch").addEventListener("input", (event) => {
+    renderShipmentsTable(event.target.value);
+  });
 
-    $("exportShipmentsButton").addEventListener("click", exportShipments);
-    $("exportFinanceButton").addEventListener("click", exportFinance);
+  $("exportShipmentsButton").addEventListener("click", exportShipments);
+  $("exportFinanceButton").addEventListener("click", exportFinance);
 
-    $("closeModal").addEventListener("click", closeShipmentModal);
+  $("closeModal").addEventListener("click", closeShipmentModal);
 
-    $("shipmentModal").addEventListener("click", event => {
-        if (event.target === $("shipmentModal")) {
-            closeShipmentModal();
-        }
-    });
-
-    const modalActions = document.querySelector("#shipmentModal .modal-actions");
-    if (modalActions && !$("createReceiverLinkButton")) {
-        const createLinkButton = document.createElement("button");
-        createLinkButton.type = "button";
-        createLinkButton.id = "createReceiverLinkButton";
-        createLinkButton.className = "btn btn-light";
-        createLinkButton.textContent = "إصدار رابط المستلم";
-        createLinkButton.addEventListener("click", createReceiverLinkForActiveShipment);
-        modalActions.insertBefore(createLinkButton, $("senderWhatsAppButton"));
-
-        const copyLinkButton = document.createElement("button");
-        copyLinkButton.type = "button";
-        copyLinkButton.id = "copyReceiverLinkButton";
-        copyLinkButton.className = "btn btn-light";
-        copyLinkButton.textContent = "نسخ رابط المستلم";
-        copyLinkButton.hidden = true;
-        copyLinkButton.addEventListener("click", copyReceiverLink);
-        modalActions.insertBefore(copyLinkButton, $("senderWhatsAppButton"));
+  $("shipmentModal").addEventListener("click", (event) => {
+    if (event.target === $("shipmentModal")) {
+      closeShipmentModal();
     }
+  });
 
-    $("senderWhatsAppButton").textContent = "إرسال رسالة استكمال بيانات المستلم عبر WhatsApp";
-    $("senderWhatsAppButton").type = "button";
-    $("senderWhatsAppButton").addEventListener("click", event => {
-        event.preventDefault();
-        event.stopPropagation();
-        openReceiverWhatsApp();
+  const modalActions = document.querySelector("#shipmentModal .modal-actions");
+  if (modalActions && !$("markShipmentSentButton")) {
+    const markSentButton = document.createElement("button");
+    markSentButton.type = "button";
+    markSentButton.id = "markShipmentSentButton";
+    markSentButton.className = "btn btn-primary";
+    markSentButton.textContent = "تأكيد الشحن";
+    markSentButton.hidden = true;
+    markSentButton.addEventListener("click", () => {
+      if (activeShipmentId) markShipmentAsSent(activeShipmentId);
     });
-    $("printShipmentButton").addEventListener("click", printActiveShipment);
+    modalActions.insertBefore(markSentButton, $("senderWhatsAppButton"));
+  }
 
-    $("editShipmentButton").addEventListener("click", () => {
-        if (activeShipmentId) editShipment(activeShipmentId);
-    });
+  if (modalActions && !$("createReceiverLinkButton")) {
+    const createLinkButton = document.createElement("button");
+    createLinkButton.type = "button";
+    createLinkButton.id = "createReceiverLinkButton";
+    createLinkButton.className = "btn btn-light";
+    createLinkButton.textContent = "إصدار رابط المستلم";
+    createLinkButton.addEventListener(
+      "click",
+      createReceiverLinkForActiveShipment,
+    );
+    modalActions.insertBefore(createLinkButton, $("senderWhatsAppButton"));
 
-    $("deleteShipmentButton").addEventListener("click", () => {
-        if (activeShipmentId) deleteShipment(activeShipmentId);
-    });
+    const copyLinkButton = document.createElement("button");
+    copyLinkButton.type = "button";
+    copyLinkButton.id = "copyReceiverLinkButton";
+    copyLinkButton.className = "btn btn-light";
+    copyLinkButton.textContent = "نسخ رابط المستلم";
+    copyLinkButton.hidden = true;
+    copyLinkButton.addEventListener("click", copyReceiverLink);
+    modalActions.insertBefore(copyLinkButton, $("senderWhatsAppButton"));
+  }
 
+  $("senderWhatsAppButton").textContent =
+    "إرسال رسالة استكمال بيانات المستلم عبر WhatsApp";
+  $("senderWhatsAppButton").type = "button";
+  $("senderWhatsAppButton").addEventListener("click", (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    openReceiverWhatsApp();
+  });
+  $("printShipmentButton").addEventListener("click", printActiveShipment);
+
+  $("editShipmentButton").addEventListener("click", () => {
+    if (activeShipmentId) editShipment(activeShipmentId);
+  });
+
+  $("deleteShipmentButton").addEventListener("click", () => {
+    if (activeShipmentId) deleteShipment(activeShipmentId);
+  });
 }
 
 /* =========================================================
@@ -3161,135 +3463,187 @@ function setupActions() {
 ========================================================= */
 
 function receiverValue(receiver, camel, snake) {
-    return receiver?.[camel] ?? receiver?.[snake] ?? "";
+  return receiver?.[camel] ?? receiver?.[snake] ?? "";
 }
 
 function getShipmentGoods(shipment) {
-    if (shipment?.shipmentCategory === "gulf") {
-        return (shipment.gulfItems || []).map(item => {
-            const type = item.type || "other";
-            const name = typeof getGulfItemName === "function" ? getGulfItemName(type) : type;
-            const unit = typeof getGulfUnit === "function" ? getGulfUnit(type) : "وحدة";
-            const quantity = safeNumber(item.quantity);
-            const note = item.note ? ` — ${item.note}` : "";
-            return { name: `${name}${note}`, quantity, unit, weight: type === "oil" ? quantity * 17 : (unit === "كغ" ? quantity : null) };
-        });
-    }
-    return (shipment?.items || []).map(item => ({
-        name: item.name || "غرض غير مسمى",
-        quantity: null,
-        unit: "",
-        weight: safeNumber(item.weight) || null,
-        category: item.category || ""
-    }));
+  if (shipment?.shipmentCategory === "gulf") {
+    return (shipment.gulfItems || []).map((item) => {
+      const type = item.type || "other";
+      const name =
+        typeof getGulfItemName === "function" ? getGulfItemName(type) : type;
+      const unit =
+        typeof getGulfUnit === "function" ? getGulfUnit(type) : "وحدة";
+      const quantity = safeNumber(item.quantity);
+      const note = item.note ? ` — ${item.note}` : "";
+      return {
+        name: `${name}${note}`,
+        quantity,
+        unit,
+        weight:
+          type === "oil" ? quantity * 17 : unit === "كغ" ? quantity : null,
+      };
+    });
+  }
+  return (shipment?.items || []).map((item) => ({
+    name: item.name || "غرض غير مسمى",
+    quantity: null,
+    unit: "",
+    weight: safeNumber(item.weight) || null,
+    category: item.category || "",
+  }));
 }
 
 function getShipmentTotalWeight(shipment) {
-    if (Number.isFinite(Number(shipment?.totalWeight)) && Number(shipment.totalWeight) > 0) return Number(shipment.totalWeight);
-    const goods = getShipmentGoods(shipment);
-    return goods.reduce((sum, item) => sum + safeNumber(item.weight), 0);
+  if (
+    Number.isFinite(Number(shipment?.totalWeight)) &&
+    Number(shipment.totalWeight) > 0
+  )
+    return Number(shipment.totalWeight);
+  const goods = getShipmentGoods(shipment);
+  return goods.reduce((sum, item) => sum + safeNumber(item.weight), 0);
 }
 
 function goodsDescription(shipment) {
-    const goods = getShipmentGoods(shipment);
-    if (!goods.length) return "لا توجد تفاصيل أغراض مسجلة";
-    return goods.map(item => {
-        const quantity = item.quantity !== null && item.quantity !== undefined ? ` × ${item.quantity} ${item.unit}` : "";
-        const weight = item.weight ? ` (${Number(item.weight).toLocaleString("ar")} كغ)` : "";
-        return `${item.name}${quantity}${weight}`;
-    }).join("، ");
+  const goods = getShipmentGoods(shipment);
+  if (!goods.length) return "لا توجد تفاصيل أغراض مسجلة";
+  return goods
+    .map((item) => {
+      const quantity =
+        item.quantity !== null && item.quantity !== undefined
+          ? ` × ${item.quantity} ${item.unit}`
+          : "";
+      const weight = item.weight
+        ? ` (${Number(item.weight).toLocaleString("ar")} كغ)`
+        : "";
+      return `${item.name}${quantity}${weight}`;
+    })
+    .join("، ");
 }
 
 async function fetchReceiverRecord(shipment) {
-    const data = await apiRequest(`/api/shipments/${encodeURIComponent(shipment.id)}/receiver`);
-    if (!data?.receiver) return null;
-    return {
-        shipmentId: shipment.id,
-        invoiceNumber: shipment.invoiceNumber || shipment.shipmentNumber || "—",
-        shipmentNumber: shipment.shipmentNumber || "—",
-        receiver: data.receiver,
-        status: data.status || shipment.status,
-        shipment
-    };
+  const data = await apiRequest(
+    `/api/shipments/${encodeURIComponent(shipment.id)}/receiver`,
+  );
+  if (!data?.receiver) return null;
+  return {
+    shipmentId: shipment.id,
+    invoiceNumber: shipment.invoiceNumber || shipment.shipmentNumber || "—",
+    shipmentNumber: shipment.shipmentNumber || "—",
+    receiver: data.receiver,
+    status: data.status || shipment.status,
+    shipment,
+  };
 }
 
 async function loadReceiverDirectory(force = false) {
-    const body = $("receiversTable");
-    if (!body) return;
-    if (receiverDirectoryLoading) return;
-    if (receiverDirectoryLoaded && !force) {
-        renderReceiverDirectory();
-        return;
-    }
+  const body = $("receiversTable");
+  if (!body) return;
+  if (receiverDirectoryLoading) return;
+  if (receiverDirectoryLoaded && !force) {
+    renderReceiverDirectory();
+    return;
+  }
 
-    receiverDirectoryLoading = true;
-    receiverDirectoryError = "";
-    body.innerHTML = `<tr><td colspan="7" class="empty-cell">جارٍ تحميل بيانات المستلمين من قاعدة البيانات...</td></tr>`;
-    const progress = $("receiverDirectoryStatus");
-    if (progress) progress.textContent = "يتم جلب بيانات المستلمين...";
+  receiverDirectoryLoading = true;
+  receiverDirectoryError = "";
+  body.innerHTML = `<tr><td colspan="7" class="empty-cell">جارٍ تحميل بيانات المستلمين من قاعدة البيانات...</td></tr>`;
+  const progress = $("receiverDirectoryStatus");
+  if (progress) progress.textContent = "يتم جلب بيانات المستلمين...";
 
-    try {
-        // قراءة الشحنات من API، ثم قراءة سجل المستلم المرتبط بكل شحنة.
-        const remoteShipments = await fetchAllRemoteShipments();
-        const records = [];
-        let index = 0;
-        const workerCount = Math.min(5, remoteShipments.length);
-        async function worker() {
-            while (index < remoteShipments.length) {
-                const current = remoteShipments[index++];
-                try {
-                    const record = await fetchReceiverRecord(current);
-                    if (record) records.push(record);
-                } catch (error) {
-                    console.warn(`Receiver lookup failed for ${current.shipmentNumber}:`, error.message);
-                }
-            }
+  try {
+    // قراءة الشحنات من API، ثم قراءة سجل المستلم المرتبط بكل شحنة.
+    const remoteShipments = await fetchAllRemoteShipments();
+    const records = [];
+    let index = 0;
+    const workerCount = Math.min(5, remoteShipments.length);
+    async function worker() {
+      while (index < remoteShipments.length) {
+        const current = remoteShipments[index++];
+        try {
+          const record = await fetchReceiverRecord(current);
+          if (record) records.push(record);
+        } catch (error) {
+          console.warn(
+            `Receiver lookup failed for ${current.shipmentNumber}:`,
+            error.message,
+          );
         }
-        await Promise.all(Array.from({ length: workerCount }, () => worker()));
-        receiverDirectory = new Map(records.map(record => [record.shipmentId, record]));
-        receiverDirectoryLoaded = true;
-        if (progress) progress.textContent = `تم تحميل ${records.length} مستلم من أصل ${remoteShipments.length} شحنة.`;
-        renderReceiverDirectory();
-    } catch (error) {
-        receiverDirectoryError = error.message || "تعذر تحميل سجل المستلمين.";
-        body.innerHTML = `<tr><td colspan="7" class="empty-cell">${escapeHTML(receiverDirectoryError)}</td></tr>`;
-        if (progress) progress.textContent = "تعذر تحديث سجل المستلمين.";
-        showToast(receiverDirectoryError);
-    } finally {
-        receiverDirectoryLoading = false;
+      }
     }
+    await Promise.all(Array.from({ length: workerCount }, () => worker()));
+    receiverDirectory = new Map(
+      records.map((record) => [record.shipmentId, record]),
+    );
+    receiverDirectoryLoaded = true;
+    if (progress)
+      progress.textContent = `تم تحميل ${records.length} مستلم من أصل ${remoteShipments.length} شحنة.`;
+    renderReceiverDirectory();
+  } catch (error) {
+    receiverDirectoryError = error.message || "تعذر تحميل سجل المستلمين.";
+    body.innerHTML = `<tr><td colspan="7" class="empty-cell">${escapeHTML(receiverDirectoryError)}</td></tr>`;
+    if (progress) progress.textContent = "تعذر تحديث سجل المستلمين.";
+    showToast(receiverDirectoryError);
+  } finally {
+    receiverDirectoryLoading = false;
+  }
 }
 
 function renderReceiverDirectory() {
-    const body = $("receiversTable");
-    if (!body) return;
-    const query = (receiverSearchQuery || "").trim().toLocaleLowerCase();
-    const records = [...receiverDirectory.values()].filter(record => {
-        const r = record.receiver || {};
-        const shipment = record.shipment || {};
-        const values = [record.invoiceNumber, record.shipmentNumber,
-            receiverValue(r, "firstName", "first_name"), receiverValue(r, "mobileNumber", "mobile_number"),
-            receiverValue(r, "country", "country"), receiverValue(r, "city", "city"),
-            receiverValue(r, "email", "email")];
-        return values.some(value => String(value || "").toLocaleLowerCase().includes(query));
-    }).sort((a,b) => String(b.receiver.submittedAt || b.receiver.submitted_at || "").localeCompare(String(a.receiver.submittedAt || a.receiver.submitted_at || "")));
+  const body = $("receiversTable");
+  if (!body) return;
+  const query = (receiverSearchQuery || "").trim().toLocaleLowerCase();
+  const records = [...receiverDirectory.values()]
+    .filter((record) => {
+      const r = record.receiver || {};
+      const shipment = record.shipment || {};
+      const values = [
+        record.invoiceNumber,
+        record.shipmentNumber,
+        receiverValue(r, "firstName", "first_name"),
+        receiverValue(r, "mobileNumber", "mobile_number"),
+        receiverValue(r, "country", "country"),
+        receiverValue(r, "city", "city"),
+        receiverValue(r, "email", "email"),
+      ];
+      return values.some((value) =>
+        String(value || "")
+          .toLocaleLowerCase()
+          .includes(query),
+      );
+    })
+    .sort((a, b) =>
+      String(
+        b.receiver.submittedAt || b.receiver.submitted_at || "",
+      ).localeCompare(
+        String(a.receiver.submittedAt || a.receiver.submitted_at || ""),
+      ),
+    );
 
-    const count = $("receiversCount");
-    if (count) count.textContent = records.length.toLocaleString("ar");
-    if (!records.length) {
-        body.innerHTML = `<tr><td colspan="7" class="empty-cell">${receiverDirectory.size ? "لا توجد نتائج مطابقة." : "لا توجد بيانات مستلمين مكتملة حتى الآن."}</td></tr>`;
-        return;
-    }
+  const count = $("receiversCount");
+  if (count) count.textContent = records.length.toLocaleString("ar");
+  if (!records.length) {
+    body.innerHTML = `<tr><td colspan="7" class="empty-cell">${receiverDirectory.size ? "لا توجد نتائج مطابقة." : "لا توجد بيانات مستلمين مكتملة حتى الآن."}</td></tr>`;
+    return;
+  }
 
-    body.innerHTML = records.map(record => {
-        const r = record.receiver;
-        const shipment = record.shipment;
-        const name = receiverValue(r, "firstName", "first_name") || shipment.recipientContact?.name || "—";
-        const country = receiverValue(r, "country", "country") || shipment.country || "—";
-        const phone = receiverValue(r, "mobileNumber", "mobile_number") || shipment.recipientContact?.phone || "—";
-        const weight = getShipmentTotalWeight(shipment);
-        const id = escapeHTML(record.shipmentId);
-        return `<tr>
+  body.innerHTML = records
+    .map((record) => {
+      const r = record.receiver;
+      const shipment = record.shipment;
+      const name =
+        receiverValue(r, "firstName", "first_name") ||
+        shipment.recipientContact?.name ||
+        "—";
+      const country =
+        receiverValue(r, "country", "country") || shipment.country || "—";
+      const phone =
+        receiverValue(r, "mobileNumber", "mobile_number") ||
+        shipment.recipientContact?.phone ||
+        "—";
+      const weight = getShipmentTotalWeight(shipment);
+      const id = escapeHTML(record.shipmentId);
+      return `<tr>
             <td><strong>${escapeHTML(record.invoiceNumber)}</strong><small class="receiver-sub-number">${escapeHTML(record.shipmentNumber)}</small></td>
             <td>${escapeHTML(name)}</td>
             <td>${escapeHTML(country)}</td>
@@ -3299,158 +3653,215 @@ function renderReceiverDirectory() {
             <td><button type="button" class="btn btn-light btn-small" data-receiver-details="${id}">التفاصيل</button></td>
         </tr>
         <tr class="receiver-goods-row" id="receiver-goods-${id}" hidden><td colspan="7"><div class="receiver-goods-panel"><strong>أغراض ${escapeHTML(name)}</strong><p>${escapeHTML(goodsDescription(shipment))}</p></div></td></tr>`;
-    }).join("");
+    })
+    .join("");
 }
 
 function xmlEscape(value) {
-    return String(value ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
 }
 
 function excelCell(value, header = false) {
-    const type = typeof value === "number" && Number.isFinite(value) ? "Number" : "String";
-    return `<Cell${header ? ' ss:StyleID="Header"' : ""}><Data ss:Type="${type}">${xmlEscape(value)}</Data></Cell>`;
+  const type =
+    typeof value === "number" && Number.isFinite(value) ? "Number" : "String";
+  return `<Cell${header ? ' ss:StyleID="Header"' : ""}><Data ss:Type="${type}">${xmlEscape(value)}</Data></Cell>`;
 }
 
 function excelWorksheet(name, rows) {
-    return `<Worksheet ss:Name="${xmlEscape(name)}"><Table>${rows.map((row, index) => `<Row>${row.map(value => excelCell(value, index === 0)).join("")}</Row>`).join("")}</Table></Worksheet>`;
+  return `<Worksheet ss:Name="${xmlEscape(name)}"><Table>${rows.map((row, index) => `<Row>${row.map((value) => excelCell(value, index === 0)).join("")}</Row>`).join("")}</Table></Worksheet>`;
 }
 
 function exportReceiverWorkbook() {
-    const records = [...receiverDirectory.values()];
-    if (!records.length && !shipments.length) {
-        showToast("لا توجد بيانات لتصديرها. حدّث سجل المستلمين أولاً.");
-        return;
-    }
+  const records = [...receiverDirectory.values()];
+  if (!records.length && !shipments.length) {
+    showToast("لا توجد بيانات لتصديرها. حدّث سجل المستلمين أولاً.");
+    return;
+  }
 
-    const customerRows = [[
-        "رقم الفاتورة", "رقم الشحنة", "اسم المرسل", "هاتف المرسل",
-        "اسم المستلم", "الدولة", "الشارع", "المدينة", "الرمز البريدي",
-        "رقم هاتف المستلم", "البريد الإلكتروني", "الدفع عند الاستلام EUR",
-        "تاريخ إرسال البيانات"
-    ]];
-    const shippingRows = [[
-        "رقم الفاتورة", "اسم المرسل", "هاتف المرسل", "اسم المستلم",
-        "الوجهة", "الوزن", "رقم هاتف المستلم", "المحتويات"
-    ]];
+  const customerRows = [
+    [
+      "رقم الفاتورة",
+      "رقم الشحنة",
+      "اسم المرسل",
+      "هاتف المرسل",
+      "اسم المستلم",
+      "الدولة",
+      "الشارع",
+      "المدينة",
+      "الرمز البريدي",
+      "رقم هاتف المستلم",
+      "البريد الإلكتروني",
+      "الدفع عند الاستلام EUR",
+      "تاريخ إرسال البيانات",
+    ],
+  ];
+  const shippingRows = [
+    [
+      "رقم الفاتورة",
+      "اسم المرسل",
+      "هاتف المرسل",
+      "اسم المستلم",
+      "الوجهة",
+      "الوزن",
+      "رقم هاتف المستلم",
+      "المحتويات",
+    ],
+  ];
 
-    records.forEach(record => {
-        const r = record.receiver || {};
-        const shipment = record.shipment || {};
-        const senderName = getShipmentSenderName(shipment);
-        const senderPhone = getShipmentSenderPhone(shipment);
-        const name = getShipmentReceiverName(shipment) ||
-            receiverValue(r, "firstName", "first_name");
-        const phone = getShipmentReceiverPhone(shipment) ||
-            receiverValue(r, "mobileNumber", "mobile_number");
-        const country = receiverValue(r, "country", "country") || shipment.country || "";
+  records.forEach((record) => {
+    const r = record.receiver || {};
+    const shipment = record.shipment || {};
+    const senderName = getShipmentSenderName(shipment);
+    const senderPhone = getShipmentSenderPhone(shipment);
+    const name =
+      getShipmentReceiverName(shipment) ||
+      receiverValue(r, "firstName", "first_name");
+    const phone =
+      getShipmentReceiverPhone(shipment) ||
+      receiverValue(r, "mobileNumber", "mobile_number");
+    const country =
+      receiverValue(r, "country", "country") || shipment.country || "";
 
-        customerRows.push([
-            record.invoiceNumber,
-            record.shipmentNumber,
-            senderName,
-            senderPhone,
-            name,
-            country,
-            receiverValue(r, "street", "street"),
-            receiverValue(r, "city", "city"),
-            receiverValue(r, "postCode", "post_code"),
-            phone,
-            receiverValue(r, "email", "email"),
-            Number(receiverValue(r, "paymentValue", "payment_value") || 0),
-            receiverValue(r, "submittedAt", "submitted_at")
-        ]);
+    customerRows.push([
+      record.invoiceNumber,
+      record.shipmentNumber,
+      senderName,
+      senderPhone,
+      name,
+      country,
+      receiverValue(r, "street", "street"),
+      receiverValue(r, "city", "city"),
+      receiverValue(r, "postCode", "post_code"),
+      phone,
+      receiverValue(r, "email", "email"),
+      Number(receiverValue(r, "paymentValue", "payment_value") || 0),
+      receiverValue(r, "submittedAt", "submitted_at"),
+    ]);
 
-        shippingRows.push([
-            record.invoiceNumber,
-            senderName,
-            senderPhone,
-            name,
-            country,
-            getShipmentTotalWeight(shipment),
-            phone,
-            goodsDescription(shipment)
-        ]);
-    });
+    shippingRows.push([
+      record.invoiceNumber,
+      senderName,
+      senderPhone,
+      name,
+      country,
+      getShipmentTotalWeight(shipment),
+      phone,
+      goodsDescription(shipment),
+    ]);
+  });
 
-    // التقرير المالي يشمل كل الشحنات، حتى التي لم يُكمل مستلموها بيانات الاستلام بعد.
-    const financeRows = [[
-        "رقم الفاتورة", "رقم الشحنة", "اسم المرسل", "هاتف المرسل",
-        "اسم المستلم", "هاتف المستلم", "الوجهة", "نوع الشحنة",
-        "الوزن كغ", "السعر المحسوب EUR", "المدفوع فعلياً EUR",
-        "المتبقي EUR", "فرق الدفع EUR", "طريقة الدفع", "مكان الدفع", "الحالة"
-    ]];
+  // التقرير المالي يشمل كل الشحنات، حتى التي لم يُكمل مستلموها بيانات الاستلام بعد.
+  const financeRows = [
+    [
+      "رقم الفاتورة",
+      "رقم الشحنة",
+      "اسم المرسل",
+      "هاتف المرسل",
+      "اسم المستلم",
+      "هاتف المستلم",
+      "الوجهة",
+      "نوع الشحنة",
+      "الوزن كغ",
+      "السعر المحسوب EUR",
+      "المدفوع فعلياً EUR",
+      "المتبقي EUR",
+      "فرق الدفع EUR",
+      "طريقة الدفع",
+      "مكان الدفع",
+      "الحالة",
+    ],
+  ];
 
-    shipments.forEach(shipment => {
-        const receiverRecord = receiverDirectory.get(shipment.id)?.receiver || {};
-        const total = safeNumber(shipment.totalEuro);
-        const paid = safeNumber(shipment.actualPaid);
-        financeRows.push([
-            shipment.invoiceNumber || shipment.shipmentNumber || "",
-            shipment.shipmentNumber,
-            getShipmentSenderName(shipment),
-            getShipmentSenderPhone(shipment),
-            getShipmentReceiverName(shipment) || receiverValue(receiverRecord, "firstName", "first_name"),
-            getShipmentReceiverPhone(shipment) || receiverValue(receiverRecord, "mobileNumber", "mobile_number"),
-            shipment.country,
-            shipmentTypeLabel(shipment),
-            getShipmentTotalWeight(shipment),
-            total,
-            paid,
-            total - paid,
-            safeNumber(shipment.paymentDifference),
-            shipment.paymentMethod,
-            shipment.paymentLocation,
-            statusLabel(shipment.status)
-        ]);
-    });
+  shipments.forEach((shipment) => {
+    const receiverRecord = receiverDirectory.get(shipment.id)?.receiver || {};
+    const total = safeNumber(shipment.totalEuro);
+    const paid = safeNumber(shipment.actualPaid);
+    financeRows.push([
+      shipment.invoiceNumber || shipment.shipmentNumber || "",
+      shipment.shipmentNumber,
+      getShipmentSenderName(shipment),
+      getShipmentSenderPhone(shipment),
+      getShipmentReceiverName(shipment) ||
+        receiverValue(receiverRecord, "firstName", "first_name"),
+      getShipmentReceiverPhone(shipment) ||
+        receiverValue(receiverRecord, "mobileNumber", "mobile_number"),
+      shipment.country,
+      shipmentTypeLabel(shipment),
+      getShipmentTotalWeight(shipment),
+      total,
+      paid,
+      total - paid,
+      safeNumber(shipment.paymentDifference),
+      shipment.paymentMethod,
+      shipment.paymentLocation,
+      statusLabel(shipment.status),
+    ]);
+  });
 
-    const workbook = `<?xml version="1.0"?><?mso-application progid="Excel.Sheet"?>\n<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Styles><Style ss:ID="Header"><Font ss:Bold="1"/><Interior ss:Color="#DCE6F1" ss:Pattern="Solid"/></Style></Styles>${excelWorksheet("بيانات الزبائن", customerRows)}${excelWorksheet("شحن", shippingRows)}${excelWorksheet("التقارير المالية", financeRows)}</Workbook>`;
-    const blob = new Blob(["\uFEFF", workbook], { type: "application/vnd.ms-excel;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = `ASFAAR_Receivers_${new Date().toISOString().slice(0,10)}.xls`;
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  const workbook = `<?xml version="1.0"?><?mso-application progid="Excel.Sheet"?>\n<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Styles><Style ss:ID="Header"><Font ss:Bold="1"/><Interior ss:Color="#DCE6F1" ss:Pattern="Solid"/></Style></Styles>${excelWorksheet("بيانات الزبائن", customerRows)}${excelWorksheet("شحن", shippingRows)}${excelWorksheet("التقارير المالية", financeRows)}</Workbook>`;
+  const blob = new Blob(["\uFEFF", workbook], {
+    type: "application/vnd.ms-excel;charset=utf-8",
+  });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = `ASFAAR_Receivers_${new Date().toISOString().slice(0, 10)}.xls`;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
 
 function setupReceiverDirectoryActions() {
-    const search = $("receiverSearch");
-    if (search) search.addEventListener("input", () => { receiverSearchQuery = search.value; renderReceiverDirectory(); });
-    const refresh = $("refreshReceiversButton");
-    if (refresh) refresh.addEventListener("click", () => loadReceiverDirectory(true));
-    const exportButton = $("exportReceiversButton");
-    if (exportButton) exportButton.addEventListener("click", exportReceiverWorkbook);
-    const body = $("receiversTable");
-    if (body) body.addEventListener("click", event => {
-        const goodsButton = event.target.closest("[data-receiver-goods]");
-        if (goodsButton) {
-            const row = $(`receiver-goods-${goodsButton.dataset.receiverGoods}`);
-            if (row) row.hidden = !row.hidden;
-            goodsButton.textContent = row && !row.hidden ? "إخفاء الأغراض" : "عرض الأغراض";
-            return;
-        }
-        const detailsButton = event.target.closest("[data-receiver-details]");
-        if (detailsButton) {
-            const record = receiverDirectory.get(detailsButton.dataset.receiverDetails);
-            if (!record) return;
-            const r = record.receiver;
-            const message = [
-                `الفاتورة: ${record.invoiceNumber}`,
-                `المستلم: ${receiverValue(r,"firstName","first_name")}`,
-                `البلد: ${receiverValue(r,"country","country")}`,
-                `الشارع: ${receiverValue(r,"street","street")}`,
-                `المدينة: ${receiverValue(r,"city","city")}`,
-                `الرمز البريدي: ${receiverValue(r,"postCode","post_code")}`,
-                `الهاتف: ${receiverValue(r,"mobileNumber","mobile_number")}`,
-                `البريد: ${receiverValue(r,"email","email")}`,
-                `الدفع عند الاستلام: ${receiverValue(r,"paymentValue","payment_value")} EUR`,
-                `الأغراض: ${goodsDescription(record.shipment)}`
-            ].join("\n");
-            window.alert(message);
-        }
+  const search = $("receiverSearch");
+  if (search)
+    search.addEventListener("input", () => {
+      receiverSearchQuery = search.value;
+      renderReceiverDirectory();
+    });
+  const refresh = $("refreshReceiversButton");
+  if (refresh)
+    refresh.addEventListener("click", () => loadReceiverDirectory(true));
+  const exportButton = $("exportReceiversButton");
+  if (exportButton)
+    exportButton.addEventListener("click", exportReceiverWorkbook);
+  const body = $("receiversTable");
+  if (body)
+    body.addEventListener("click", (event) => {
+      const goodsButton = event.target.closest("[data-receiver-goods]");
+      if (goodsButton) {
+        const row = $(`receiver-goods-${goodsButton.dataset.receiverGoods}`);
+        if (row) row.hidden = !row.hidden;
+        goodsButton.textContent =
+          row && !row.hidden ? "إخفاء الأغراض" : "عرض الأغراض";
+        return;
+      }
+      const detailsButton = event.target.closest("[data-receiver-details]");
+      if (detailsButton) {
+        const record = receiverDirectory.get(
+          detailsButton.dataset.receiverDetails,
+        );
+        if (!record) return;
+        const r = record.receiver;
+        const message = [
+          `الفاتورة: ${record.invoiceNumber}`,
+          `المستلم: ${receiverValue(r, "firstName", "first_name")}`,
+          `البلد: ${receiverValue(r, "country", "country")}`,
+          `الشارع: ${receiverValue(r, "street", "street")}`,
+          `المدينة: ${receiverValue(r, "city", "city")}`,
+          `الرمز البريدي: ${receiverValue(r, "postCode", "post_code")}`,
+          `الهاتف: ${receiverValue(r, "mobileNumber", "mobile_number")}`,
+          `البريد: ${receiverValue(r, "email", "email")}`,
+          `الدفع عند الاستلام: ${receiverValue(r, "paymentValue", "payment_value")} EUR`,
+          `الأغراض: ${goodsDescription(record.shipment)}`,
+        ].join("\n");
+        window.alert(message);
+      }
     });
 }
 
@@ -3459,10 +3870,10 @@ function setupReceiverDirectoryActions() {
 ========================================================= */
 
 function renderAll() {
-    renderDashboardStats();
-    renderDashboardTable();
-    renderShipmentsTable();
-    renderFinance();
+  renderDashboardStats();
+  renderDashboardTable();
+  renderShipmentsTable();
+  renderFinance();
 }
 
 /* =========================================================
